@@ -1026,8 +1026,17 @@ public final class PathFinder
 		return cost;
 	}
 
-	/** Walking cost to every tile reachable from one, or -1 where it is not. */
 	private static int[] floodFromPlayer(int[][] flags, int fromX, int fromY)
+	{
+		return flood(flags, null, fromX, fromY);
+	}
+
+	/**
+	 * Walking cost to every tile reachable from one, or -1 where it is not.
+	 *
+	 * @param doors closed doors to walk through as if they were open, or null
+	 */
+	static int[] flood(int[][] flags, int[][] doors, int fromX, int fromY)
 	{
 		if (outside(fromX, fromY))
 		{
@@ -1057,7 +1066,7 @@ public final class PathFinder
 				{
 					continue;
 				}
-				if (!walkable(flags, null, x, y, nx, ny, dir))
+				if (!walkable(flags, doors, x, y, nx, ny, dir))
 				{
 					continue;
 				}
@@ -1066,6 +1075,12 @@ public final class PathFinder
 			}
 		}
 		return cost;
+	}
+
+	/** What {@link #flood} says about one tile. */
+	static int costAt(int[] flood, int x, int y)
+	{
+		return flood == null || outside(x, y) ? -1 : flood[index(x, y)];
 	}
 
 	/**

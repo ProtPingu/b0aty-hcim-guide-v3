@@ -29,10 +29,13 @@ import com.b0atyguide.data.QuestHelperSteps;
 import com.b0atyguide.data.Step;
 import com.b0atyguide.path.RealPoint;
 import com.b0atyguide.data.Target;
+import com.b0atyguide.progress.HeldItems;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import javax.inject.Inject;
 import javax.inject.Singleton;
@@ -46,10 +49,9 @@ import net.runelite.api.events.ItemSpawned;
 /**
  * Tiles holding an item the current step tells you to pick up.
  *
- * <p>Follows Quest Helper's model, which is proven: keep a set of tiles, add to
- * it when a matching item spawns, drop from it when one despawns, and rescan
- * the loaded scene whenever the step or the region changes. Scanning every
- * frame would walk 104x104 tiles for something that changes rarely.
+ * <p>Looks over the loaded scene when a matching item spawns or despawns and
+ * once a game tick. Never per frame: that would walk 104x104 tiles sixty times a
+ * second for something that changes rarely.
  *
  * <p>Matching is by id, never by name: the step's items come from the pipeline
  * already resolved, so "take the tinderbox" knows which tinderbox. A step whose
@@ -58,14 +60,52 @@ import net.runelite.api.events.ItemSpawned;
 @Singleton
 public class GroundItemTracker
 {
-	/** Tiles, in world coordinates, currently holding something wanted. */
-	private final Set<WorldPoint> tiles = new HashSet<>();
-	private List<WorldPoint> tileSnapshot;
+	/** One tile holding something wanted, and what on it is wanted. */
+	public static final class Pile
+	{
+		private final Tile tile;
+		private final Map<Integer, Integer> items = new LinkedHashMap<>();
+		private final List<TileItem> stacks = new ArrayList<>();
+
+		private Pile(Tile tile)
+		{
+			this.tile = tile;
+		}
+
+		public Tile getTile()
+		{
+			return tile;
+		}
+
+		/** Item id to how many lie there, only the wanted ones. */
+		public Map<Integer, Integer> getItems()
+		{
+			return Collections.unmodifiableMap(items);
+		}
+
+		/** The same items as the things lying there, for outlining each one. */
+		public List<TileItem> getStacks()
+		{
+			return Collections.unmodifiableList(stacks);
+		}
+	}
+
+	/** Every loaded tile currently holding something wanted. */
+	private List<Pile> piles = Collections.emptyList();
 
 	private final Client client;
 
 	/** Ids the current step asks for; empty when it asks for nothing. */
 	private Set<Integer> wanted = new HashSet<>();
+
+	/** What the quest wants off the floor, however many are already carried. */
+	private Set<Integer> questWanted = new HashSet<>();
+
+	/** The step being gathered for, or null. */
+	private Step gathering;
+
+	/** What is carried, so an item already in hand stops being pointed at. */
+	private Map<Integer, Integer> held = Collections.emptyMap();
 
 	@Inject
 	GroundItemTracker(Client client)
@@ -96,11 +136,12 @@ public class GroundItemTracker
 	public void setStep(Step step, QuestHelperSteps.Instruction instruction)
 	{
 		final Set<Integer> ids = new HashSet<>();
+		questWanted = new HashSet<>();
 		if (instruction != null)
 		{
 			for (QuestHelperSteps.Need need : instruction.getItems())
 			{
-				ids.addAll(need.getIds());
+				questWanted.addAll(need.getIds());
 			}
 		}
 		if (step != null)
@@ -115,6 +156,14 @@ public class GroundItemTracker
 				}
 			}
 
+			// The build knows where these lie, so they are what the step wants
+			// even when its wording is not a plain "collect": "Light both logs
+			// in the house".
+			for (Step.Spawn spawn : step.getSpawns())
+			{
+				ids.addAll(spawn.getIds());
+			}
+
 			// And a step whose target is itself an item: "Loot the lit candle",
 			// "Collect Cheese". Those name one thing rather than a list, and
 			// without this they highlighted nothing at all -- the renderer only
@@ -125,8 +174,75 @@ public class GroundItemTracker
 				ids.addAll(target.getIds());
 			}
 		}
+		if (step != null)
+		{
+			for (ItemRef item : step.getPickUps()) { ids.addAll(item.getIds()); }
+		}
+		ids.addAll(questWanted);
 		wanted = ids;
+		gathering = step;
 		rescan();
+	}
+
+	/**
+	 * Look again, once a game tick.
+	 *
+	 * <p>The spawn events alone left the picture only as good as the last one
+	 * heard. Looking is cheap, and it also lets go of an item the moment enough
+	 * of it is in the inventory: with the bones picked up, only the meat is
+	 * still marked.
+	 */
+	public void onTick(Map<Integer, Integer> carried)
+	{
+		held = carried == null ? Collections.emptyMap() : carried;
+		if (!wanted.isEmpty() || !piles.isEmpty())
+		{
+			rescan();
+		}
+	}
+
+	/** Whether this item still has to be picked up. */
+	private boolean stillWanted(int id)
+	{
+		if (!wanted.contains(id))
+		{
+			return false;
+		}
+		if (gathering == null || questWanted.contains(id))
+		{
+			return true;
+		}
+		for (ItemRef item : gathering.getWears())
+		{
+			// "Take the gloves & wield": one pair in the bag is enough.
+			if (item.getIds().contains(id) && HeldItems.heldCount(item, held) > 0)
+			{
+				return false;
+			}
+		}
+		if (!gathering.isAcquires())
+		{
+			return true;
+		}
+		boolean listed = false;
+		for (ItemRef item : gathering.getItems())
+		{
+			if (item.getIds().contains(id))
+			{
+				listed = true;
+				if (HeldItems.heldCount(item, held) < item.getCount())
+				{
+					return true;
+				}
+			}
+		}
+		return !listed;
+	}
+
+	/** Another player's drop cannot be taken on an ironman account. */
+	private boolean markable(TileItem item)
+	{
+		return item != null && item.getOwnership() != TileItem.OWNERSHIP_OTHER && stillWanted(item.getId());
 	}
 
 	/**
@@ -166,57 +282,31 @@ public class GroundItemTracker
 		return index;
 	}
 
-	/** Tiles worth drawing, in world coordinates. */
-	public List<WorldPoint> getTiles()
+	/** What is worth drawing right now. */
+	public List<Pile> getPiles()
 	{
-		if (tileSnapshot == null)
-		{
-			tileSnapshot = Collections.unmodifiableList(new ArrayList<>(tiles));
-		}
-		return tileSnapshot;
+		return piles;
 	}
 
 	public void onItemSpawned(ItemSpawned event)
 	{
-		final TileItem item = event.getItem();
-		if (item != null && wanted.contains(item.getId()) && event.getTile() != null)
+		if (event.getItem() != null && wanted.contains(event.getItem().getId()))
 		{
-			if (tiles.add(event.getTile().getWorldLocation()))
-			{
-				tileSnapshot = null;
-			}
+			rescan();
 		}
 	}
 
 	public void onItemDespawned(ItemDespawned event)
 	{
-		// Only this tile changed. Check its remaining stack, not every tile in
-		// the loaded scene; exclude the despawned instance even if the event is
-		// delivered before the client removes it from the tile's item list.
+		// The event can arrive before the client takes the item off the tile,
+		// so drop it here instead of finding it there again. The next tick looks
+		// afresh either way.
 		final TileItem item = event.getItem();
-		if (item != null && wanted.contains(item.getId()))
+		if (item == null || !wanted.contains(item.getId()))
 		{
-			final Tile tile = event.getTile();
-			if (tile == null)
-			{
-				rescan();
-				return;
-			}
-			if (tile.getGroundItems() != null)
-			{
-				for (TileItem remaining : tile.getGroundItems())
-				{
-					if (remaining != null && remaining != item && wanted.contains(remaining.getId()))
-					{
-						return;
-					}
-				}
-			}
-			if (tiles.remove(tile.getWorldLocation()))
-			{
-				tileSnapshot = null;
-			}
+			return;
 		}
+		rescan(item);
 	}
 
 	/** Called when the scene is rebuilt, so every cached tile is stale. */
@@ -228,20 +318,26 @@ public class GroundItemTracker
 	public void clear()
 	{
 		wanted = new HashSet<>();
-		tiles.clear();
-		tileSnapshot = null;
+		questWanted = new HashSet<>();
+		gathering = null;
+		held = Collections.emptyMap();
+		piles = Collections.emptyList();
+	}
+
+	private void rescan()
+	{
+		rescan(null);
 	}
 
 	/**
 	 * Walk the loaded scene for wanted items.
 	 *
-	 * <p>Needs the client thread. Cheap enough at a step change or a region
-	 * load, which is the only time it runs.
+	 * <p>Needs the client thread. Most tiles hold nothing at all, so this is a
+	 * null check for each of them.
 	 */
-	private void rescan()
+	private void rescan(TileItem gone)
 	{
-		tiles.clear();
-		tileSnapshot = null;
+		piles = Collections.emptyList();
 		if (wanted.isEmpty() || client.getTopLevelWorldView() == null
 			|| client.getTopLevelWorldView().getScene() == null)
 		{
@@ -255,6 +351,7 @@ public class GroundItemTracker
 			return;
 		}
 
+		final List<Pile> found = new ArrayList<>();
 		for (Tile[] column : scene[plane])
 		{
 			if (column == null)
@@ -263,24 +360,28 @@ public class GroundItemTracker
 			}
 			for (Tile tile : column)
 			{
-				if (tile == null)
-				{
-					continue;
-				}
-				final List<TileItem> items = tile.getGroundItems();
+				final List<TileItem> items = tile == null ? null : tile.getGroundItems();
 				if (items == null)
 				{
 					continue;
 				}
+				Pile pile = null;
 				for (TileItem item : items)
 				{
-					if (item != null && wanted.contains(item.getId()))
+					if (item == gone || !markable(item))
 					{
-						tiles.add(tile.getWorldLocation());
-						break;
+						continue;
 					}
+					if (pile == null)
+					{
+						pile = new Pile(tile);
+						found.add(pile);
+					}
+					pile.stacks.add(item);
+					pile.items.merge(item.getId(), Math.max(1, item.getQuantity()), Integer::sum);
 				}
 			}
 		}
+		piles = Collections.unmodifiableList(found);
 	}
 }

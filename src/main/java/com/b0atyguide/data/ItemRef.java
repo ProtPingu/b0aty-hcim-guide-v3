@@ -65,4 +65,10 @@ public class ItemRef
 	{
 		return count < 1 ? 1 : count;
 	}
+
+	/** Whether the step gives a number, rather than leaving {@link #getCount} to assume one. */
+	boolean hasCount()
+	{
+		return count > 0;
+	}
 }

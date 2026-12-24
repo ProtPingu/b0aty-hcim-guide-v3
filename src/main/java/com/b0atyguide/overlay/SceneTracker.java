@@ -113,6 +113,7 @@ public class SceneTracker
 	private Set<Integer> wantedIds = Collections.emptySet();
 	/** What Quest Helper is waiting on, or null off-quest. */
 	private QuestHelperSteps.Instruction instruction;
+	private boolean quiet;
 
 	private boolean wantNpc;
 	private boolean wantObject;
@@ -377,6 +378,17 @@ public class SceneTracker
 	public QuestHelperSteps.Instruction getInstruction()
 	{
 		return instruction;
+	}
+
+	/** Whether Quest Helper is marking the way, so nothing here should as well. */
+	public boolean isQuiet()
+	{
+		return quiet;
+	}
+
+	public void setQuiet(boolean now)
+	{
+		quiet = now;
 	}
 
 	/** The navigation subset; the full instruction remains available to dialogue. */

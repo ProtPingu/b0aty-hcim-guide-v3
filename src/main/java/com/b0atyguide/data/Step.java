@@ -338,6 +338,9 @@ public class Step
 	private Integer questDoneAt;
 	private Integer questDoneAtPanel;
 	private boolean questCompletes;
+	private List<String> questFinish;
+	private boolean questFinishManual;
+	private String questPart;
 	private List<QuestHelperSteps.Need> questStopItems;
 	private boolean questStopUnresolved;
 	private boolean questFollow;
@@ -451,6 +454,21 @@ public class Step
 	private boolean collects;
 	private boolean completionManual;
 	private InventoryAction inventoryAction;
+	private List<ItemRef> drops;
+	private List<ItemRef> sells;
+	private List<ItemRef> pickUps;
+	private ItemGoal itemGoal;
+	private BankPlan bankPlan;
+	private DoneWhen doneWhen;
+	private String questRun;
+	private List<SetupPart> setup;
+
+	/**
+	 * The setup part being done now, which decides who this step is about.
+	 *
+	 * <p>Not guide data: set by the plugin as the parts are finished.
+	 */
+	private transient volatile SetupPart setupNow;
 	private boolean withdraw;
 	private List<Integer> arrivesAt;
 	private boolean depositsAll;
@@ -511,7 +529,8 @@ public class Step
 
 	public Target getTarget()
 	{
-		return target;
+		final SetupPart now = setupNow;
+		return now != null && now.getNpc() != null ? now.getNpc() : target;
 	}
 
 	/** The spellbook entry to cast, or null. */
@@ -534,7 +553,8 @@ public class Step
 	 */
 	public boolean isBanking()
 	{
-		return banking;
+		final SetupPart now = setupNow;
+		return banking || now != null && now.isAtBank();
 	}
 
 	/** Whether this step empties the inventory, ending every carried assumption. */
@@ -581,6 +601,65 @@ public class Step
 	public boolean isCompletionManual() { return completionManual; }
 
 	public InventoryAction getInventoryAction() { return inventoryAction; }
+
+	/**
+	 * Drops to mark on the ground that the sentence does not name outright, as in
+	 * "Kill a cow & take everything". Marked only: they never tick the step.
+	 */
+	public List<ItemRef> getPickUps()
+	{
+		return pickUps == null ? Collections.emptyList() : pickUps;
+	}
+
+	/** What has to be put on for this step to be done. */
+	public List<ItemRef> getWears()
+	{
+		return doneWhen == null ? Collections.emptyList() : doneWhen.getWear();
+	}
+
+	/** What the step says to drop, ringed in the inventory while it is carried. */
+	public List<ItemRef> getDrops()
+	{
+		return drops == null ? Collections.emptyList() : drops;
+	}
+
+	/** RuneLite Quest constants the game must report complete before this step is over. */
+	public List<String> getQuestFinish()
+	{
+		return questFinish == null ? Collections.emptyList() : questFinish;
+	}
+
+	/** The step asks for more than the quest, and nothing can check the rest. */
+	public boolean isQuestFinishManual() { return questFinishManual; }
+
+	/** The quest this step does a part of, finished by a later step; or null. */
+	public String getQuestPart() { return questPart; }
+
+	/** What carrying, or no longer carrying, proves the step done; or null. */
+	public ItemGoal getItemGoal() { return itemGoal; }
+
+	/** What this trip to the bank takes out and puts away, or null. */
+	public BankPlan getBankPlan() { return bankPlan; }
+
+	/** What the game shows once this step is done, or null when nothing else says. */
+	public DoneWhen getDoneWhen() { return doneWhen; }
+
+	/** Quest Helper's name for the quest to run: its own where the guide's quest is a part of another. */
+	public String getQuestRun() { return questRun == null ? questHelper : questRun; }
+
+	/** The things this step sets up, in order. */
+	public List<SetupPart> getSetup() { return setup == null ? Collections.emptyList() : setup; }
+
+	public SetupPart getSetupNow() { return setupNow; }
+
+	public void setSetupNow(SetupPart part) { setupNow = part; }
+
+	/** What the step says to sell, ringed the same way. */
+	public List<ItemRef> getSells()
+	{
+		return sells == null ? Collections.emptyList() : sells;
+	}
+
 	public boolean isCollects() { return collects; }
 
 	public boolean isAcquires()

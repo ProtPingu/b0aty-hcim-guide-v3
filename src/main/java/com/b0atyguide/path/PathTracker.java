@@ -85,6 +85,11 @@ public class PathTracker
 	private NPC destinationNpc;
 	private String targetFootprint = "none";
 
+	/** Where the way out was last worked out for, and the answer. */
+	private WorldPoint wayOutFor;
+	private boolean wayOutToWilderness;
+	private WaysOut.Way wayOut;
+
 	/** Scene-local tiles from the player to the target, or empty. */
 	public List<Point> getPath()
 	{
@@ -324,6 +329,7 @@ public class PathTracker
 		authoredView = null;
 		authoredRoute = false;
 		entranceObject = null;
+		wayOutFor = null;
 		transforms.clear();
 		doorsFor = null;
 		cachedDoors = null;
@@ -447,7 +453,7 @@ public class PathTracker
 		authoredInstruction = null;
 		authoredRoute = false;
 		final WorldPoint from = RealPoint.of(client, client.getLocalPlayer());
-		final WorldPoint to = from == null ? null : destination(from);
+		final WorldPoint to = from == null ? null : outFirst(from, destination(from));
 		// A different *level* is a real obstacle -- a cellar is reached by its
 		// trapdoor and nothing else -- and the approach tracker answers that.
 		// A different plane in the same place is not: "Head to the Grand Tree"
@@ -1251,6 +1257,12 @@ public class PathTracker
 	 */
 	static WorldPoint nearestOf(List<List<Integer>> points, WorldPoint from)
 	{
+		return nearestOf(points, from, from);
+	}
+
+	/** @param surface where the player comes out, which is what outdoor places are near to */
+	static WorldPoint nearestOf(List<List<Integer>> points, WorldPoint from, WorldPoint surface)
+	{
 		WorldPoint best = null;
 		int closest = Integer.MAX_VALUE;
 		for (List<Integer> raw : points)
@@ -1268,8 +1280,9 @@ public class PathTracker
 			// tracker takes over once the player is close enough for stairs to
 			// matter. Count the climb as distance so a ground-floor match wins
 			// a tie against one overhead.
-			final int away = candidate.distanceTo2D(from)
-				+ Math.abs(candidate.getPlane() - from.getPlane()) * PLANE_COST;
+			final WorldPoint start = WaysOut.underground(candidate) ? from : surface;
+			final int away = candidate.distanceTo2D(start)
+				+ Math.abs(candidate.getPlane() - start.getPlane()) * PLANE_COST;
 			if (away < closest)
 			{
 				closest = away;
@@ -1277,6 +1290,73 @@ public class PathTracker
 			}
 		}
 		return best;
+	}
+
+	/**
+	 * The ladder before the road, when the player is below ground or upstairs
+	 * and the step is somewhere else.
+	 *
+	 * <p>The step's own stairs were looked for already, and only cover a target
+	 * straight above or below. "Head north to Draynor" from a basement is not
+	 * that, and used to get no ladder and no line at all.
+	 */
+	private WorldPoint outFirst(WorldPoint from, WorldPoint to)
+	{
+		if (destinationObject != null || destinationNpc != null
+			|| !WaysOut.leaving(from, to) || WaysOut.teleports(tracker.getStep()))
+		{
+			return to;
+		}
+		final WaysOut.Way way = wayOut(from, WaysOut.wilderness(to));
+		final TileObject object = approachTracker.leaveBy(way, from);
+		if (object != null)
+		{
+			destinationObject = object;
+			return said("the way out", RealPoint.of(client, object.getWorldLocation()));
+		}
+		return way == null ? to : said("the way out", way.getFrom());
+	}
+
+	/** The nearest way out that can be walked to, doors or no doors. */
+	private WaysOut.Way wayOut(WorldPoint from, boolean toWilderness)
+	{
+		if (WaysOut.outside(from))
+		{
+			return null;
+		}
+		if (from.equals(wayOutFor) && toWilderness == wayOutToWilderness)
+		{
+			return wayOut;
+		}
+		final WorldView view = client.getTopLevelWorldView();
+		final CollisionData[] maps = view == null ? null : view.getCollisionMaps();
+		final LocalPoint at = client.getLocalPlayer().getLocalLocation();
+		if (maps == null || at == null || view.getPlane() < 0 || view.getPlane() >= maps.length
+			|| maps[view.getPlane()] == null)
+		{
+			return null;
+		}
+		final int[] steps = PathFinder.flood(maps[view.getPlane()].getFlags(), doors(view),
+			at.getSceneX(), at.getSceneY());
+		wayOut = WaysOut.choose(from, point ->
+		{
+			int best = -1;
+			for (WorldPoint mapped : WorldPoint.toLocalInstance(view, point))
+			{
+				final LocalPoint local = mapped.getPlane() != view.getPlane() ? null
+					: LocalPoint.fromWorld(view, mapped);
+				final int cost = local == null ? -1
+					: PathFinder.costAt(steps, local.getSceneX(), local.getSceneY());
+				if (cost >= 0 && (best < 0 || cost < best))
+				{
+					best = cost;
+				}
+			}
+			return best;
+		}, toWilderness);
+		wayOutFor = from;
+		wayOutToWilderness = toWilderness;
+		return wayOut;
 	}
 
 	/**
@@ -1337,11 +1417,23 @@ public class PathTracker
 			}
 		}
 
+		// Distances outdoors are measured from where the player comes out.
+		final WorldPoint surface = WaysOut.surface(from, wayOut(from, false));
+
 		// Board the transport before aiming at its arrival town. Loaded actors
 		// above still win, but an unloaded captain must not erase the dock.
 		if (tracker.getActiveTravel() != null)
 		{
-			return said("the departure dock", tracker.getActiveTravel().nearestOrigin(from));
+			return said("the departure dock", tracker.getActiveTravel().nearestOrigin(surface));
+		}
+
+		// A dungeon has no walkable line from the surface, so route to its
+		// recorded entrance. Once the entrance loads, the approach tracker above
+		// takes over and outlines it.
+		final WorldPoint wayIn = recordedEntrance(step, from);
+		if (wayIn != null)
+		{
+			return said("the recorded way in", wayIn);
 		}
 
 		// The nearest of them, not the first.
@@ -1360,7 +1452,7 @@ public class PathTracker
 		// rendered, which is exactly when a line stops being needed.
 		if (target != null)
 		{
-			final WorldPoint nearest = nearestOf(target.getPoints(), from);
+			final WorldPoint nearest = nearestOf(target.getPoints(), from, surface);
 			if (nearest != null)
 			{
 				return said(target.isScattered()
@@ -1390,7 +1482,48 @@ public class PathTracker
 		// the guide named no place of its own -- "Buy 2x Bronze Med Helm in
 		// Barbarian Village" says where to go and must not be answered with a
 		// shop in Varrock because the player happens to be standing in it.
-		return said("the nearest shop that sells it", nearestSeller(step, from));
+		final WorldPoint seller = nearestSeller(step, surface);
+		if (seller != null)
+		{
+			return said("the nearest shop that sells it", seller);
+		}
+
+		// Only into silence, like the world map marker: the nearest place the
+		// step's item lies on the ground.
+		return said("where the item lies", nearestSpawn(step, from, surface));
+	}
+
+	/**
+	 * The step's recorded entrance, when the target is underground and the
+	 * player is not, or the other way round. Null when no crossing is needed.
+	 */
+	static WorldPoint recordedEntrance(Step step, WorldPoint from)
+	{
+		if (from == null || step.getApproach() == null || step.getTarget() == null)
+		{
+			return null;
+		}
+		final WorldPoint entrance = pointOf(step.getApproach().getPoint());
+		final WorldPoint target = nearestOf(step.getTarget().getPoints(), from);
+		return entrance != null && target != null
+			&& levelOf(target) != levelOf(from) && levelOf(entrance) == levelOf(from)
+			? entrance : null;
+	}
+
+	/** The closest tile any of the step's ground items lies on, or null. */
+	static WorldPoint nearestSpawn(Step step, WorldPoint from)
+	{
+		return nearestSpawn(step, from, from);
+	}
+
+	private static WorldPoint nearestSpawn(Step step, WorldPoint from, WorldPoint surface)
+	{
+		final List<List<Integer>> lying = new ArrayList<>();
+		for (Step.Spawn spawn : step.getSpawns())
+		{
+			lying.addAll(spawn.getPoints());
+		}
+		return nearestOf(lying, from, surface);
 	}
 
 	/**

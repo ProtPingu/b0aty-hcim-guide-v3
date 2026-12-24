@@ -94,6 +94,9 @@ public class WithdrawTracker
 	/** Items the quest on this step asks for and the player is not carrying. */
 	private final List<String> questItems = new ArrayList<>();
 	private final Set<Integer> questIds = new LinkedHashSet<>();
+
+	/** Carried or not, what a quest or a later step of this bank uses. */
+	private final Set<Integer> keepIds = new LinkedHashSet<>();
 	private final SectionIndex sections = new SectionIndex();
 	private final AtomicLong generation = new AtomicLong();
 
@@ -126,6 +129,12 @@ public class WithdrawTracker
 		return Collections.unmodifiableSet(questIds);
 	}
 
+	/** Items not to call unneeded, whatever the bank's own list leaves out. */
+	public Set<Integer> getKeepIds()
+	{
+		return Collections.unmodifiableSet(keepIds);
+	}
+
 	/** Whether this item is the one the current step says to travel with. */
 	public boolean isTeleport(int itemId)
 	{
@@ -155,6 +164,7 @@ public class WithdrawTracker
 		unidentified.clear();
 		questItems.clear();
 		questIds.clear();
+		keepIds.clear();
 		sectionId = null;
 	}
 
@@ -211,6 +221,7 @@ public class WithdrawTracker
 			// made the bank list wrong at every bank in the guide.
 			if (!step.isWithdraw())
 			{
+				if (step.getOrdinal() > current.getOrdinal()) { keepFor(step); }
 				continue;
 			}
 
@@ -232,6 +243,7 @@ public class WithdrawTracker
 			{
 				for (QuestHelperSteps.Wanted wanted : quest.getItems())
 				{
+					keepIds.add(wanted.getId());
 					if (carried.getOrDefault(wanted.getId(), 0) >= 1)
 					{
 						continue;
@@ -270,6 +282,16 @@ public class WithdrawTracker
 				}
 			}
 		}
+	}
+
+	/** What a step further down this bank uses, unless the player gets it there. */
+	private void keepFor(Step step)
+	{
+		if (step.getTeleport() != null) { keepIds.addAll(step.getTeleport().getIds()); }
+		for (ItemRef item : step.getSells()) { keepIds.addAll(item.getIds()); }
+		for (ItemRef item : step.getDrops()) { keepIds.addAll(item.getIds()); }
+		if (step.isAcquires() || step.isCollects()) { return; }
+		for (ItemRef item : step.getItems()) { keepIds.addAll(item.getIds()); }
 	}
 
 	/**

@@ -35,9 +35,11 @@ import java.awt.Dimension;
 import java.awt.Polygon;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 import net.runelite.api.Client;
+import net.runelite.api.ItemLayer;
+import net.runelite.api.TileItem;
 import net.runelite.api.Perspective;
-import net.runelite.api.Player;
 import net.runelite.api.coords.LocalPoint;
 import net.runelite.api.coords.WorldPoint;
 import java.awt.Color;
@@ -126,12 +128,17 @@ public class HighlightOverlay extends Overlay
 		final boolean somewhereToMark = instruction != null
 			&& (!instruction.getTiles().isEmpty() || instruction.getPoint().size() >= 3);
 		if (!tracker.isTracking() && !bankTracker.isTracking() && !somewhereToMark
-			&& groundItems.getTiles().isEmpty() && approachTracker.getApproach() == null
+			&& groundItems.getPiles().isEmpty() && approachTracker.getApproach() == null
 			&& pathTracker.getEntrance() == null)
 		{
 			return null;
 		}
 
+		if (tracker.isQuiet())
+		{
+			drawGroundItems(graphics);
+			return null;
+		}
 		drawApproach(graphics);
 		drawBanks(graphics);
 		drawGroundItems(graphics);
@@ -184,7 +191,7 @@ public class HighlightOverlay extends Overlay
 			return;
 		}
 		final WorldPoint tile = new WorldPoint(at.get(0), at.get(1), at.get(2));
-		if (tile.getPlane() != client.getTopLevelWorldView().getPlane())
+		if (tile.getPlane() != client.getTopLevelWorldView().getPlane() || itemMarkedAt(tile))
 		{
 			return;
 		}
@@ -287,39 +294,89 @@ public class HighlightOverlay extends Overlay
 	}
 
 	/**
-	 * Tiles holding something the step says to pick up.
+	 * Everything lying about that the step says to pick up.
 	 *
-	 * <p>Drawn as a tile outline rather than a model outline: a ground item has
-	 * no model to outline until it is rendered, and the tile is what the player
-	 * clicks anyway.
+	 * <p>As loud as an npc: the item itself outlined at the height it lies, an
+	 * arrow, and its name. The square under it is not drawn, because on a table
+	 * that marks the floor and not the gloves. It is only the fallback for an
+	 * item with no model to outline.
 	 */
 	private void drawGroundItems(Graphics2D graphics)
 	{
-		final Player local = client.getLocalPlayer();
-		if (local == null)
+		if (client.getLocalPlayer() == null)
 		{
 			return;
 		}
 
 		final Color colour = config.highlightColor();
-		final Color fill = new Color(colour.getRed(), colour.getGreen(), colour.getBlue(), 40);
-		for (WorldPoint at : groundItems.getTiles())
+		for (GroundItemTracker.Pile pile : groundItems.getPiles())
 		{
-			final LocalPoint local_ = LocalPoint.fromWorld(client.getTopLevelWorldView(), at);
-			if (local_ == null)
+			final LocalPoint at = pile.getTile().getLocalLocation();
+			if (at == null)
 			{
 				continue;
 			}
-			final Polygon poly = Perspective.getCanvasTilePoly(client, local_);
-			if (poly == null)
+			final ItemLayer layer = pile.getTile().getItemLayer();
+			final int height = layer == null ? 0 : layer.getHeight();
+			boolean outlined = false;
+			for (TileItem item : pile.getStacks())
 			{
-				continue;
+				if (layer != null && item.getModel() != null)
+				{
+					outlineRenderer.drawOutline(layer, item, OUTLINE_WIDTH, colour, OUTLINE_FEATHER);
+					outlined = true;
+				}
 			}
-			graphics.setColor(colour);
-			graphics.drawPolygon(poly);
-			graphics.setColor(fill);
-			graphics.fillPolygon(poly);
+			final Polygon poly = outlined ? null : Perspective.getCanvasTilePoly(client, at);
+			if (poly != null)
+			{
+				graphics.setColor(colour);
+				graphics.drawPolygon(poly);
+			}
+
+			// One line for each item, stacked upwards from the pile.
+			final int line = graphics.getFontMetrics().getHeight();
+			int up = 0;
+			Point top = null;
+			for (Map.Entry<Integer, Integer> item : pile.getItems().entrySet())
+			{
+				final String name = pickUp(
+					itemManager.getItemComposition(item.getKey()).getName(), item.getValue());
+				final Point text = Perspective.getCanvasTextLocation(
+					client, graphics, at, name, height + ARROW_GAP);
+				if (text == null)
+				{
+					continue;
+				}
+				final Point placed = new Point(text.getX(), text.getY() - up);
+				OverlayUtil.renderTextLocation(graphics, placed, name, colour);
+				top = new Point(
+					placed.getX() + graphics.getFontMetrics().stringWidth(name) / 2, placed.getY() - line);
+				up += line;
+			}
+			if (top != null && config.showTargetArrow())
+			{
+				TargetArrow.draw(graphics, top, colour);
+			}
 		}
+	}
+
+	/** Whether something marked lies on this tile, so the tile needs no mark of its own. */
+	private boolean itemMarkedAt(WorldPoint tile)
+	{
+		for (GroundItemTracker.Pile pile : groundItems.getPiles())
+		{
+			if (tile.equals(pile.getTile().getWorldLocation()))
+			{
+				return true;
+			}
+		}
+		return false;
+	}
+
+	static String pickUp(String name, int count)
+	{
+		return "Take " + name + (count > 1 ? " x" + count : "");
 	}
 
 	/** What the current step actually points at. */

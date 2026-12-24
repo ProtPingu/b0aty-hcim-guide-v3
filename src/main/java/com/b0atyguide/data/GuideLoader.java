@@ -163,6 +163,22 @@ public class GuideLoader
 				{
 					throw new GuideLoadException("invalid completion on " + step.getId());
 				}
+				if (step.getItemGoal() != null && !step.getItemGoal().isValid())
+				{
+					throw new GuideLoadException("invalid item goal on " + step.getId());
+				}
+				if (step.getDoneWhen() != null && !step.getDoneWhen().isValid())
+				{
+					throw new GuideLoadException("invalid finish on " + step.getId());
+				}
+				if (step.getBankPlan() != null && !step.getBankPlan().isValid())
+				{
+					throw new GuideLoadException("invalid bank plan on " + step.getId());
+				}
+				if (!step.getSetup().stream().allMatch(SetupPart::isValid))
+				{
+					throw new GuideLoadException("invalid setup on " + step.getId());
+				}
 				validateMilestone(guide, step);
 			}
 		}

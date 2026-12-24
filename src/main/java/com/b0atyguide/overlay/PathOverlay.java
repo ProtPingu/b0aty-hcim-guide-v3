@@ -26,6 +26,7 @@ package com.b0atyguide.overlay;
 
 import com.b0atyguide.B0atyGuideConfig;
 import com.b0atyguide.path.PathTracker;
+import com.b0atyguide.path.RouteWatch;
 import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.Dimension;
@@ -65,7 +66,13 @@ public class PathOverlay extends Overlay
 	private PathTracker pathTracker;
 
 	@Inject
+	private SceneTracker tracker;
+
+	@Inject
 	private B0atyGuideConfig config;
+
+	@Inject
+	private RouteWatch routeWatch;
 
 	@Inject
 	public PathOverlay()
@@ -77,13 +84,14 @@ public class PathOverlay extends Overlay
 	@Override
 	public Dimension render(Graphics2D graphics)
 	{
-		if (!config.showPath())
+		if (!config.showPath() || tracker.isQuiet())
 		{
 			return null;
 		}
 
 		final List<java.awt.Point> path = pathTracker.getPath();
-		if (path.size() < 2)
+		// One line to a place: Shortest Path's when it is already going there.
+		if (path.size() < 2 || (routeWatch.isCovering() && !pathTracker.hasAuthoredRoute()))
 		{
 			return null;
 		}

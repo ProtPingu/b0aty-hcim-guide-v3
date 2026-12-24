@@ -47,6 +47,9 @@ public interface B0atyGuideConfig extends Config
 {
 	String GROUP = "b0atyguide";
 
+	/** The default before it became Quest Helper's cyan; see replaceOldHighlightColour. */
+	Color OLD_HIGHLIGHT_COLOR = new Color(0, 200, 83, 180);
+
 	@ConfigSection(
 		name = "Highlights",
 		description = "What the plugin draws in the game world",
@@ -202,13 +205,30 @@ public interface B0atyGuideConfig extends Config
 	@ConfigItem(
 		keyName = "highlightColor",
 		name = "Highlight colour",
-		description = "Colour used to outline the current step's target",
+		description =
+			"Colour of everything the guide marks: NPCs, objects, ground items, dialogue "
+				+ "options, bank and shop items, arrows and the path. Click to pick your own.",
 		section = highlightSection,
 		position = 11
 	)
 	default Color highlightColor()
 	{
-		return new Color(0, 200, 83, 180);
+		return Color.CYAN;
+	}
+
+	@ConfigItem(
+		keyName = "runQuestHelper",
+		name = "Let Quest Helper guide quests",
+		description =
+			"On a quest step, open that quest in Quest Helper by itself and close it where the "
+				+ "guide moves on. Needs Quest Helper installed and turned on; without it the "
+				+ "plugin shows its own copy of the quest steps.",
+		section = highlightSection,
+		position = 1
+	)
+	default boolean runQuestHelper()
+	{
+		return true;
 	}
 
 	@ConfigItem(
@@ -262,7 +282,8 @@ public interface B0atyGuideConfig extends Config
 		name = "Ring items you still need",
 		description =
 			"In the bank and inventory, ring the items this bank's withdraw list asks for that "
-				+ "you are not already carrying. Worn equipment counts as carried.",
+				+ "you are not already carrying. Worn equipment counts as carried. Also rings "
+				+ "what the current step says to use, drop or sell.",
 		section = bankSection,
 		position = 0
 	)
@@ -281,6 +302,20 @@ public interface B0atyGuideConfig extends Config
 		position = 1
 	)
 	default boolean showTeleportItem()
+	{
+		return true;
+	}
+
+	@ConfigItem(
+		keyName = "describeHighlightedItems",
+		name = "Say what to do with ringed items",
+		description =
+			"Write a word on an inventory item that is ringed, such as Use, Drop or Sell, and show "
+				+ "the whole instruction when you hover over it.",
+		section = bankSection,
+		position = 5
+	)
+	default boolean describeHighlightedItems()
 	{
 		return true;
 	}
@@ -327,6 +362,35 @@ public interface B0atyGuideConfig extends Config
 		position = 4
 	)
 	default boolean highlightInterfaces()
+	{
+		return true;
+	}
+
+	@ConfigItem(
+		keyName = "markDeposits",
+		name = "Mark what to deposit",
+		description =
+			"At a bank or deposit box, mark what this step does not need, and ring the "
+				+ "deposit inventory button when that is all of it. Nothing is marked when the "
+				+ "guide leaves part of the list up to you. You make every click yourself.",
+		section = bankSection,
+		position = 6
+	)
+	default boolean markDeposits()
+	{
+		return true;
+	}
+
+	@ConfigItem(
+		keyName = "filterBank",
+		name = "Show only what you need",
+		description =
+			"Open the bank on this step's items. Click any bank tab to see the rest. Your own "
+				+ "bank tags are not changed. Needs RuneLite's Bank Tags plugin switched on.",
+		section = bankSection,
+		position = 7
+	)
+	default boolean filterBank()
 	{
 		return true;
 	}
@@ -421,7 +485,8 @@ public interface B0atyGuideConfig extends Config
 		keyName = "autoTickAcquired",
 		name = "Auto-tick when you have the items",
 		description =
-			"Tick the step you are on once you are carrying everything it told you to get. "
+			"Tick the step you are on once you are carrying everything it told you to get, and "
+				+ "no longer carrying what it told you to sell, drop or bank. "
 				+ "Only steps that plainly say to acquire something and whose items are all "
 				+ "known, and only the step you are on -- never one further down the guide.",
 		section = panelSection,
@@ -432,6 +497,34 @@ public interface B0atyGuideConfig extends Config
 		return true;
 	}
 
+
+	@ConfigItem(
+		keyName = "autoTickDone",
+		name = "Auto-tick walking, talking and making",
+		description =
+			"Tick a step once you have gone where it says, talked to who it says, made or used "
+				+ "what it says, or killed what it says.",
+		section = panelSection,
+		position = 17
+	)
+	default boolean autoTickDone()
+	{
+		return true;
+	}
+
+	@ConfigItem(
+		keyName = "autoTickSetup",
+		name = "Auto-tick finished setup steps",
+		description =
+			"Tick a step that sets something up -- bank slots, placeholders, a bank PIN, a "
+				+ "spellbook -- once the game shows every part of it is done.",
+		section = panelSection,
+		position = 17
+	)
+	default boolean autoTickSetup()
+	{
+		return true;
+	}
 
 	@ConfigItem(
 		keyName = "autoTickInventoryActions",

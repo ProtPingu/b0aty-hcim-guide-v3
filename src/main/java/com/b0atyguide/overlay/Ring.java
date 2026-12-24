@@ -27,6 +27,7 @@ package com.b0atyguide.overlay;
 import java.awt.Color;
 import java.awt.Graphics2D;
 import java.awt.Rectangle;
+import net.runelite.client.ui.FontManager;
 
 /**
  * Rings a rectangle in the highlight colour: a translucent wash inside, a solid
@@ -59,5 +60,21 @@ public final class Ring
 		graphics.drawRect(
 			bounds.x - padding, bounds.y - padding,
 			bounds.width + padding, bounds.height + padding);
+	}
+
+	/** Along the bottom of the slot: the top left corner is where the game puts the stack size. */
+	public static void drawWord(Graphics2D graphics, Rectangle bounds, String word, Color colour)
+	{
+		if (word.isEmpty())
+		{
+			return;
+		}
+		graphics.setFont(FontManager.getRunescapeSmallFont());
+		final int x = bounds.x + (bounds.width - graphics.getFontMetrics().stringWidth(word)) / 2;
+		final int y = bounds.y + bounds.height;
+		graphics.setColor(Color.BLACK);
+		graphics.drawString(word, x + 1, y + 1);
+		graphics.setColor(colour);
+		graphics.drawString(word, x, y);
 	}
 }

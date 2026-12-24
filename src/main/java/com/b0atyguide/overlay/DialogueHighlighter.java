@@ -26,10 +26,12 @@ package com.b0atyguide.overlay;
 
 import com.b0atyguide.B0atyGuideConfig;
 import com.b0atyguide.data.QuestHelperSteps;
+import com.b0atyguide.data.SetupPart;
 import com.b0atyguide.data.Step;
 import java.util.Collections;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import javax.inject.Inject;
 import javax.inject.Singleton;
 import lombok.extern.slf4j.Slf4j;
@@ -100,16 +102,21 @@ public class DialogueHighlighter
 		if (!open)
 		{
 			lastMenuDiagnostic = null;
-			if (shutFor < TICKS_UNTIL_OVER)
-			{
-				shutFor++;
-			}
+			shutFor = shutAfterTick(shutFor, talking());
 			return;
 		}
 
 		if (!config.highlightDialogue())
 		{
 			shutFor = 0;
+			return;
+		}
+
+		final SetupPart setup = tracker.getStep() == null ? null : tracker.getStep().getSetupNow();
+		if (setup != null && !setup.getDialogue().isEmpty())
+		{
+			shutFor = 0;
+			colourMatching(options, setup.getDialogue());
 			return;
 		}
 
@@ -185,6 +192,30 @@ public class DialogueHighlighter
 	}
 
 	/**
+	 * How long the options have been shut, one tick on.
+	 *
+	 * <p>Somebody still talking is the middle of a conversation however long the
+	 * player takes to read it, so that never ages past the first tick. Without
+	 * this a slow reader was put back on the first answer.
+	 */
+	static int shutAfterTick(int shutFor, boolean talking)
+	{
+		if (shutFor >= TICKS_UNTIL_OVER)
+		{
+			return shutFor;
+		}
+		return talking ? 1 : shutFor + 1;
+	}
+
+	/** Whether the chat box is showing dialogue of any kind. */
+	public boolean talking()
+	{
+		final Widget modal = client.getWidget(InterfaceID.Chatbox.CHATMODAL);
+		return modal != null && !modal.isHidden()
+			&& modal.getNestedChildren() != null && modal.getNestedChildren().length > 0;
+	}
+
+	/**
 	 * The option number due next, or null when the sequence is spent.
 	 *
 	 * <p>A step can carry several sequences, for a conversation the guide
@@ -210,9 +241,12 @@ public class DialogueHighlighter
 	/**
 	 * Colour the visible option whose text Quest Helper named.
 	 *
-	 * <p>An exact comparison, first match wins -- Quest Helper's own rule. A
-	 * conversation that says none of them is left alone: better no highlight
-	 * than one on the wrong line.
+	 * <p>An exact comparison, first match wins -- Quest Helper's own rule. Only
+	 * when nothing matches exactly are the words alone compared, because the game
+	 * changes its punctuation: Father Aereck offers "I'm looking for a quest."
+	 * where Quest Helper recorded "I'm looking for a quest!". A conversation that
+	 * says none of them is left alone: better no highlight than one on the wrong
+	 * line. The guide's numbers are no fallback here, since the options move too.
 	 */
 	private void colourMatching(Widget options, List<String> said)
 	{
@@ -220,13 +254,15 @@ public class DialogueHighlighter
 		// nested set -- checkWidgets is called twice there for that reason.
 		// Use getChildren, as QH does, not the filtered dynamic-child view.
 		// Direct children win when both sets contain a match.
-		if (!colourMatching(options.getChildren(), said))
+		if (!colourMatching(options.getChildren(), said, false)
+			&& !colourMatching(options.getNestedChildren(), said, false)
+			&& !colourMatching(options.getChildren(), said, true))
 		{
-			colourMatching(options.getNestedChildren(), said);
+			colourMatching(options.getNestedChildren(), said, true);
 		}
 	}
 
-	private boolean colourMatching(Widget[] rows, List<String> said)
+	private boolean colourMatching(Widget[] rows, List<String> said, boolean wordsOnly)
 	{
 		if (rows == null)
 		{
@@ -241,7 +277,7 @@ public class DialogueHighlighter
 			final String shown = unnumbered(row.getText().trim());
 			for (String wanted : said)
 			{
-				if (shown.equalsIgnoreCase(wanted.trim()))
+				if (wordsOnly ? sameWords(shown, wanted) : shown.equalsIgnoreCase(wanted.trim()))
 				{
 					colour(row);
 					return true;
@@ -249,6 +285,18 @@ public class DialogueHighlighter
 			}
 		}
 		return false;
+	}
+
+	/** Whether two options say the same thing, ignoring case, spacing and punctuation. */
+	static boolean sameWords(String shown, String wanted)
+	{
+		final String words = words(shown);
+		return !words.isEmpty() && words.equals(words(wanted));
+	}
+
+	private static String words(String text)
+	{
+		return text.replaceAll("<[^>]*>", "").replaceAll("[^\\p{L}\\p{N}]", "").toLowerCase(Locale.ROOT);
 	}
 
 	/** Development log only; once per changed NPC menu, never player chat. */

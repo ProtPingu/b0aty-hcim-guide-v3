@@ -135,7 +135,7 @@ public class MinimapOverlay extends Overlay
 	@Override
 	public Dimension render(Graphics2D graphics)
 	{
-		if (!config.showMinimapArrow())
+		if (!config.showMinimapArrow() || tracker.isQuiet())
 		{
 			return null;
 		}

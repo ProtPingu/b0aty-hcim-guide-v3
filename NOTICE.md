@@ -63,6 +63,10 @@ Path's `transports.tsv`: adjacent, same-plane entries whose action begins
 `Open` or `Slash`. It supplies an unambiguous crossing direction only when a
 matching gate, door or web candidate is currently present in the live scene.
 
+`ways-out.tsv` is a second filtered copy: only the ladders, stairs and exits
+that lead out of basements, dungeons and upper floors. Which ones really lead
+outside was worked out from Shortest Path's collision map, which is not shipped.
+
 Travelling steps carry Shortest Path's vehicle tables as `step.travel`. The 57
 steps that name a journey ship 381 `departures` between them, drawn from
 `boats.tsv`, `ships.tsv`, `charter_ships.tsv`, `minecarts.tsv` and
@@ -86,3 +90,9 @@ source is vendored here.
 ## Code
 
 Everything under `src/` is BSD 2-Clause. See LICENSE.
+
+## Changes in this version
+
+This is a modified version of [Previn's B0aty HCIM Guide v3](https://github.com/previns/b0aty-hcim-guide-v3),
+changed by Dev Pingu in December 2026. Guide text is still reproduced verbatim.
+What changed is listed in `CHANGELOG.md`.

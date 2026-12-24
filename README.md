@@ -1,9 +1,15 @@
-# B0aty HCIM Guide v3
+# Pingu's B0aty HCIM Guide v3
 
 Follows [B0aty's HCIM Guide V3][guide] in game. The plugin is a checklist
 first: every bank and step in the sidebar, with the step you are on
 highlighted in the world.
 
+This is Dev Pingu's version of [Previn's B0aty HCIM Guide v3][original]. It adds
+quests run through Quest Helper, a bank helper, and hundreds more steps that
+tick themselves. **[Read the patch notes](CHANGELOG.md)** for everything that
+changed.
+
+[original]: https://github.com/previns/b0aty-hcim-guide-v3
 [guide]: https://oldschool.runescape.wiki/w/Guide:B0aty_HCIM_Guide_V3
 
 ![The step list](docs/panel.png)
@@ -38,9 +44,14 @@ and this search works with or without the Bank Tags plugin.
 
 *Searching every step in the guide.*
 
-A handful of steps tick themselves off from state the game actually sets,
-such as a finished quest, a diary task, or a skill reaching its target. You
-will need to check off the majority of steps manually.
+Many steps tick themselves off once the game shows they are done: a finished
+quest, a diary task, a skill reaching its target, arriving somewhere, talking
+to someone, or carrying what the step asked for. Steps the game cannot prove,
+such as advice, are ticked by hand.
+
+On quest steps the guide opens the quest in **Quest Helper** and closes it where
+the guide moves on. Keep Quest Helper installed and turned on for this. Without
+it, the plugin shows its own copy of the quest steps.
 
 Pure travel steps can also tick when you reach their resolved destination,
 including plain teleports and home teleports. Toggle **Auto-tick when you
@@ -60,10 +71,25 @@ step changes.
 The panel shows the date of the wiki revision the guide was built from, so
 you can tell how current it is. Updates ship with a new plugin version.
 
+## Running it
+
+This version is not on the Plugin Hub. To run it from source you need a JDK, 11
+or newer:
+
+```
+./gradlew run
+```
+
+On Windows, use `.\gradlew.bat run`. This starts a RuneLite development client
+with the plugin loaded.
+
+`guide.json` is built in [b0aty-guide-data](https://github.com/ProtPingu/b0aty-guide-data).
+
 ## Credits
 
 - **[B0aty](https://twitch.tv/b0aty)**, whose guide this plugin follows.
-- **Previn**, wiki guide and plugin developer.
+- **Dev Pingu**, developer of this version.
+- **Previn**, wiki guide and original plugin developer.
 - The **[OSRS Wiki](https://oldschool.runescape.wiki)** for hosting the guide.
 - **[Quest Helper](https://github.com/Zoinkwiz/quest-helper)** by Zoinkwiz,
   whose work this plugin draws on.

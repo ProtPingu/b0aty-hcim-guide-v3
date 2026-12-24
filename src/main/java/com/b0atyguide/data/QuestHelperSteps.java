@@ -95,6 +95,7 @@ public class QuestHelperSteps
 		private List<Need> items;
 		private Integer icon;
 		private List<Integer> inventoryHighlightIds;
+		private Map<String, List<Integer>> inventoryLabels;
 		private boolean spread;
 		private List<String> dialogue;
 		private List<DialogueRule> dialogueRules;
@@ -184,6 +185,17 @@ public class QuestHelperSteps
 		public List<Integer> getInventoryHighlightIds()
 		{
 			return inventoryHighlightIds == null ? Collections.emptyList() : inventoryHighlightIds;
+		}
+
+		/**
+		 * What to do with the ringed items, "Use" or "Read", by the item.
+		 *
+		 * <p>Only where Quest Helper's sentence says so. An item missing from
+		 * here is ringed without a word rather than with a guessed one.
+		 */
+		public Map<String, List<Integer>> getInventoryLabels()
+		{
+			return inventoryLabels == null ? Collections.emptyMap() : inventoryLabels;
 		}
 
 		public int getIcon()

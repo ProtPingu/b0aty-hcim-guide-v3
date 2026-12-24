@@ -393,6 +393,9 @@ public class GuidePanel extends PluginPanel
 		header.add(episodeLink);
 		header.add(Box.createVerticalStrut(2));
 		header.add(updatedLabel);
+		header.add(Box.createVerticalStrut(2));
+		header.add(creditLabel("This version by Dev Pingu"));
+		header.add(creditLabel("Original plugin by Previn"));
 		header.add(Box.createVerticalStrut(4));
 		shortestPathButton.setAlignmentX(LEFT_ALIGNMENT);
 		shortestPathButton.setEnabled(false);
@@ -403,6 +406,14 @@ public class GuidePanel extends PluginPanel
 		});
 		header.add(shortestPathButton);
 		return header;
+	}
+
+	private static JLabel creditLabel(String text)
+	{
+		final JLabel label = new JLabel(text);
+		label.setForeground(ColorScheme.LIGHT_GRAY_COLOR);
+		label.setAlignmentX(LEFT_ALIGNMENT);
+		return label;
 	}
 
 	private void configureJumpBox()

@@ -29,6 +29,7 @@ import com.b0atyguide.data.Destination;
 import com.b0atyguide.data.Step;
 import com.b0atyguide.data.Target;
 import com.b0atyguide.path.RealPoint;
+import com.b0atyguide.path.WaysOut;
 import java.util.List;
 import java.util.Objects;
 import javax.inject.Inject;
@@ -86,6 +87,17 @@ public class ApproachTracker
 	private static final int SAME_PLACE = 128;
 
 	/**
+	 * How near the ground above a dungeon has to be before the closest ladder
+	 * is a fair guess at the way in.
+	 *
+	 * <p>Much tighter than {@link #SAME_PLACE}. A cave often stretches a long
+	 * way from its entrance, so guessing from further off picks a ladder that
+	 * belongs to a different cellar. A recorded entrance needs no guess and
+	 * keeps the wider reach.
+	 */
+	private static final int CELLAR_REACH = 32;
+
+	/**
 	 * How far from the recorded coordinate a climbable object may sit and still
 	 * be the one meant. Small: this is correcting for an id that names a
 	 * sibling variant, not searching for a different staircase.
@@ -99,6 +111,11 @@ public class ApproachTracker
 	private SceneTracker tracker;
 
 	private TileObject approach;
+
+	/** What to click to get outside, in the menu's words, or null when not leaving. */
+	private String leavingBy;
+	private WaysOut.Way leavingWay;
+	private WorldPoint leavingFrom;
 
 	/** What the held approach was found for; null means it is not valid. */
 	private String lastStepId;
@@ -116,6 +133,75 @@ public class ApproachTracker
 	public TileObject getApproach()
 	{
 		return approach;
+	}
+
+	/** "Climb-up Ladder" while the player has to get out first, or null. */
+	public String getLeavingBy()
+	{
+		return leavingBy;
+	}
+
+	/**
+	 * Point at the way out of a basement, a dungeon or an upper floor.
+	 *
+	 * <p>Asked for by the route, once it knows the step is somewhere else.
+	 *
+	 * @param way the one to take, or null to settle for the nearest climb
+	 * @return the thing to click, or null while it is not in the scene
+	 */
+	public TileObject leaveBy(WaysOut.Way way, WorldPoint here)
+	{
+		if (here.equals(leavingFrom) && way == leavingWay)
+		{
+			return approach;
+		}
+		leavingFrom = here;
+		leavingWay = way;
+		leavingBy = null;
+		approach = null;
+		if (way != null)
+		{
+			leavingBy = way.getAction();
+			approach = at(way);
+		}
+		else if (here.getPlane() > 0 || here.getY() >= UNDERGROUND_Y)
+		{
+			final boolean below = WaysOut.underground(here);
+			final TileObject climb = nearestClimbable(here, below ? CLIMB_UP : CLIMB_DOWN);
+			if (climb != null && !WaysOut.leadsToWilderness(
+				RealPoint.of(client, climb.getWorldLocation())))
+			{
+				final ObjectComposition composition = SceneObjects.definitionOf(client, climb);
+				leavingBy = (below ? "Climb-up " : "Climb-down ")
+					+ (composition == null ? "" : composition.getName());
+				approach = climb;
+			}
+		}
+		return approach;
+	}
+
+	private TileObject at(WaysOut.Way way)
+	{
+		final Nearest exact = new Nearest();
+		final Nearest other = new Nearest();
+		SceneObjects.forEach(client, object ->
+		{
+			final int distance = knownPointDistance(way.getFrom(),
+				RealPoint.of(client, object.getWorldLocation()));
+			if (distance == Integer.MAX_VALUE)
+			{
+				return;
+			}
+			if (object.getId() == way.getId())
+			{
+				exact.offer(object, distance);
+			}
+			else if (climbs(object, way.getAction().contains("down") ? CLIMB_DOWN : CLIMB_UP))
+			{
+				other.offer(object, distance);
+			}
+		});
+		return exact.object != null ? exact.object : other.object;
 	}
 
 	public void clear()
@@ -152,6 +238,7 @@ public class ApproachTracker
 	public void onSceneChanged()
 	{
 		approach = null;
+		stopLeaving();
 		lastStepId = null;
 		lastScanFrom = null;
 		lastInstruction = null;
@@ -180,9 +267,17 @@ public class ApproachTracker
 		}
 	}
 
+	private void stopLeaving()
+	{
+		leavingBy = null;
+		leavingWay = null;
+		leavingFrom = null;
+	}
+
 	private void rescan()
 	{
 		approach = null;
+		stopLeaving();
 		if (client.getGameState() != GameState.LOGGED_IN)
 		{
 			return;
@@ -221,7 +316,7 @@ public class ApproachTracker
 		// reading "Head to the Grand Tree" sent players to a staircase in
 		// Edgeville. Walking there comes first; the stairs are a problem for
 		// when they arrive.
-		if (!withinReach(target, here))
+		if (!withinReach(target, here, step.getApproach() != null))
 		{
 			return;
 		}
@@ -235,6 +330,14 @@ public class ApproachTracker
 			approach = fromKnown(known, wanted);
 			// A known staircase outside the scene is not permission to use a
 			// different building's ladder. Walk towards the target until it loads.
+			return;
+		}
+
+		// Leaving the building or the cave altogether: the route knows which
+		// ladders lead outside, and which are nearest on foot.
+		final List<Integer> first = target.getPoints().get(0);
+		if (WaysOut.leaving(here, new WorldPoint(first.get(0), first.get(1), first.get(2))))
+		{
 			return;
 		}
 
@@ -283,22 +386,38 @@ public class ApproachTracker
 	 * this thing in the building the player is standing in, or is it a journey
 	 * away. A little wider than the loaded scene, so a target at the far edge of
 	 * it still counts.
+	 *
+	 * <p>Underground is a band of the map {@link #UNDERGROUND_Y} tiles north of
+	 * the ground above it, so both sides are folded onto the surface first.
+	 * Without that every basement measured as six thousand tiles away and its
+	 * ladder was never pointed out.
+	 *
+	 * @param known whether the step records the way in, rather than leaving the
+	 *     nearest ladder to be guessed
 	 */
-	public static boolean withinReach(Target target, WorldPoint here)
+	public static boolean withinReach(Target target, WorldPoint here, boolean known)
 	{
 		for (List<Integer> raw : target.getPoints())
 		{
 			if (raw != null && raw.size() >= 3)
 			{
 				final int away = Math.abs(raw.get(0) - here.getX())
-					+ Math.abs(raw.get(1) - here.getY());
-				if (away <= SAME_PLACE)
+					+ Math.abs(onSurface(raw.get(1)) - onSurface(here.getY()));
+				final boolean crosses =
+					(raw.get(1) >= UNDERGROUND_Y) != (here.getY() >= UNDERGROUND_Y);
+				if (away <= (crosses && !known ? CELLAR_REACH : SAME_PLACE))
 				{
 					return true;
 				}
 			}
 		}
 		return false;
+	}
+
+	/** The surface coordinate directly above an underground one. */
+	private static int onSurface(int y)
+	{
+		return y >= UNDERGROUND_Y ? y - UNDERGROUND_Y : y;
 	}
 
 	/**

@@ -1,3 +1,67 @@
+# 1.4.0 - Pingu's B0aty HCIM Guide v3
+
+The first release by Dev Pingu, built on Previn's B0aty HCIM Guide v3 (1.3.4).
+Everything below is what changed from Previn's version. The guide's own words are
+never edited.
+
+## New
+
+**Quests without switching plugins**
+
+- On a quest step, the guide opens that quest in Quest Helper by itself. Where the guide says to stop, it ticks the step, closes the quest and carries on. Quest Helper has to be installed and turned on. Setting: *Let Quest Helper guide quests*.
+- Steps that finish a quest wait until the game says the quest is complete, and the step box says so. Steps that only do part of a quest say that too.
+
+**Bank helper**
+
+- Marks what to deposit, and how many of each item to take out. You make every click yourself.
+- Rings the deposit inventory button when nothing you carry is needed.
+- Opens the bank on just the step's items. Click any bank tab to see the rest.
+- Says when you have everything and can close the bank.
+- Nothing is marked for deposit when the guide leaves part of a list up to you, such as "combat gear".
+
+**Setup steps, one part at a time**
+
+- Shows where to drag coins and runes, the placeholder lock, the bank PIN settings and Count Check in the Lumbridge graveyard. The PIN keypad is never highlighted.
+
+**Items**
+
+- Items to use, drop, sell or wear are ringed in the inventory with a word on them. Hover over one to read the whole instruction.
+- Things to pick up are outlined where they lie, on a table or on the ground, with an arrow and a label such as "Take Bones". The mark goes once you have enough.
+- 33 steps such as "Kill a cow & take everything" mark what drops.
+
+**Steps that tick themselves**
+
+- 711 steps have a rule for when they are done: arriving, climbing stairs, talking, killing, making, filling or wearing something.
+- 216 steps tick from what you carry: bought, sold, dropped, collected or deposited. Banking something does not count as selling or dropping it.
+- Withdraw lists tick once you have everything and close the bank.
+
+**Look**
+
+- Highlights are neon blue, like Quest Helper's, and one colour setting changes all of them.
+- The step box widens for long text and moves off the chat, inventory and minimap.
+- New name, with credits for Dev Pingu and Previn in the sidebar.
+
+## Fixed
+
+- **Guide updated** to the wiki revision of 19 December 2026.
+- **Nowhere to go:** 1,383 steps now have a place to lead you to, up from 1,109.
+- **Wrong places:** "Kill a giant rat" led to Darkmeyer instead of Lumbridge. That is fixed, along with about 35 other steps that went to the wrong place, one of them deep in the Wilderness.
+- **Cut-off names:** about 25 steps had only part of a name, so nothing was highlighted.
+- **Dialogue not highlighted:** it now matches when the game's punctuation differs, as with Father Aereck, and no longer loses its place in long conversations. Hans's playtime option is highlighted too.
+- **Quest steps not ticking:** steps such as "Talk to Father Aereck" waited for most of the quest instead of the part they ask for.
+- **Basements and dungeons:** the way down was never pointed out. It is now, and the route leads to the entrance when it is known.
+- **Leaving a basement, dungeon or upper floor:** when the next step is somewhere else, the ladder or stairs that lead outside are highlighted, with a route to them. Exits into the Wilderness are avoided unless the step is there.
+- **Items on the ground:** the route leads to the nearest one, and only when it is near where the guide already has you.
+- **Two route lines at once:** only one is drawn when Shortest Path is already going to the same place.
+- **A quest's route staying behind** after the guide had moved on.
+- **Gloves already in the bag still said "Take".** They now say "Wear".
+
+## Known limits
+
+- About 205 steps that send you somewhere still have no exact spot, mostly later in the guide. Some, such as "Teleport anywhere", do not need one.
+- A few quest steps, and steps the game cannot prove, still have to be ticked by hand.
+- The automated tests pass, but most of the guide has not been played through with this version. On a hardcore, check where an arrow leads before you follow it.
+
 # 1.3.4 - Quest routes, diary completion and automatic navigation
 
 - Draw Quest Helper's own routes, such as the safe tunnel route in The Lost Tribe, instead of cutting through them.

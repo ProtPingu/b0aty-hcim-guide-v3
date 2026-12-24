@@ -1,0 +1,330 @@
+/*
+ * Copyright (c) 2026, Previn <https://github.com/previns>
+ * All rights reserved.
+ *
+ * Redistribution and use in source and binary forms, with or without
+ * modification, are permitted provided that the following conditions are met:
+ *
+ * 1. Redistributions of source code must retain the above copyright notice, this
+ *    list of conditions and the following disclaimer.
+ * 2. Redistributions in binary form must reproduce the above copyright notice,
+ *    this list of conditions and the following disclaimer in the documentation
+ *    and/or other materials provided with the distribution.
+ *
+ * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
+ * ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+ * WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+ * DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT OWNER OR CONTRIBUTORS BE LIABLE FOR
+ * ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
+ * (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
+ * LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON
+ * ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+ * (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+ * SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+ */
+package com.b0atyguide.bank;
+
+import com.b0atyguide.B0atyGuideConfig;
+import com.b0atyguide.data.BankPlan;
+import com.b0atyguide.data.ItemRef;
+import com.b0atyguide.data.SetupPart;
+import com.b0atyguide.data.Step;
+import com.b0atyguide.progress.SetupProgress;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import javax.inject.Inject;
+import javax.inject.Singleton;
+import net.runelite.api.Client;
+import net.runelite.api.Item;
+import net.runelite.api.ItemComposition;
+import net.runelite.api.ItemContainer;
+import net.runelite.api.coords.WorldPoint;
+import net.runelite.api.gameval.InterfaceID;
+import net.runelite.api.gameval.InventoryID;
+import net.runelite.api.gameval.ItemID;
+import net.runelite.api.gameval.VarbitID;
+import net.runelite.api.widgets.Widget;
+
+/**
+ * What the current step's bank trip needs, read once a tick for the overlays.
+ *
+ * <p>Reads the game and works out advice. It never clicks, moves or withdraws
+ * anything: every action in the bank stays the player's own.
+ *
+ * <p>Client thread only.
+ */
+@Singleton
+public class BankHelper
+{
+	/** Far enough to be on the way, not just stepping round a banker. */
+	private static final int LEFT_TILES = 10;
+
+	/** The guide's lists often leave these out just before a fairy ring that needs one. */
+	private static final List<Integer> FAIRY_RING_STAVES =
+		Arrays.asList(ItemID.DRAMEN_STAFF, ItemID.LUNAR_MOONCLAN_LIMINAL_STAFF);
+
+	private static final int[] TABS = {
+		VarbitID.BANK_TAB_1, VarbitID.BANK_TAB_2, VarbitID.BANK_TAB_3,
+		VarbitID.BANK_TAB_4, VarbitID.BANK_TAB_5, VarbitID.BANK_TAB_6,
+		VarbitID.BANK_TAB_7, VarbitID.BANK_TAB_8, VarbitID.BANK_TAB_9,
+	};
+
+	@Inject
+	private Client client;
+
+	@Inject
+	private B0atyGuideConfig config;
+
+	@Inject
+	private WithdrawTracker tracker;
+
+	@Inject
+	private SetupProgress setup;
+
+	@Inject
+	private GuideBankView view;
+
+	/** Noted and placeholder ids to the item they stand for. */
+	private final Map<Integer, Integer> plain = new HashMap<>();
+
+	private Step step;
+	private BankAdvice advice;
+	private SetupPart part;
+	private SetupProgress.Move move;
+	private int moveTo = -1;
+	private boolean bankOpen;
+	private boolean visited;
+	private WorldPoint bankedAt;
+
+	/** Called each game tick with the step being guided. */
+	public void update(Step current)
+	{
+		if (current != step)
+		{
+			step = current;
+			visited = false;
+		}
+		bankOpen = isOpen(InterfaceID.Bankmain.ITEMS);
+		final boolean depositBox = isOpen(InterfaceID.BankDepositbox.INVENTORY);
+		if (bankOpen && client.getLocalPlayer() != null)
+		{
+			visited = true;
+			bankedAt = client.getLocalPlayer().getWorldLocation();
+		}
+		advice = null;
+		move = null;
+		moveTo = -1;
+		part = null;
+		if (step == null)
+		{
+			view.close(bankOpen);
+			return;
+		}
+
+		final Map<Integer, Integer> inventory = count(client.getItemContainer(InventoryID.INV), 1);
+		final ItemContainer bank = client.getItemContainer(InventoryID.BANK);
+		if (!step.getSetup().isEmpty())
+		{
+			// Shut, the bank says nothing new, and coins taken out to spend would
+			// look like coins never put in their slot.
+			updateSetup(bankOpen ? bank : null, inventory.keySet());
+		}
+		if (step.getBankPlan() != null)
+		{
+			final Map<Integer, Integer> carried = new HashMap<>(inventory);
+			count(client.getItemContainer(InventoryID.WORN), 1)
+				.forEach((id, amount) -> carried.merge(id, amount,
+					(a, b) -> (int) Math.min(Integer.MAX_VALUE, (long) a + b)));
+			final Set<Integer> keep = new HashSet<>(tracker.getKeepIds());
+			keep.addAll(FAIRY_RING_STAVES);
+			advice = new BankAdvice(step.getBankPlan(),
+				bankOpen || depositBox ? inventory.keySet() : Collections.emptySet(),
+				carried, bank == null ? null : count(bank, 0), keep, this::isAnyKind);
+		}
+		updateView();
+	}
+
+	/** Show only this step's items, unless some of them are the player's to choose. */
+	private void updateView()
+	{
+		final BankPlan plan = step.getBankPlan();
+		if (!config.filterBank() || plan == null || plan.getTake().isEmpty() || !plan.isTellable())
+		{
+			view.close(bankOpen);
+			return;
+		}
+		if (!bankOpen)
+		{
+			view.bankClosed();
+			return;
+		}
+		final Set<Integer> wanted = new HashSet<>(tracker.getQuestIds());
+		for (ItemRef item : plan.getTake()) { wanted.addAll(item.getIds()); }
+		final BankAdvice shown = advice;
+		view.show(step.getId(), id -> wanted.contains(plain(id)) || shown.isChoice(plain(id)));
+	}
+
+	private void updateSetup(ItemContainer container, Set<Integer> carried)
+	{
+		SetupProgress.Bank bank = null;
+		int first = 0;
+		if (container != null)
+		{
+			// The bank is stored tab by tab with the main tab last.
+			for (int tab : TABS) { first += client.getVarbitValue(tab); }
+			final List<Integer> slots = new ArrayList<>();
+			final Set<Integer> elsewhere = new HashSet<>();
+			final Item[] items = container.getItems();
+			for (int i = 0; i < items.length; i++)
+			{
+				final int id = items[i] == null || items[i].getId() < 0 ? -1 : plain(items[i].getId());
+				if (i >= first) { slots.add(id); }
+				else if (id >= 0) { elsewhere.add(id); }
+			}
+			bank = new SetupProgress.Bank(slots, elsewhere);
+		}
+		// Only that screen says whether there is a PIN, and nothing but the
+		// player ever types one.
+		final boolean pinSet = isOpen(InterfaceID.BankpinSettings.BUTTONS_HASPIN)
+			|| isOpen(InterfaceID.BankpinSettings.BUTTONS_PENDINGPIN);
+		part = setup.observe(step, client::getVarbitValue, bank, carried, pinSet);
+		if (part != null && bank != null)
+		{
+			move = SetupProgress.nextMove(part, bank);
+			moveTo = move == null ? -1 : first + move.getSlot();
+		}
+	}
+
+	public void clear()
+	{
+		step = null;
+		advice = null;
+		part = null;
+		move = null;
+		moveTo = -1;
+		visited = false;
+	}
+
+	public void shutDown()
+	{
+		view.shutDown(bankOpen);
+		bankOpen = false;
+		clear();
+		plain.clear();
+	}
+
+	/** The step everything here was read for. */
+	public Step getStep() { return step; }
+
+	/** Advice on the current step's plan, or null when it has none. */
+	public BankAdvice getAdvice() { return advice; }
+
+	/** The setup part to do now, or null. */
+	public SetupPart getPart() { return part; }
+
+	/** The bank slot to drag {@link #isToMove} items to, or -1. */
+	public int getMoveTo() { return moveTo; }
+
+	public boolean isToMove(int itemId)
+	{
+		return move != null && move.getItem().getIds().contains(plain(itemId));
+	}
+
+	public boolean isBankOpen() { return bankOpen; }
+
+	/** Everything the step lists has been taken out and the bank is shut again. */
+	public boolean isTripDone()
+	{
+		if (!visited || bankOpen || advice == null || !advice.isStocked())
+		{
+			return false;
+		}
+		// How much food is enough is the player's call, so leaving is what says so.
+		return advice.getOpen().isEmpty() || advice.isChosen() && hasLeft();
+	}
+
+	private boolean hasLeft()
+	{
+		final WorldPoint here = client.getLocalPlayer() == null ? null
+			: client.getLocalPlayer().getWorldLocation();
+		return here != null && bankedAt != null && here.distanceTo(bankedAt) > LEFT_TILES;
+	}
+
+	/**
+	 * Whether an item is one of these kinds, by what the game lets you do with it.
+	 *
+	 * <p>Generous on purpose: calling a teleport tablet a rune costs a deposit
+	 * mark, and not doing so would tell the player to bank their way home.
+	 */
+	private boolean isAnyKind(int itemId, List<String> kinds)
+	{
+		final ItemComposition item = client.getItemDefinition(itemId);
+		final List<String> actions = Arrays.asList(item.getInventoryActions());
+		final String name = item.getName().toLowerCase(Locale.ROOT);
+		for (String kind : kinds)
+		{
+			switch (kind)
+			{
+				case "runes":
+					if (name.endsWith(" rune") || name.contains("rune pouch") || name.contains("staff")
+						|| actions.contains("Break")) { return true; }
+					break;
+				case "food":
+					if (actions.contains("Eat") || name.contains("wine")) { return true; }
+					break;
+				case "potions":
+					if (actions.contains("Drink")) { return true; }
+					break;
+				case "gear":
+					if (actions.contains("Wear") || actions.contains("Wield") || actions.contains("Equip"))
+					{
+						return true;
+					}
+					break;
+				default:
+					break;
+			}
+		}
+		return false;
+	}
+
+	/** The item itself, for a note or a bank placeholder of it. */
+	public int plain(int itemId)
+	{
+		return plain.computeIfAbsent(itemId, id ->
+		{
+			final ItemComposition item = client.getItemDefinition(id);
+			if (item.getNote() != -1) { return item.getLinkedNoteId(); }
+			return item.getPlaceholderTemplateId() != -1 ? item.getPlaceholderId() : id;
+		});
+	}
+
+	/** @param least what an empty stack counts as: a bank placeholder is none, a worn item one */
+	private Map<Integer, Integer> count(ItemContainer container, int least)
+	{
+		final Map<Integer, Integer> counts = new HashMap<>();
+		if (container == null) { return counts; }
+		for (Item item : container.getItems())
+		{
+			if (item != null && item.getId() >= 0)
+			{
+				counts.merge(plain(item.getId()), Math.max(least, item.getQuantity()),
+					(a, b) -> (int) Math.min(Integer.MAX_VALUE, (long) a + b));
+			}
+		}
+		return counts;
+	}
+
+	private boolean isOpen(int component)
+	{
+		final Widget widget = client.getWidget(component);
+		return widget != null && !widget.isHidden();
+	}
+}

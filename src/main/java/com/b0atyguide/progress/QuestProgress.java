@@ -31,6 +31,7 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.function.IntUnaryOperator;
+import java.util.function.Predicate;
 import javax.inject.Singleton;
 
 /**
@@ -92,9 +93,23 @@ public class QuestProgress
 		// The finished-quest sweep visits the WHOLE guide, unlike milestone
 		// evaluation. It must not bypass explicit goals: finishing a quest does
 		// not prove we now hold an extra stack, or settle an unresolved objective.
-		return step != null && step.isQuestStep() && !step.isQuestStopUnresolved()
+		return step != null && step.getQuestFinish().isEmpty()
+			&& step.isQuestStep() && !step.isQuestStopUnresolved()
 			&& step.getQuestStopItems().isEmpty() && step.getQuestStopValue() == null
 			&& step.getQuestStopCondition() == null;
+	}
+
+	/**
+	 * Whether the game's own quest list ends this step, with nothing else to check.
+	 *
+	 * <p>The only evidence taken for a step that finishes a quest. Quest Helper's
+	 * progress value says where its instructions stop, and a quest can still have
+	 * a conversation left after that.
+	 */
+	public static boolean finishedByQuests(Step step, Predicate<String> questFinished)
+	{
+		return step != null && !step.getQuestFinish().isEmpty() && !step.isQuestFinishManual()
+			&& step.getItemGoal() == null && step.getQuestFinish().stream().allMatch(questFinished);
 	}
 
 	/** Forget the baseline. The step changed, or the plugin is stopping. */
@@ -194,8 +209,9 @@ public class QuestProgress
 		{
 			return false;
 		}
-		if (current.isQuestStopUnresolved())
+		if (current.isQuestStopUnresolved() || !current.getQuestFinish().isEmpty())
 		{
+			// A step that finishes a quest waits for the game to say so.
 			return false;
 		}
 		if (!current.getQuestStopItems().isEmpty() || current.getQuestStopValue() != null

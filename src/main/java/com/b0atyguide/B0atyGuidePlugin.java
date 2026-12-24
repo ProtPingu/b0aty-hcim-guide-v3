@@ -24,6 +24,8 @@
  */
 package com.b0atyguide;
 
+import net.runelite.client.plugins.PluginManager;
+import com.b0atyguide.path.RouteWatch;
 import com.b0atyguide.path.ShortestPathBridge;
 import com.b0atyguide.path.AutomaticShortestPath;
 
@@ -31,6 +33,8 @@ import net.runelite.client.events.PluginMessage;
 
 import net.runelite.client.eventbus.EventBus;
 
+import com.b0atyguide.bank.BankButtonOverlay;
+import com.b0atyguide.bank.BankHelper;
 import com.b0atyguide.bank.GuideBankTags;
 import com.b0atyguide.bank.SetupReminder;
 import com.b0atyguide.bank.ShopOverlay;
@@ -42,8 +46,10 @@ import com.b0atyguide.data.GuideLoader;
 import com.b0atyguide.data.Section;
 import com.b0atyguide.data.QuestHelperSteps;
 import com.b0atyguide.progress.HeldItems;
+import java.awt.Color;
 import java.util.List;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.EnumMap;
 import java.util.Map;
 import net.runelite.api.coords.WorldPoint;
@@ -52,6 +58,7 @@ import net.runelite.api.events.ItemSpawned;
 import net.runelite.api.events.ItemDespawned;
 import net.runelite.api.Item;
 import net.runelite.api.gameval.InventoryID;
+import net.runelite.api.ItemComposition;
 import net.runelite.api.ItemContainer;
 import com.b0atyguide.progress.QuestObservations;
 import net.runelite.client.util.Text;
@@ -59,6 +66,7 @@ import net.runelite.api.gameval.InterfaceID;
 import net.runelite.api.events.WidgetClosed;
 import net.runelite.api.events.ChatMessage;
 import net.runelite.api.ChatMessageType;
+import com.b0atyguide.data.SetupPart;
 import com.b0atyguide.data.Step;
 import com.b0atyguide.data.Tag;
 import com.b0atyguide.overlay.ApproachTracker;
@@ -77,18 +85,25 @@ import com.b0atyguide.overlay.WorldMapMarker;
 import com.b0atyguide.path.PathTracker;
 import com.b0atyguide.path.RealPoint;
 import com.b0atyguide.progress.AutoTick;
+import com.b0atyguide.progress.DoneProgress;
+import com.b0atyguide.quest.QuestGuide;
+import com.b0atyguide.data.DoneWhen;
 import com.b0atyguide.progress.InventoryActionProgress;
+import com.b0atyguide.progress.ItemGoalProgress;
 import com.b0atyguide.progress.Progress;
+import com.b0atyguide.progress.SetupProgress;
 import com.b0atyguide.progress.QuestProgress;
 import com.b0atyguide.ui.GuidePanel;
 import com.b0atyguide.ui.SectionImages;
 import com.google.gson.Gson;
 import com.google.inject.Provides;
 import java.awt.image.BufferedImage;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.LinkedHashSet;
 import java.util.Set;
+import java.util.function.Predicate;
 import javax.inject.Inject;
 import lombok.extern.slf4j.Slf4j;
 import net.runelite.api.Client;
@@ -103,6 +118,10 @@ import net.runelite.api.events.DecorativeObjectSpawned;
 import net.runelite.api.events.GameObjectDespawned;
 import net.runelite.api.events.GameObjectSpawned;
 import net.runelite.api.events.GameStateChanged;
+import net.runelite.api.events.ActorDeath;
+import net.runelite.api.events.HitsplatApplied;
+import net.runelite.api.gameval.ObjectID;
+import net.runelite.api.NPC;
 import net.runelite.api.events.GameTick;
 import net.runelite.api.events.ItemContainerChanged;
 import net.runelite.api.events.MenuOptionClicked;
@@ -151,16 +170,19 @@ import net.runelite.client.util.ImageUtil;
  */
 @Slf4j
 @PluginDescriptor(
-	name = "B0aty HCIM Guide v3",
-	description = "Follow the B0aty HCIM Guide V3 in game, synced from the OSRS Wiki",
+	name = "Pingu's B0aty HCIM Guide v3",
+	description = "Follow the B0aty HCIM Guide V3 in game, synced from the OSRS Wiki. "
+		+ "This version by Dev Pingu, original plugin by Previn",
 	tags = {"ironman", "hcim", "guide", "quest", "skilling", "route", "b0aty", "checklist"}
 )
 public class B0atyGuidePlugin extends Plugin
 {
 	private static final String PROGRESS_KEY = "progress";
 	private static final String MANUAL_KEY = "manualProgress";
+	private static final String HIGHLIGHT_MIGRATED_KEY = "highlightColorMigrated";
 	/** What Quest Helper would have remembered for this account, as JSON. */
 	private static final String QUEST_MEMORY_KEY = "questMemory";
+	private static final String SETUP_KEY = "setupDone";
 
 	@Inject
 	private Client client;
@@ -286,6 +308,15 @@ public class B0atyGuidePlugin extends Plugin
 	private WithdrawOverlay withdrawOverlay;
 
 	@Inject
+	private BankHelper bankHelper;
+
+	@Inject
+	private BankButtonOverlay bankButtonOverlay;
+
+	@Inject
+	private SetupProgress setupProgress;
+
+	@Inject
 	private HighlightOverlay highlightOverlay;
 
 	@Inject
@@ -296,6 +327,25 @@ public class B0atyGuidePlugin extends Plugin
 	private Guide guide;
 	@Inject
 	private InventoryActionProgress actionProgress;
+
+	@Inject
+	private ItemGoalProgress itemGoalProgress;
+
+	@Inject
+	private DoneProgress doneProgress;
+
+	@Inject
+	private QuestGuide questGuide;
+
+	@Inject
+	private RouteWatch routeWatch;
+
+	@Inject
+	private PluginManager pluginManager;
+
+	/** Npcs the player has hit, by index, so only their own kills count. */
+	private final Set<Integer> hit = new HashSet<>();
+	private boolean inHouse;
 
 	private volatile Progress progress = new Progress();
 	private volatile String progressProfile;
@@ -316,12 +366,33 @@ public class B0atyGuidePlugin extends Plugin
 	 * wait for a tick, because Quest.getState cannot run inside the script that
 	 * posted the event.
 	 */
+	private String questStatusFor;
 	private boolean questCheckPending;
 
 	@Provides
 	B0atyGuideConfig provideConfig(ConfigManager configManager)
 	{
 		return configManager.getConfig(B0atyGuideConfig.class);
+	}
+
+	/**
+	 * Move a saved old default to the new one, once.
+	 *
+	 * <p>RuneLite writes defaults into the profile, so changing the default alone
+	 * would leave everyone who has run the plugin on the old green. Only that
+	 * exact value is replaced, and only the first time, so a chosen colour stays.
+	 */
+	private void replaceOldHighlightColour()
+	{
+		if (configManager.getConfiguration(B0atyGuideConfig.GROUP, HIGHLIGHT_MIGRATED_KEY) != null)
+		{
+			return;
+		}
+		if (B0atyGuideConfig.OLD_HIGHLIGHT_COLOR.equals(config.highlightColor()))
+		{
+			configManager.setConfiguration(B0atyGuideConfig.GROUP, "highlightColor", Color.CYAN);
+		}
+		configManager.setConfiguration(B0atyGuideConfig.GROUP, HIGHLIGHT_MIGRATED_KEY, true);
 	}
 
 	@Override
@@ -336,6 +407,7 @@ public class B0atyGuidePlugin extends Plugin
 			guide.getStepCount(), guide.getContentHash());
 
 		sectionImages.setExpectedHashes(guide::imageHashFor);
+		replaceOldHighlightColour();
 		loadProgress();
 
 		panel = injector.getInstance(GuidePanel.class);
@@ -351,7 +423,7 @@ public class B0atyGuidePlugin extends Plugin
 			ImageUtil.loadImageResource(B0atyGuidePlugin.class, GuideIcon.RESOURCE),
 			GuideIcon.SIDEBAR, GuideIcon.SIDEBAR);
 		navButton = NavigationButton.builder()
-			.tooltip("B0aty HCIM Guide v3")
+			.tooltip("Pingu's B0aty HCIM Guide v3")
 			.icon(icon)
 			.priority(6)
 			.panel(panel)
@@ -363,6 +435,7 @@ public class B0atyGuidePlugin extends Plugin
 		overlayManager.add(minimapOverlay);
 		overlayManager.add(pathOverlay);
 		overlayManager.add(withdrawOverlay);
+		overlayManager.add(bankButtonOverlay);
 		overlayManager.add(spellOverlay);
 		overlayManager.add(shopOverlay);
 		overlayManager.add(interfaceOverlay);
@@ -392,6 +465,7 @@ public class B0atyGuidePlugin extends Plugin
 		overlayManager.remove(minimapOverlay);
 		overlayManager.remove(pathOverlay);
 		overlayManager.remove(withdrawOverlay);
+		overlayManager.remove(bankButtonOverlay);
 		overlayManager.remove(spellOverlay);
 		overlayManager.remove(shopOverlay);
 		overlayManager.remove(interfaceOverlay);
@@ -431,6 +505,9 @@ public class B0atyGuidePlugin extends Plugin
 		progressReady = progressProfile != null;
 		final Map<String, String> memory = readQuestMemory(progressProfile);
 		clientThread.invokeLater(() -> observations.load(memory));
+		final Set<String> setUp = progressProfile == null ? Collections.emptySet()
+			: parseIds(configManager.getConfiguration(B0atyGuideConfig.GROUP, progressProfile, SETUP_KEY));
+		clientThread.invokeLater(() -> setupProgress.load(setUp));
 		if (!progressReady)
 		{
 			progress = new Progress(Collections.emptySet(), Collections.emptySet());
@@ -598,15 +675,79 @@ public class B0atyGuidePlugin extends Plugin
 		});
 	}
 
+	/** Have Quest Helper open for the quest the guide is on, and for nothing else. */
+	private void followQuest()
+	{
+		final Step step = currentStep;
+		questGuide.follow(config.runQuestHelper() ? questToRun(step) : null);
+		if (questGuide.takeClosed()) { routeWatch.questClosed(); }
+		// The guide's own errand inside a quest keeps its marks: Quest Helper
+		// may be waiting on somebody else entirely.
+		final boolean quiet = questGuide.isGuiding() && step != null && step.isQuestStep()
+			&& (step.isQuestFollow() || step.getTarget() == null || step.getTarget().getIds().isEmpty());
+		if (quiet == sceneTracker.isQuiet()) { return; }
+		sceneTracker.setQuiet(quiet);
+		if (quiet)
+		{
+			worldMapMarker.clear();
+		}
+		else if (step != null)
+		{
+			worldMapMarker.setStep(step, lastInstruction);
+		}
+	}
+
+	/** Null where the step is not the quest, or its part of the quest is over. */
+	private String questToRun(Step step)
+	{
+		if (step == null || guide == null || QuestProgress.explicitGoalSatisfied(guide, step,
+			client::getVarbitValue, client::getVarpValue, withdrawTracker.carried()))
+		{
+			return null;
+		}
+		return step.isQuestStep() ? step.getQuestRun() : step.getQuestContext();
+	}
+
 	/** Cheap per-tick change check; only resolved selection changes send external requests. */
 	private void updateAutomaticRoute()
 	{
 		// Auto-completion can queue a new selection during this tick. Never pair
 		// that step with the previous step's instruction while the callback waits.
 		if (sceneTracker.getStep() != currentStep) { return; }
-		final PluginMessage message = automaticRoutes.next(config.alwaysUseShortestPath(),
+		final PluginMessage message = automaticRoutes.next(config.alwaysUseShortestPath() && !sceneTracker.isQuiet(),
 			currentStep, sceneTracker.getInstruction());
 		if (message != null) { eventBus.post(message); }
+	}
+
+	@Subscribe
+	public void onPluginMessage(PluginMessage message)
+	{
+		routeWatch.onMessage(message);
+	}
+
+	/** One route at a time: see {@link RouteWatch}. */
+	private void watchRoutes()
+	{
+		final Step step = currentStep;
+		if (step == null || sceneTracker.getStep() != step) { return; }
+		final Set<WorldPoint> places = new HashSet<>(WorldMapMarker.locate(step, sceneTracker.getInstruction()));
+		if (step.getArrivesAt() != null) { places.add(step.getArrivesAt()); }
+		final Integer finish = configManager.getConfiguration("shortestpath", "finishDistance", Integer.class);
+		final PluginMessage message = routeWatch.tick(shortestPathOn(), questGuide.isGuiding(),
+			!sceneTracker.isQuiet() && config.showPath(), places, playerAt, finish == null ? 5 : finish);
+		if (message != null) { eventBus.post(message); }
+	}
+
+	private boolean shortestPathOn()
+	{
+		for (Plugin plugin : pluginManager.getPlugins())
+		{
+			if ("shortestpath.ShortestPathPlugin".equals(plugin.getClass().getName()))
+			{
+				return pluginManager.isPluginActive(plugin);
+			}
+		}
+		return false;
 	}
 
 	/** Also works when Shortest Path is installed/enabled after this plugin. */
@@ -678,7 +819,7 @@ public class B0atyGuidePlugin extends Plugin
 	 */
 	private QuestHelperSteps.Instruction instructionFor(Step step)
 	{
-		return config.showQuestSteps() ? resolveInstruction(step) : null;
+		return config.showQuestSteps() && !questGuide.isGuiding() ? resolveInstruction(step) : null;
 	}
 
 	/** Client-thread evaluation, independent of whether guidance is displayed. */
@@ -858,7 +999,7 @@ public class B0atyGuidePlugin extends Plugin
 		// The instruction moving can change what is on the floor to look for,
 		// and where the map should be pointing.
 		groundItems.setStep(current, now);
-		worldMapMarker.setStep(current, now);
+		if (!sceneTracker.isQuiet()) { worldMapMarker.setStep(current, now); }
 		sceneTracker.setStep(current, labelFor(current), now);
 		pathTracker.clear();
 		// A root is only worth remembering while the guide is still asking
@@ -932,12 +1073,24 @@ public class B0atyGuidePlugin extends Plugin
 		// so ask once per quest in this pass, not once per occurrence in the
 		// guide. The map is deliberately not retained across varbit changes.
 		final Map<Quest, QuestState> states = new EnumMap<>(Quest.class);
+		final Predicate<String> finished = constant ->
+		{
+			final Quest quest = questFor(constant);
+			return quest != null
+				&& states.computeIfAbsent(quest, q -> q.getState(client)) == QuestState.FINISHED;
+		};
 		for (Section section : guide.getSections())
 		{
 			for (Step step : section.getSteps())
 			{
 				if (progress.isComplete(step.getId()))
 				{
+					continue;
+				}
+				if (QuestProgress.finishedByQuests(step, finished))
+				{
+					progress.setComplete(step.getId(), true);
+					changed = true;
 					continue;
 				}
 				// The step has to BE the quest. The guide names quests as the
@@ -950,9 +1103,7 @@ public class B0atyGuidePlugin extends Plugin
 				{
 					continue;
 				}
-				final Quest quest = questFor(tag.getConstant());
-				if (quest != null
-					&& states.computeIfAbsent(quest, q -> q.getState(client)) == QuestState.FINISHED)
+				if (finished.test(tag.getConstant()))
 				{
 					progress.setComplete(step.getId(), true);
 					changed = true;
@@ -989,6 +1140,12 @@ public class B0atyGuidePlugin extends Plugin
 		// Hiding the overlay must not discard a fine-grained stopping boundary
 		// and fall back to a coarser quest value that can tick too early.
 		resolveInstruction(current);
+		if (current != null && current.getDoneWhen() != null)
+		{
+			// Checked by hand, because "the quest moved" is wrong for this one.
+			questProgress.clear();
+			return;
+		}
 		final Integer panelNow = resolvedPanel;
 		if (questProgress.hasAdvanced(guide, current, client::getVarbitValue,
 			client::getVarpValue, panelNow, withdrawTracker.carried()))
@@ -996,6 +1153,7 @@ public class B0atyGuidePlugin extends Plugin
 			progress.setComplete(current.getId(), true);
 			questProgress.clear();
 			actionProgress.clear();
+			itemGoalProgress.clear();
 			saveProgress();
 			selectCurrentStep();
 			return;
@@ -1093,6 +1251,7 @@ public class B0atyGuidePlugin extends Plugin
 			loadProgress();
 			questProgress.clear();
 			actionProgress.clear();
+			itemGoalProgress.clear();
 			withdrawTracker.clear();
 			lastInstruction = null;
 			final Progress loaded = progress;
@@ -1123,16 +1282,23 @@ public class B0atyGuidePlugin extends Plugin
 			|| event.getGameState() == GameState.HOPPING)
 		{
 			automaticRoutes.reset();
+			questGuide.forget();
+			routeWatch.reset();
+			sceneTracker.setQuiet(false);
+			doneProgress.clear();
 			progressReady = false;
 			currentStep = null;
 			sceneTracker.clear();
 			questProgress.clear();
 			actionProgress.clear();
+			itemGoalProgress.clear();
+			questStatusFor = null;
 			playerAt = null;
 			lastInstruction = null;
 			worldMapMarker.clear();
 			groundItems.clear();
 			withdrawTracker.clear();
+			bankHelper.clear();
 			withdrawOverlay.clear();
 			searchedObjects.clear();
 			pathTracker.clear();
@@ -1143,6 +1309,8 @@ public class B0atyGuidePlugin extends Plugin
 			|| event.getGameState() == GameState.HOPPING)
 		{
 			// The scene is rebuilt, so every cached scan is stale.
+			inHouse = false;
+			hit.clear();
 			approachTracker.onSceneChanged();
 			groundItems.onSceneChanged();
 			bankTracker.onSceneChanged();
@@ -1175,20 +1343,27 @@ public class B0atyGuidePlugin extends Plugin
 		// a tick behind; and the path and the arrows both ask the approach
 		// tracker where they are really heading.
 		dialogueHighlighter.onTick();
+		followQuest();
 		refreshQuestInstruction();
 		sceneTracker.update();
 		sceneTracker.updateTravel(playerAt);
 		refreshQuestSideTasks();
+		bankHelper.update(currentStep);
+		syncSetup();
 		syncArrived();
 		syncAcquired();
+		syncItemGoal();
+		syncDone();
+		syncBankTrip();
 		syncInventoryAction();
 		// Acquiring an explicit quest item need not move a varbit (Waterfall's
 		// book is received before it is read). Check the fresh carried snapshot
 		// each game tick as well as responding to quest progress events.
 		syncQuestProgress();
+		groundItems.onTick(withdrawTracker.carried());
 		approachTracker.update();
 		bankTracker.update(sceneTracker.getStep());
-		pathTracker.update();
+		if (!sceneTracker.isQuiet()) { pathTracker.update(); }
 		// Deferred out of onVarbitChanged, which runs inside a client script
 		// where Quest.getState is not allowed. A tick's delay is invisible.
 		if (questCheckPending)
@@ -1197,8 +1372,49 @@ public class B0atyGuidePlugin extends Plugin
 			syncDiaryCompletion();
 			syncSkillCompletion();
 			syncQuestCompletion();
+			questStatusFor = null;
 		}
+		refreshQuestStatus();
 		updateAutomaticRoute();
+		watchRoutes();
+	}
+
+	/**
+	 * Tell the step box which quests the step still needs finished.
+	 *
+	 * <p>From the game tick only: asking for a quest's state runs a client script.
+	 * Asked again when the step changes or a quest moves, not every tick.
+	 */
+	private void refreshQuestStatus()
+	{
+		final Step current = currentStep;
+		if (current == null || current.getId().equals(questStatusFor))
+		{
+			return;
+		}
+		questStatusFor = current.getId();
+		final List<String> unfinished = new ArrayList<>();
+		for (String constant : current.getQuestFinish())
+		{
+			final Quest quest = questFor(constant);
+			if (quest != null && quest.getState(client) != QuestState.FINISHED)
+			{
+				unfinished.add(quest.getName());
+			}
+		}
+		final Quest part = current.getQuestPart() == null ? null : questFor(current.getQuestPart());
+		currentStepOverlay.setQuestStatus(current, unfinished, part == null ? null : part.getName());
+	}
+
+	/** Whether every quest the step finishes is finished. From the game tick only. */
+	private boolean questsFinished(Step step)
+	{
+		for (String constant : step.getQuestFinish())
+		{
+			final Quest quest = questFor(constant);
+			if (quest == null || quest.getState(client) != QuestState.FINISHED) { return false; }
+		}
+		return true;
 	}
 
 	/** Only the current bank is scanned, once per game tick, never per frame. */
@@ -1306,6 +1522,159 @@ public class B0atyGuidePlugin extends Plugin
 		}
 	}
 
+	/** Tick the current step once it has been seen to happen: arrived, talked, killed, made. */
+	private void syncDone()
+	{
+		if (!progressReady || !config.autoTickDone() || guide == null
+			|| client.getGameState() != GameState.LOGGED_IN) { return; }
+		final Step current = progress.firstIncompleteStep(guide);
+		doneProgress.watch(current);
+		final ItemContainer inventory = client.getItemContainer(InventoryID.INV);
+		if (current == null || current.getDoneWhen() == null || inventory == null) { return; }
+		final Map<Integer, Integer> worn = new HashMap<>();
+		tally(worn, client.getItemContainer(InventoryID.WORN));
+		final Map<Integer, Integer> held = new HashMap<>(worn);
+		tally(held, inventory);
+		if (doneProgress.observe(playerAt, dialogueHighlighter.talking(), inHouse, unnoted(held), worn,
+			this::experience, this::reached) && questsFinished(current))
+		{
+			progress.setComplete(current.getId(), true);
+			saveProgress();
+			selectCurrentStep();
+		}
+	}
+
+	private int experience(String skill)
+	{
+		return client.getSkillExperience(Skill.valueOf(skill.toUpperCase(java.util.Locale.ROOT)));
+	}
+
+	private boolean reached(DoneWhen.Var var)
+	{
+		return (var.isVarbit() ? client.getVarbitValue(var.getId()) : client.getVarpValue(var.getId()))
+			>= var.getValue();
+	}
+
+	@Subscribe
+	public void onHitsplatApplied(HitsplatApplied event)
+	{
+		if (event.getHitsplat().isMine() && event.getActor() instanceof NPC)
+		{
+			hit.add(((NPC) event.getActor()).getIndex());
+		}
+	}
+
+	@Subscribe
+	public void onActorDeath(ActorDeath event)
+	{
+		if (event.getActor() instanceof NPC && hit.remove(((NPC) event.getActor()).getIndex()))
+		{
+			doneProgress.killed(event.getActor().getName());
+		}
+	}
+
+	/** Tick the current step once what is carried, and what no longer is, proves it done. */
+	private void syncItemGoal()
+	{
+		if (!progressReady || guide == null || client.getGameState() != GameState.LOGGED_IN) { return; }
+		final Step current = progress.firstIncompleteStep(guide);
+		final ItemContainer inventory = client.getItemContainer(InventoryID.INV);
+		if (current == null || current.getItemGoal() == null || inventory == null)
+		{
+			itemGoalProgress.clear();
+			return;
+		}
+		final Map<Integer, Integer> held = new HashMap<>();
+		tally(held, inventory);
+		final boolean nothingCarried = held.isEmpty();
+		tally(held, client.getItemContainer(InventoryID.WORN));
+		if (itemGoalProgress.observe(current, unnoted(held), nothingCarried, atBank())
+			&& config.autoTickAcquired() && questsFinished(current))
+		{
+			progress.setComplete(current.getId(), true);
+			saveProgress();
+			selectCurrentStep();
+		}
+	}
+
+	/** A noted item is the item: "60 noted buckets" is sixty buckets. */
+	/** Tick a trip to the bank whose whole list was taken out, once the bank is shut. */
+	private void syncBankTrip()
+	{
+		final Step step = bankHelper.getStep();
+		if (step == null || !config.autoTickAcquired() || !bankHelper.isTripDone()
+			|| !(step.isWithdraw() || step.isBanking())
+			|| step.getItemGoal() != null || step.getCompletion() != null || step.isQuestStep()
+			|| step != progress.firstIncompleteStep(guide))
+		{
+			return;
+		}
+		progress.setComplete(step.getId(), true);
+		saveProgress();
+		selectCurrentStep();
+	}
+
+	/** Point at the setup part to do now, and tick the step when none is left. */
+	private void syncSetup()
+	{
+		// The step the helper read, not the current one: the panel can select
+		// another between the two, and it would be ticked on the wrong answer.
+		final Step step = bankHelper.getStep();
+		if (step == null || step != currentStep || step.getSetup().isEmpty())
+		{
+			return;
+		}
+		final SetupPart part = bankHelper.getPart();
+		if (part != step.getSetupNow())
+		{
+			step.setSetupNow(part);
+			// The next part can be about somebody else, somewhere else.
+			groundItems.setStep(step, lastInstruction);
+			worldMapMarker.setStep(step, lastInstruction);
+			sceneTracker.setStep(step, labelFor(step), lastInstruction);
+			pathTracker.clear();
+			approachTracker.clear();
+			bankTracker.clear();
+		}
+		final List<String> remembered = setupProgress.takeChanges();
+		final String account = progressProfile;
+		if (remembered != null && account != null && account.equals(configManager.getRSProfileKey()))
+		{
+			configManager.setConfiguration(B0atyGuideConfig.GROUP, account, SETUP_KEY,
+				String.join(",", remembered));
+		}
+		if (part == null && config.autoTickSetup() && step == progress.firstIncompleteStep(guide))
+		{
+			progress.setComplete(step.getId(), true);
+			saveProgress();
+			selectCurrentStep();
+		}
+	}
+
+	private Map<Integer, Integer> unnoted(Map<Integer, Integer> held)
+	{
+		final Map<Integer, Integer> items = new HashMap<>();
+		for (Map.Entry<Integer, Integer> entry : held.entrySet())
+		{
+			final ItemComposition item = client.getItemDefinition(entry.getKey());
+			final int id = item.getNote() == -1 ? entry.getKey() : item.getLinkedNoteId();
+			items.merge(id, entry.getValue(), (a, b) -> (int) Math.min(Integer.MAX_VALUE, (long) a + b));
+		}
+		return items;
+	}
+
+	private boolean atBank()
+	{
+		return isOpen(net.runelite.api.gameval.InterfaceID.Bankmain.ITEMS)
+			|| isOpen(net.runelite.api.gameval.InterfaceID.BankDepositbox.INVENTORY);
+	}
+
+	private boolean isOpen(int component)
+	{
+		final Widget widget = client.getWidget(component);
+		return widget != null && !widget.isHidden();
+	}
+
 	/** Recipe completion watches changes, never products already owned on selection. */
 	private void syncInventoryAction()
 	{
@@ -1363,6 +1732,11 @@ public class B0atyGuidePlugin extends Plugin
 		}
 		final String name = client.getLocalPlayer() == null ? null : client.getLocalPlayer().getName();
 		observations.dialog(Text.sanitize(event.getMessage()), name);
+		doneProgress.heard(Text.sanitize(event.getMessage()));
+		if (currentStep != null)
+		{
+			setupProgress.heard(currentStep, Text.sanitize(event.getMessage()));
+		}
 	}
 
 	/**
@@ -1439,6 +1813,7 @@ public class B0atyGuidePlugin extends Plugin
 	public void onNpcDespawned(NpcDespawned event)
 	{
 		sceneTracker.onNpcDespawned(event);
+		hit.remove(event.getNpc().getIndex());
 	}
 
 	/**
@@ -1464,6 +1839,7 @@ public class B0atyGuidePlugin extends Plugin
 	@Subscribe
 	public void onGameObjectSpawned(GameObjectSpawned event)
 	{
+		inHouse |= event.getGameObject().getId() == ObjectID.POH_EXIT_PORTAL;
 		onSceneObject(event.getGameObject(), true);
 	}
 
@@ -1559,7 +1935,12 @@ public class B0atyGuidePlugin extends Plugin
 	private void releaseTrackers()
 	{
 		automaticRoutes.reset();
+		clientThread.invokeLater(questGuide::close);
+		sceneTracker.setQuiet(false);
+		doneProgress.clear();
 		bankTags.clear();
+		// It may have to give the open bank its own view back.
+		clientThread.invokeLater(bankHelper::shutDown);
 		withdrawTracker.clear();
 		withdrawOverlay.clear();
 		pathTracker.clear();
@@ -1567,6 +1948,7 @@ public class B0atyGuidePlugin extends Plugin
 		bankTracker.clear();
 		questProgress.clear();
 		actionProgress.clear();
+		itemGoalProgress.clear();
 		sectionImages.clear();
 		worldMapMarker.clear();
 		sceneTracker.clear();

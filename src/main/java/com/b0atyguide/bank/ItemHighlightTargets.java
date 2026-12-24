@@ -27,8 +27,11 @@ package com.b0atyguide.bank;
 import com.b0atyguide.data.QuestHelperSteps;
 import com.b0atyguide.data.Step;
 import com.b0atyguide.data.InventoryAction;
-import java.util.HashSet;
-import java.util.Set;
+import com.b0atyguide.data.ItemRef;
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 
 /**
  * The immutable guide data behind item rings, indexed once per selected step.
@@ -42,45 +45,118 @@ import java.util.Set;
  */
 final class ItemHighlightTargets
 {
+	/** Ringed, with nothing said about what to do. Never null, so a ring can be told from none. */
+	static final String NO_WORD = "";
+
 	private QuestHelperSteps.Instruction instruction;
 	private Step step;
-	private final Set<Integer> questIds = new HashSet<>();
-	private final Set<Integer> stepIds = new HashSet<>();
+	private final Map<Integer, String> quest = new HashMap<>();
+	private final Map<Integer, String> used = new HashMap<>();
+	private final Map<Integer, String> parted = new HashMap<>();
 
-	boolean neededByQuest(QuestHelperSteps.Instruction selected, int itemId)
+	/** The word for an item the quest is waiting on, {@link #NO_WORD}, or null when it is not one. */
+	String questWord(QuestHelperSteps.Instruction selected, int itemId)
 	{
 		if (instruction != selected)
 		{
 			instruction = selected;
-			questIds.clear();
+			quest.clear();
 			if (selected != null)
 			{
 				// Scenery icons can represent rewards. Only resolved interaction
 				// operands belong on inventory slots.
-				questIds.addAll(selected.getInventoryHighlightIds());
+				put(quest, selected.getInventoryHighlightIds(), NO_WORD);
+				for (Map.Entry<String, List<Integer>> label : selected.getInventoryLabels().entrySet())
+				{
+					for (Integer id : label.getValue()) { quest.replace(id, label.getKey()); }
+				}
 			}
 		}
 		// Zero is a real item ID, not an empty inventory slot.
-		return questIds.contains(itemId);
+		return quest.get(itemId);
 	}
 
-	boolean isStepItem(Step selected, int itemId)
+	/** The word for an item this step says to click, or null. */
+	String useWord(Step selected, int itemId)
 	{
-		if (step != selected)
+		select(selected);
+		return used.get(itemId);
+	}
+
+	/** "Drop" or "Sell", or null. Separate: a finished recipe stops ringing its inputs. */
+	String partWord(Step selected, int itemId)
+	{
+		select(selected);
+		return parted.get(itemId);
+	}
+
+	private void select(Step selected)
+	{
+		if (step == selected)
 		{
-			step = selected;
-			stepIds.clear();
-			final InventoryAction action = selected == null ? null : selected.getInventoryAction();
-			if (action != null) { stepIds.addAll(action.getHighlightIds()); }
+			return;
 		}
-		return stepIds.contains(itemId);
+		step = selected;
+		used.clear();
+		parted.clear();
+		if (selected == null)
+		{
+			return;
+		}
+		final InventoryAction action = selected.getInventoryAction();
+		if (action != null)
+		{
+			put(used, action.getHighlightIds(), action.isRecipe() ? "Use" : wordFor(selected.getText()));
+			for (ItemRef item : selected.getWears())
+			{
+				for (Integer id : item.getIds()) { used.replace(id, "Wear"); }
+			}
+		}
+		for (ItemRef item : selected.getSells()) { put(parted, item.getIds(), "Sell"); }
+		for (ItemRef item : selected.getDrops()) { put(parted, item.getIds(), "Drop"); }
+	}
+
+	/** What can be done to an item already in the bag, and the menu's word for it. */
+	private static final Map<String, String> CLICKS = new HashMap<>();
+	static
+	{
+		for (String verb : ("use read drink eat drop light open bury rub clean dig plant fill empty "
+			+ "break combine string crush enchant charge check destroy dye").split(" "))
+		{
+			CLICKS.put(verb, Character.toUpperCase(verb.charAt(0)) + verb.substring(1));
+		}
+		for (String verb : "wear wield equip".split(" ")) { CLICKS.put(verb, "Wear"); }
+		CLICKS.put("using", "Use");
+	}
+
+	/**
+	 * The first thing the sentence says that can be done to an item in the bag.
+	 *
+	 * <p>Not simply its first word: "Take Leather Gloves on the table & wield"
+	 * went on saying "Take" over gloves already taken. A sentence that names no
+	 * such verb, "Make 4 regular Birdhouses", means the item is to be used.
+	 */
+	static String wordFor(String text)
+	{
+		for (String word : text.toLowerCase(java.util.Locale.ROOT).split("[^a-z]+"))
+		{
+			final String click = CLICKS.get(word);
+			if (click != null) { return click; }
+		}
+		return "Use";
+	}
+
+	private static void put(Map<Integer, String> into, Collection<Integer> ids, String word)
+	{
+		for (Integer id : ids) { into.put(id, word); }
 	}
 
 	void clear()
 	{
 		instruction = null;
 		step = null;
-		questIds.clear();
-		stepIds.clear();
+		quest.clear();
+		used.clear();
+		parted.clear();
 	}
 }
