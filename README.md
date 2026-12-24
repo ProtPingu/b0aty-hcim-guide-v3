@@ -1,89 +1,125 @@
 # Pingu's B0aty HCIM Guide v3
 
-Follows [B0aty's HCIM Guide V3][guide] in game. The plugin is a checklist
-first: every bank and step in the sidebar, with the step you are on
-highlighted in the world.
+A RuneLite plugin that walks you through [B0aty's HCIM Guide V3][guide] in game.
+It shows you where to go, who to talk to and what to click, one step at a time,
+in the style of Quest Helper.
 
-This is Dev Pingu's version of [Previn's B0aty HCIM Guide v3][original]. It adds
-quests run through Quest Helper, a bank helper, and hundreds more steps that
-tick themselves. **[Read the patch notes](CHANGELOG.md)** for everything that
-changed.
+This is Dev Pingu's version of [Previn's B0aty HCIM Guide v3][original].
+**[See everything that changed](CHANGELOG.md).**
+
+> **This is a beta.** Most of the guide has not been played through with this
+> version yet. On a hardcore, check where an arrow leads before you follow it.
 
 [original]: https://github.com/previns/b0aty-hcim-guide-v3
 [guide]: https://oldschool.runescape.wiki/w/Guide:B0aty_HCIM_Guide_V3
 
-![The step list](docs/panel.png)
+![A route drawn to the target](docs/path.png)
 
-*Every bank and step, with the setup image for the bank you are on.*
+*The current step, its target and a route to it. Pictures are from the original
+plugin; highlights are now neon blue, and you can change the colour.*
+
+## What it does
+
+**Shows you where to go**
+- Highlights the NPC, object or item for the current step, with an arrow, a
+  route, and minimap and world map markers.
+- Highlights the dialogue option to pick.
+- Points out the ladder or stairs when you need to leave a basement, dungeon or
+  upper floor.
+
+**Runs your quests**
+- Opens the right quest in Quest Helper when the guide reaches it, closes it
+  where the guide says to stop, then carries on with the next step.
+
+**Helps at the bank**
+- Marks what to deposit, what to take out and how many.
+- Tells you when you have everything.
+- Search `bank150` in your bank to see everything bank 150 needs.
+
+**Tells you what to do with your items**
+- Labels inventory items **Use**, **Drop**, **Sell** or **Wear**. Hover over one
+  for the full instruction.
+- Outlines items to pick up, on the ground or on a table.
+
+**Ticks steps off for you**
+- Hundreds of steps tick themselves once the game shows they are done. Steps
+  the game cannot prove, such as advice, are ticked by hand.
+
+It never clicks, moves or banks for you. You do everything yourself.
+
+## Install
+
+It is not on the Plugin Hub, so for now you run it from source.
+
+1. Install **Java JDK 21**, for example from [Adoptium](https://adoptium.net).
+   Versions 11 to 23 work.
+2. On this page, click **Code > Download ZIP** and unzip it.
+3. Open a terminal in the unzipped folder and run:
+
+   Windows:
+   ```
+   .\gradlew.bat run
+   ```
+   Mac or Linux:
+   ```
+   ./gradlew run
+   ```
+
+RuneLite opens with the plugin loaded. The first start takes longer because it
+downloads what it needs.
+
+**Using a Jagex account?** In the RuneLite window that opens, click the Jagex
+auth icon in the sidebar, choose **Add Jagex Account** and log in. Then pick your
+character and press **Play Now**. RuneLite explains this [on its wiki][jagex].
+
+[jagex]: https://github.com/runelite/runelite/wiki/Using-Jagex-Accounts
+
+**Plugins to turn on**
+
+| Plugin | What it is for |
+| --- | --- |
+| Quest Helper (Plugin Hub) | Guiding you through quests. Without it, the plugin shows its own copy of the quest steps. |
+| Bank Tags (built in) | Opening the bank on just the items you need |
+| Shortest Path (Plugin Hub, optional) | Routes across the whole map |
 
 ## Using it
 
-The guide icon appears in the RuneLite sidebar. Steps are ticked by clicking
-them, and the bank you are on stays in view as you go. The current step's NPC
-or object is outlined in the world with an arrow above it, a route drawn to
-it, and markers on the minimap and world map.
+Click the guide icon in the RuneLite sidebar. You will see every bank and step,
+with the one you are on highlighted.
 
-![Targets highlighted in the world](docs/highlights.png)
+<img src="docs/panel.png" alt="The step list in the sidebar" width="235">
 
-*Every match highlighted, not just the nearest one.*
+- **Already started the guide?** Use **Jump to bank** at the top of the sidebar.
+- **Tick a step yourself** by clicking it.
+- **Long trips:** click **Route with Shortest Path**, or turn on **Always use
+  Shortest Path** in the settings.
 
-![A route drawn to the target](docs/path.png)
+Handy settings:
 
-*A walkable route to the current step.*
+| Setting | What it does |
+| --- | --- |
+| Highlight colour | Changes the colour of every highlight |
+| Let Quest Helper guide quests | Opens and closes quests for you |
+| Mark what to deposit | Marks items a bank step does not need |
+| Show only what you need | Opens the bank on just the step's items |
+| Say what to do with ringed items | Shows the Use, Drop, Sell and Wear labels |
 
-One feature worth knowing about: you can search your bank for the bank number
-you are on. Typing `bank150` or `bank 150` in the bank search shows all the
-items that bank needs, as if they had been tagged. `bank #150` also works,
-and this search works with or without the Bank Tags plugin.
+## Found a bug?
 
-![Searching a bank number in game](docs/bank-search.png)
+[Open an issue][issues] with:
+- the bank number and the step's text
+- what happened, and what you expected
+- a screenshot, if you can
 
-*Searching a bank number in game.*
+Wrong arrows, steps that tick too early or not at all, and quests that open or
+close at the wrong time are the most useful reports.
 
-![Searching the step list](docs/search.png)
+[issues]: https://github.com/ProtPingu/b0aty-hcim-guide-v3/issues
 
-*Searching every step in the guide.*
+## Known limits
 
-Many steps tick themselves off once the game shows they are done: a finished
-quest, a diary task, a skill reaching its target, arriving somewhere, talking
-to someone, or carrying what the step asked for. Steps the game cannot prove,
-such as advice, are ticked by hand.
-
-On quest steps the guide opens the quest in **Quest Helper** and closes it where
-the guide moves on. Keep Quest Helper installed and turned on for this. Without
-it, the plugin shows its own copy of the quest steps.
-
-Pure travel steps can also tick when you reach their resolved destination,
-including plain teleports and home teleports. Toggle **Auto-tick when you
-arrive** in settings. Steps that include another task keep their own completion
-requirements.
-
-Inventory rings mark the items a step uses, not what it makes. Recipes like
-soft clay tick once the ingredients are combined.
-
-For routes beyond the loaded scene, enable the **Shortest Path** plugin and
-click **Route with Shortest Path** in the guide sidebar. It routes to the
-selected step when a single destination is known, using your Shortest Path
-settings. Turn on **Always use Shortest Path** to reroute whenever the selected
-step changes.
-
-
-The panel shows the date of the wiki revision the guide was built from, so
-you can tell how current it is. Updates ship with a new plugin version.
-
-## Running it
-
-This version is not on the Plugin Hub. To run it from source you need a JDK, 11
-or newer:
-
-```
-./gradlew run
-```
-
-On Windows, use `.\gradlew.bat run`. This starts a RuneLite development client
-with the plugin loaded.
-
-`guide.json` is built in [b0aty-guide-data](https://github.com/ProtPingu/b0aty-guide-data).
+- About 200 steps have no exact location yet, mostly later in the guide.
+- A few quest steps have to be ticked by hand.
 
 ## Credits
 
@@ -91,6 +127,11 @@ with the plugin loaded.
 - **Dev Pingu**, developer of this version.
 - **Previn**, wiki guide and original plugin developer.
 - The **[OSRS Wiki](https://oldschool.runescape.wiki)** for hosting the guide.
-- **[Quest Helper](https://github.com/Zoinkwiz/quest-helper)** by Zoinkwiz,
+- **[Quest Helper](https://github.com/Zoinkwiz/quest-helper)** by Zoinkwiz and
+  **[Shortest Path](https://github.com/Skretzo/shortest-path)** by Skretzo,
   whose work this plugin draws on.
 - RuneLite's **Bank Tags** plugin, for virtual tag integration.
+
+The code is under the [BSD 2-Clause license](LICENSE). The guide text is under
+CC BY-NC-SA; see [NOTICE.md](NOTICE.md). The guide data is built in
+[b0aty-guide-data](https://github.com/ProtPingu/b0aty-guide-data).
