@@ -36,6 +36,7 @@ import java.util.Collections;
 import java.util.List;
 import javax.inject.Inject;
 import javax.inject.Singleton;
+import lombok.extern.slf4j.Slf4j;
 import net.runelite.api.Client;
 import net.runelite.api.CollisionData;
 import net.runelite.api.CollisionDataFlag;
@@ -60,6 +61,7 @@ import net.runelite.api.coords.WorldPoint;
  * changes, not per frame: the search is cheap but an overlay renders many
  * times a tick.
  */
+@Slf4j
 @Singleton
 public class PathTracker
 {
@@ -133,6 +135,23 @@ public class PathTracker
 	 */
 	private WorldPoint entrance;
 	private TileObject entranceObject;
+	/** The other half of a double door, or null. */
+	private TileObject entranceOtherHalf;
+	private String entranceName;
+	/** What was last said about a route that ends short, so the log says it once. */
+	private String lastShortfall;
+
+	/** The half beside the one the route goes through: either opens the door, so both are marked. */
+	public TileObject getEntranceOtherHalf()
+	{
+		return entranceObject == null ? null : entranceOtherHalf;
+	}
+
+	/** What the door is called, "Gate of War", or null when it has no name. */
+	public String getEntranceName()
+	{
+		return entranceObject == null ? null : entranceName;
+	}
 
 	/** Live geometry is projected by the renderer; finding the object is tick work. */
 	public TileObject getEntranceObject()
@@ -547,7 +566,62 @@ public class PathTracker
 		// already opened and walked through.
 		entrance = worldPointOf(view, route.getEntrance());
 		entranceObject = entryObjectAt(view, route.getEntrance());
+		entranceOtherHalf = otherHalf(view, route.getEntrance());
+		entranceName = nameOf(entranceObject);
+		explainShortfall(to, route);
+	}
 
+	private String nameOf(TileObject object)
+	{
+		final ObjectComposition definition = object == null ? null : SceneObjects.definitionOf(client, object);
+		final String name = definition == null ? null : definition.getName();
+		return name == null || name.isEmpty() || "null".equals(name) ? null : name;
+	}
+
+	/** A double door is two walls side by side, facing the same way. */
+	private TileObject otherHalf(WorldView view, Point at)
+	{
+		if (!(entranceObject instanceof WallObject)) { return null; }
+		final int facing = ((WallObject) entranceObject).getOrientationA();
+		for (Point beside : besideDoor(at, facing))
+		{
+			final TileObject other = entryObjectAt(view, beside);
+			if (other instanceof WallObject && ((WallObject) other).getOrientationA() == facing) { return other; }
+		}
+		return null;
+	}
+
+	/** The tiles a door goes on to: a wall facing west or east runs north to south. */
+	static List<Point> besideDoor(Point at, int facing)
+	{
+		final List<Point> beside = new ArrayList<>();
+		final boolean acrossX = (facing & 5) != 0;
+		for (int step = -1; step <= 1; step += 2)
+		{
+			final Point next = acrossX ? new Point(at.x, at.y + step) : new Point(at.x + step, at.y);
+			if (next.x >= 0 && next.y >= 0 && next.x < Constants.SCENE_SIZE && next.y < Constants.SCENE_SIZE)
+			{
+				beside.add(next);
+			}
+		}
+		return beside;
+	}
+
+	/** Under ground a route that ends short of a loaded thing means a door was not understood. */
+	private void explainShortfall(WorldPoint to, PathFinder.Route route)
+	{
+		if (destinationObject == null || route.getEntrance() != null
+			|| "strict target".equals(route.getDecision()) || !WaysOut.underground(to))
+		{
+			lastShortfall = null;
+			return;
+		}
+		final String said = to + ": " + route.getDecision() + "; " + route.getGraphCheck();
+		if (!said.equals(lastShortfall))
+		{
+			lastShortfall = said;
+			log.info("no way through to {}", said);
+		}
 	}
 
 	/**

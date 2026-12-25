@@ -175,6 +175,10 @@ public class GuideLoader
 				{
 					throw new GuideLoadException("invalid bank plan on " + step.getId());
 				}
+				if (!step.getBring().stream().allMatch(ItemRef::isResolved))
+				{
+					throw new GuideLoadException("invalid item to bring on " + step.getId());
+				}
 				if (!step.getSetup().stream().allMatch(SetupPart::isValid))
 				{
 					throw new GuideLoadException("invalid setup on " + step.getId());

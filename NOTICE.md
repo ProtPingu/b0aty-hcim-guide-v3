@@ -95,4 +95,5 @@ Everything under `src/` is BSD 2-Clause. See LICENSE.
 
 This is a modified version of [Previn's B0aty HCIM Guide v3](https://github.com/previns/b0aty-hcim-guide-v3),
 changed by Dev Pingu in December 2026. Guide text is still reproduced verbatim.
-What changed is listed in `CHANGELOG.md`.
+What changed in this version is listed in `CHANGELOG.md`, and in each version on
+the [releases page](https://github.com/ProtPingu/b0aty-hcim-guide-v3/releases).

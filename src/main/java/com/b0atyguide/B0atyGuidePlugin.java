@@ -81,6 +81,7 @@ import com.b0atyguide.overlay.PathOverlay;
 import com.b0atyguide.overlay.GuideIcon;
 import com.b0atyguide.overlay.SceneTracker;
 import com.b0atyguide.overlay.SearchedObjects;
+import com.b0atyguide.overlay.MinigameOverlay;
 import com.b0atyguide.overlay.SpellOverlay;
 import com.b0atyguide.overlay.WorldMapMarker;
 import com.b0atyguide.path.PathTracker;
@@ -95,6 +96,7 @@ import com.b0atyguide.progress.ItemGoalProgress;
 import com.b0atyguide.progress.Progress;
 import com.b0atyguide.progress.SetupProgress;
 import com.b0atyguide.progress.QuestProgress;
+import com.b0atyguide.progress.RewardWatch;
 import com.b0atyguide.progress.Tips;
 import com.b0atyguide.ui.GuidePanel;
 import com.b0atyguide.ui.SectionImages;
@@ -230,6 +232,9 @@ public class B0atyGuidePlugin extends Plugin
 	private SpellOverlay spellOverlay;
 
 	@Inject
+	private MinigameOverlay minigameOverlay;
+
+	@Inject
 	private PathTracker pathTracker;
 
 	@Inject
@@ -333,6 +338,9 @@ public class B0atyGuidePlugin extends Plugin
 
 	@Inject
 	private ItemGoalProgress itemGoalProgress;
+
+	@Inject
+	private RewardWatch rewardWatch;
 
 	@Inject
 	private DoneProgress doneProgress;
@@ -446,6 +454,7 @@ public class B0atyGuidePlugin extends Plugin
 		overlayManager.add(withdrawOverlay);
 		overlayManager.add(bankButtonOverlay);
 		overlayManager.add(spellOverlay);
+		overlayManager.add(minigameOverlay);
 		overlayManager.add(shopOverlay);
 		overlayManager.add(interfaceOverlay);
 		if (config.registerBankTags())
@@ -476,6 +485,7 @@ public class B0atyGuidePlugin extends Plugin
 		overlayManager.remove(withdrawOverlay);
 		overlayManager.remove(bankButtonOverlay);
 		overlayManager.remove(spellOverlay);
+		overlayManager.remove(minigameOverlay);
 		overlayManager.remove(shopOverlay);
 		overlayManager.remove(interfaceOverlay);
 		if (navButton != null)
@@ -848,6 +858,11 @@ public class B0atyGuidePlugin extends Plugin
 	 */
 	private QuestHelperSteps.Instruction instructionFor(Step step)
 	{
+		if (step != null && step.getJourney() != null)
+		{
+			resolvedPanel = null;
+			return step.getJourney().now(playerAt, Collections.emptyMap(), progressVars);
+		}
 		final QuestHelperSteps.Instruction obstacle = config.highlightCourses()
 			? courseProgress.next(guide, step, playerAt) : null;
 		if (obstacle != null)
@@ -857,6 +872,16 @@ public class B0atyGuidePlugin extends Plugin
 		}
 		return config.showQuestSteps() && !questGuide.isGuiding() ? resolveInstruction(step) : null;
 	}
+
+	/** The game's own progress values and nothing else, which is all a journey asks about. */
+	private final QuestHelperSteps.Vars progressVars = new QuestHelperSteps.Vars()
+	{
+		@Override
+		public int varbit(int id) { return client.getVarbitValue(id); }
+
+		@Override
+		public int varplayer(int id) { return client.getVarpValue(id); }
+	};
 
 	/** Client-thread evaluation, independent of whether guidance is displayed. */
 	private QuestHelperSteps.Instruction resolveInstruction(Step step)
@@ -1032,6 +1057,7 @@ public class B0atyGuidePlugin extends Plugin
 			return;
 		}
 		lastInstruction = now;
+		if (current.getJourney() != null && now != null) { log.info("step {}: {}", current.getId(), now.getText()); }
 		// The instruction moving can change what is on the floor to look for,
 		// and where the map should be pointing.
 		groundItems.setStep(current, now);
@@ -1125,6 +1151,7 @@ public class B0atyGuidePlugin extends Plugin
 				}
 				if (QuestProgress.finishedByQuests(step, finished))
 				{
+					if (rewardUnused(step)) { continue; }
 					progress.setComplete(step.getId(), true);
 					changed = true;
 					continue;
@@ -1213,7 +1240,7 @@ public class B0atyGuidePlugin extends Plugin
 		}
 
 		if (AutoTick.completions(guide, progress, client::getVarpValue, client::getVarbitValue, this::realLevel,
-			Completion.KIND_SKILL) > 0)
+			Completion.KIND_SKILL, this::rewardUnused) > 0)
 		{
 			saveProgress();
 			selectCurrentStep();
@@ -1253,7 +1280,7 @@ public class B0atyGuidePlugin extends Plugin
 		}
 
 		if (AutoTick.completions(guide, progress, client::getVarpValue, client::getVarbitValue, this::realLevel,
-			Completion.KIND_DIARY) > 0)
+			Completion.KIND_DIARY, this::rewardUnused) > 0)
 		{
 			saveProgress();
 			selectCurrentStep();
@@ -1322,6 +1349,7 @@ public class B0atyGuidePlugin extends Plugin
 			routeWatch.reset();
 			sceneTracker.setQuiet(false);
 			doneProgress.clear();
+			rewardWatch.clear();
 			progressReady = false;
 			currentStep = null;
 			sceneTracker.clear();
@@ -1389,7 +1417,9 @@ public class B0atyGuidePlugin extends Plugin
 		sceneTracker.update();
 		sceneTracker.updateTravel(playerAt);
 		refreshQuestSideTasks();
-		bankHelper.update(currentStep);
+		// What the quest needs is worth taking out whoever is showing its steps.
+		bankHelper.update(currentStep, currentStep != null && currentStep.isQuestStep()
+			? resolveInstruction(currentStep) : null);
 		syncSetup();
 		syncArrived();
 		syncAcquired();
@@ -1407,6 +1437,7 @@ public class B0atyGuidePlugin extends Plugin
 		if (!sceneTracker.isQuiet()) { pathTracker.update(); }
 		// Deferred out of onVarbitChanged, which runs inside a client script
 		// where Quest.getState is not allowed. A tick's delay is invisible.
+		if (rewardWatch.isWaiting() && rewardWatch.isOver(carriedNow(), client.getTickCount())) { questCheckPending = true; }
 		if (questCheckPending)
 		{
 			questCheckPending = false;
@@ -1446,6 +1477,19 @@ public class B0atyGuidePlugin extends Plugin
 		}
 		final Quest part = current.getQuestPart() == null ? null : questFor(current.getQuestPart());
 		currentStepOverlay.setQuestStatus(current, unfinished, part == null ? null : part.getName());
+	}
+
+	/** Whether this finished step's lamp is still in the bag. */
+	private boolean rewardUnused(Step step)
+	{
+		return rewardWatch.holdsBack(step, progress.firstIncompleteStep(guide), carriedNow(), client.getTickCount());
+	}
+
+	private Map<Integer, Integer> carriedNow()
+	{
+		final Map<Integer, Integer> carried = new HashMap<>();
+		tally(carried, client.getItemContainer(InventoryID.INV));
+		return carried;
 	}
 
 	/** Whether every quest the step finishes is finished. From the game tick only. */
@@ -1982,6 +2026,7 @@ public class B0atyGuidePlugin extends Plugin
 		clientThread.invokeLater(questGuide::close);
 		sceneTracker.setQuiet(false);
 		doneProgress.clear();
+		rewardWatch.clear();
 		bankTags.clear();
 		// It may have to give the open bank its own view back.
 		clientThread.invokeLater(bankHelper::shutDown);

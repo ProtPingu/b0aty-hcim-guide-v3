@@ -69,6 +69,8 @@ public class HighlightOverlay extends Overlay
 	private static final int OUTLINE_FEATHER = 4;
 	/** How far above the target's own height the arrow floats, in world units. */
 	private static final int ARROW_GAP = 30;
+	/** Over the lintel of a door rather than in the middle of it. */
+	private static final int DOOR_ARROW_GAP = 220;
 
 	/** How far above an object's tile the item sprite sits. */
 	private static final int ICON_HEIGHT = 120;
@@ -219,8 +221,8 @@ public class HighlightOverlay extends Overlay
 	 * ends at the way in instead, and this marks which one -- a paddock has
 	 * four sides and the gate is on one of them.
 	 *
-	 * <p>Drawn like the approach rather than like a target: it is the thing to
-	 * open on the way, not the thing being looked for.
+	 * <p>As loud as a target, both halves of it. Drawn as a thin box it was
+	 * overlooked in the Stronghold of Security, where doors are all there is.
 	 */
 	private void drawEntrance(Graphics2D graphics)
 	{
@@ -236,16 +238,27 @@ public class HighlightOverlay extends Overlay
 		// all 104 x 104 scene tiles every rendered frame. Its projected clickbox
 		// still belongs here: the camera can move without a game tick occurring.
 		final TileObject object = pathTracker.getEntranceObject();
-		final Shape hull = object == null ? null : object.getClickbox();
-		if (hull != null)
+		if (object != null)
 		{
-			OverlayUtil.renderPolygon(graphics, hull, config.highlightColor());
+			drawDoor(graphics, object);
+			if (pathTracker.getEntranceOtherHalf() != null)
+			{
+				drawDoor(graphics, pathTracker.getEntranceOtherHalf());
+			}
+			TargetArrow.draw(graphics, object.getCanvasLocation(DOOR_ARROW_GAP), config.highlightColor());
 		}
 		else
 		{
 			markTile(graphics, Arrays.asList(at.getX(), at.getY(), at.getPlane()),
 				"the way in");
 		}
+	}
+
+	private void drawDoor(Graphics2D graphics, TileObject door)
+	{
+		outlineRenderer.drawOutline(door, OUTLINE_WIDTH, config.highlightColor(), OUTLINE_FEATHER);
+		drawBox(graphics, door);
+		drawObject(graphics, door);
 	}
 
 	/**

@@ -30,9 +30,8 @@ import com.b0atyguide.data.QuestHelperSteps;
 import com.b0atyguide.data.Target;
 import com.b0atyguide.path.RealPoint;
 import com.b0atyguide.path.PathTracker;
+import com.b0atyguide.path.RouteWatch;
 import java.awt.Color;
-import java.awt.BasicStroke;
-import java.awt.Stroke;
 import java.awt.Shape;
 import java.awt.geom.Ellipse2D;
 import java.awt.Dimension;
@@ -95,7 +94,7 @@ public class MinimapOverlay extends Overlay
 	private static final int EDGE_ARROW = 10;
 	private static final int EDGE_INSET = 8;
 	private static final Color POINTER_SHADOW = new Color(0, 0, 0, 140);
-	private static final Stroke QUEST_ROUTE_STROKE = new BasicStroke(2);
+	private static final int ROUTE_WIDTH = 2;
 	private static final Polygon POINTER = new Polygon(
 		new int[]{0, -EDGE_ARROW / 2, EDGE_ARROW / 2},
 		new int[]{-EDGE_ARROW, EDGE_ARROW / 2, EDGE_ARROW / 2}, 3);
@@ -118,6 +117,9 @@ public class MinimapOverlay extends Overlay
 	private PathTracker pathTracker;
 
 	@Inject
+	private RouteWatch routeWatch;
+
+	@Inject
 	private ApproachTracker approachTracker;
 
 	@Inject
@@ -135,7 +137,13 @@ public class MinimapOverlay extends Overlay
 	@Override
 	public Dimension render(Graphics2D graphics)
 	{
-		if (!config.showMinimapArrow() || tracker.isQuiet())
+		if (tracker.isQuiet())
+		{
+			return null;
+		}
+		// Under the arrow, and there without it.
+		if (config.showPath() && config.showMinimapPath()) { drawRoute(graphics); }
+		if (!config.showMinimapArrow())
 		{
 			return null;
 		}
@@ -154,11 +162,8 @@ public class MinimapOverlay extends Overlay
 
 		final QuestHelperSteps.Instruction navigation = tracker.getNavigationInstruction();
 		if (navigation != null && navigation.isInventoryOnly()) { return null; }
-		if (navigation != null && navigation.hasQuestRoute())
-		{
-			if (config.showPath()) { drawQuestRoute(graphics); }
-			return null;
-		}
+		// Its route says where to go; a straight pointer would cut through the maze.
+		if (navigation != null && navigation.hasQuestRoute()) { return null; }
 		final Point point = minimapPoint(target);
 		if (point != null)
 		{
@@ -174,32 +179,22 @@ public class MinimapOverlay extends Overlay
 		return null;
 	}
 
-	/** Draw the authored segments, never a straight pointer through a maze. */
-	private void drawQuestRoute(Graphics2D graphics)
+	/** The line on the ground, drawn on the map as well, and only as far as the map's round edge. */
+	private void drawRoute(Graphics2D graphics)
 	{
-		if (!pathTracker.hasAuthoredRoute()) { return; }
+		if (!PathOverlay.isOurs(pathTracker, routeWatch)) { return; }
 		final Widget widget = minimapDrawArea();
 		final WorldView view = client.getTopLevelWorldView();
 		if (widget == null || view == null) { return; }
 		final Rectangle bounds = widget.getBounds();
 		final Shape priorClip = graphics.getClip();
-		final Stroke priorStroke = graphics.getStroke();
 		graphics.clip(new Ellipse2D.Double(bounds.x, bounds.y, bounds.width, bounds.height));
-		graphics.setStroke(QUEST_ROUTE_STROKE);
-		graphics.setColor(config.highlightColor());
-		Point previous = null;
-		for (java.awt.Point tile : pathTracker.getPath())
+		PathOverlay.draw(graphics, PathOverlay.line(pathTracker.getPath(), PathOverlay.drawn(pathTracker), tile ->
 		{
 			final LocalPoint local = tile.x < 0 || tile.y < 0 ? null
 				: LocalPoint.fromScene(tile.x, tile.y, view);
-			final Point current = local == null ? null : Perspective.localToMinimap(client, local);
-			if (previous != null && current != null)
-			{
-				graphics.drawLine(previous.getX(), previous.getY(), current.getX(), current.getY());
-			}
-			previous = current;
-		}
-		graphics.setStroke(priorStroke);
+			return local == null ? null : Perspective.localToMinimap(client, local);
+		}), config.highlightColor(), ROUTE_WIDTH);
 		graphics.setClip(priorClip);
 	}
 

@@ -30,6 +30,7 @@ import com.b0atyguide.data.Guide;
 import com.b0atyguide.data.Section;
 import com.b0atyguide.data.Step;
 import java.util.function.IntUnaryOperator;
+import java.util.function.Predicate;
 import java.util.function.ToIntFunction;
 
 /**
@@ -57,9 +58,11 @@ public final class AutoTick
 		{
 			return false;
 		}
-		final WorldPoint where = step.getArrivesAt();
-		return where != null && at.getPlane() == where.getPlane()
-			&& at.distanceTo(where) <= radius;
+		for (WorldPoint where : step.getArrivals())
+		{
+			if (at.getPlane() == where.getPlane() && at.distanceTo(where) <= radius) { return true; }
+		}
+		return false;
 	}
 
 	private AutoTick()
@@ -100,6 +103,13 @@ public final class AutoTick
 	public static int completions(Guide guide, Progress progress,
 		IntUnaryOperator varp, IntUnaryOperator varbit, ToIntFunction<String> level, String onlyKind)
 	{
+		return completions(guide, progress, varp, varbit, level, onlyKind, step -> false);
+	}
+
+	/** @param heldBack asked last, of a step that is otherwise done; see {@link RewardWatch} */
+	public static int completions(Guide guide, Progress progress, IntUnaryOperator varp,
+		IntUnaryOperator varbit, ToIntFunction<String> level, String onlyKind, Predicate<Step> heldBack)
+	{
 		if (guide == null)
 		{
 			return 0;
@@ -120,7 +130,7 @@ public final class AutoTick
 				{
 					continue;
 				}
-				if (completion.isSatisfiedBy(varp, varbit, level))
+				if (completion.isSatisfiedBy(varp, varbit, level) && !heldBack.test(step))
 				{
 					progress.setComplete(step.getId(), true);
 					count++;

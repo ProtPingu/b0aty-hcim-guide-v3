@@ -34,6 +34,7 @@ public final class InventoryAction
 {
 	private String kind;
 	private String source;
+	private String word;
 	private int count;
 	private List<Integer> highlightIds;
 	private List<ItemRef> consumed;
@@ -69,6 +70,8 @@ public final class InventoryAction
 	}
 
 	public boolean isRecipe() { return "recipe".equals(kind); }
+	/** What the menu calls it, or null to read it off the sentence. */
+	public String getWord() { return word; }
 	public String getSource() { return source; }
 	public int getCount() { return Math.max(1, count); }
 	public List<Integer> getHighlightIds() { return highlightIds == null ? Collections.emptyList() : highlightIds; }

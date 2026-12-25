@@ -73,6 +73,27 @@ public final class DoneWhen
 		public int getValue() { return value; }
 	}
 
+	/** Another proof, good on its own: being in this place with these things carried. */
+	public static final class Holding
+	{
+		private List<Integer> zone;
+		private List<ItemRef> have;
+
+		public List<ItemRef> getHave() { return have == null ? Collections.emptyList() : have; }
+
+		public boolean isIn(WorldPoint here)
+		{
+			return here != null && zone != null && zone.size() == 6
+				&& zone.get(0) <= here.getX() && here.getX() <= zone.get(3)
+				&& zone.get(1) <= here.getY() && here.getY() <= zone.get(4)
+				&& zone.get(2) <= here.getPlane() && here.getPlane() <= zone.get(5);
+		}
+	}
+
+	private Holding orHolding;
+
+	public Holding getOrHolding() { return orHolding; }
+
 	private List<List<Integer>> at;
 	private List<String> talk;
 	private Kill kill;

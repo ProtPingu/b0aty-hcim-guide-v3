@@ -172,10 +172,11 @@ public final class BankAdvice
 
 	private String describe(BankPlan.Take item)
 	{
-		return item.isAll() ? "all " + item.getName()
+		final String name = item.isAll() ? "all " + item.getName()
 			: item.isCounted()
 			? (item.getCount() - HeldItems.heldCount(item, carried)) + " x " + item.getName()
 			: item.getName();
+		return item.getWhy() == null ? name : name + ", " + item.getWhy();
 	}
 
 	private boolean satisfied(BankPlan.Take item)

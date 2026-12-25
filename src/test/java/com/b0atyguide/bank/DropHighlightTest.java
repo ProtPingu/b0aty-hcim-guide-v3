@@ -39,6 +39,15 @@ public class DropHighlightTest
 	}
 
 	@Test
+	public void aWordOfItsOwnBeatsTheSentence()
+	{
+		assertEquals("Destroy", targets.useWord(
+			step("{'text':'Destroy the lamp.','inventoryAction':{'kind':'interact','highlightIds':[7]}}"), 7));
+		assertEquals("Use", targets.useWord(
+			step("{'text':'Light a fire & use the chompy','inventoryAction':{'kind':'interact','word':'Use','highlightIds':[7]}}"), 7));
+	}
+
+	@Test
 	public void aQuestItemWithNoKnownVerbIsStillRinged()
 	{
 		final QuestHelperSteps.Instruction instruction = new Gson().fromJson(

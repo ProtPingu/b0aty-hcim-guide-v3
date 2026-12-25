@@ -5,7 +5,7 @@ It shows you where to go, who to talk to and what to click, one step at a time,
 in the style of Quest Helper.
 
 This is Dev Pingu's version of [Previn's B0aty HCIM Guide v3][original].
-**[See everything that changed](CHANGELOG.md).**
+**[What is new in this version](CHANGELOG.md)** and [every version so far](https://github.com/ProtPingu/b0aty-hcim-guide-v3/releases).
 
 > **This is a beta.** Most of the guide has not been played through with this
 > version yet. On a hardcore, check where an arrow leads before you follow it.
@@ -22,7 +22,7 @@ plugin; highlights are now neon blue, and you can change the colour.*
 
 **Shows you where to go**
 - Highlights the NPC, object or item for the current step, with an arrow, a
-  route, and minimap and world map markers.
+  route on the ground and the minimap, and minimap and world map markers.
 - Highlights the dialogue option to pick.
 - Points out the ladder or stairs when you need to leave a basement, dungeon or
   upper floor.

@@ -35,6 +35,7 @@ import java.awt.RenderingHints;
 import java.awt.Stroke;
 import java.awt.geom.Path2D;
 import java.util.List;
+import java.util.function.Function;
 import javax.inject.Inject;
 import net.runelite.api.Client;
 import net.runelite.api.Perspective;
@@ -56,10 +57,6 @@ public class PathOverlay extends Overlay
 	private static final int WIDTH = 3;
 	/** Beyond this the line is dense clutter rather than guidance. */
 	private static final int MAX_TILES_DRAWN = 60;
-	private static final Stroke PATH_STROKE =
-		new BasicStroke(WIDTH, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND);
-	private static final Stroke GLOW_STROKE =
-		new BasicStroke(WIDTH * 3, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND);
 	/** How strong the halo is, of 255. */
 	private static final int GLOW = 80;
 
@@ -94,27 +91,37 @@ public class PathOverlay extends Overlay
 		}
 
 		final List<java.awt.Point> path = pathTracker.getPath();
-		// One line to a place: Shortest Path's when it is already going there.
-		if (path.size() < 2 || (routeWatch.isCovering() && !pathTracker.hasAuthoredRoute()))
+		if (!isOurs(pathTracker, routeWatch))
 		{
 			return null;
 		}
 
-		final Object prior = graphics.getRenderingHint(RenderingHints.KEY_ANTIALIASING);
-		final Stroke priorStroke = graphics.getStroke();
-		graphics.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+		draw(graphics, line(path, drawn(pathTracker), this::canvas), config.highlightColor(), WIDTH);
+		return null;
+	}
 
-		final Color colour = config.highlightColor();
-		final int drawn = pathTracker.hasAuthoredRoute() ? path.size()
-			: Math.min(path.size(), MAX_TILES_DRAWN);
-		// One shape, so that the see-through halo does not double up at the joints.
+	/** Whether the line on the ground is this plugin's to draw; the minimap's goes with it. */
+	static boolean isOurs(PathTracker tracker, RouteWatch routes)
+	{
+		// One line to a place: Shortest Path's when it is already going there.
+		return tracker.getPath().size() >= 2 && (!routes.isCovering() || tracker.hasAuthoredRoute());
+	}
+
+	static int drawn(PathTracker tracker)
+	{
+		return tracker.hasAuthoredRoute() ? tracker.getPath().size()
+			: Math.min(tracker.getPath().size(), MAX_TILES_DRAWN);
+	}
+
+	/** One shape, so that the see-through halo does not double up at the joints. */
+	static Path2D line(List<java.awt.Point> path, int drawn, Function<java.awt.Point, Point> place)
+	{
 		final Path2D line = new Path2D.Float();
-		Point previous = canvas(path.get(0));
+		Point previous = null;
 		boolean joined = false;
-
-		for (int i = 1; i < drawn; i++)
+		for (java.awt.Point tile : path.subList(0, Math.min(drawn, path.size())))
 		{
-			final Point current = canvas(path.get(i));
+			final Point current = place.apply(tile);
 			if (previous != null && current != null)
 			{
 				if (!joined) { line.moveTo(previous.getX(), previous.getY()); }
@@ -127,11 +134,19 @@ public class PathOverlay extends Overlay
 			}
 			previous = current;
 		}
+		return line;
+	}
 
-		graphics.setStroke(GLOW_STROKE);
+	/** The line and the halo round it. */
+	static void draw(Graphics2D graphics, Path2D line, Color colour, int width)
+	{
+		final Object prior = graphics.getRenderingHint(RenderingHints.KEY_ANTIALIASING);
+		final Stroke priorStroke = graphics.getStroke();
+		graphics.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+		graphics.setStroke(new BasicStroke(width * 3, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
 		graphics.setColor(glow(colour));
 		graphics.draw(line);
-		graphics.setStroke(PATH_STROKE);
+		graphics.setStroke(new BasicStroke(width, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
 		graphics.setColor(colour);
 		graphics.draw(line);
 		graphics.setStroke(priorStroke);
@@ -139,7 +154,6 @@ public class PathOverlay extends Overlay
 		{
 			graphics.setRenderingHint(RenderingHints.KEY_ANTIALIASING, prior);
 		}
-		return null;
 	}
 
 	/** Centre of a scene tile on screen, or null when it is off camera. */

@@ -60,7 +60,7 @@ dependencies {
 }
 
 group = 'com.b0atyguide'
-version = '0.1'
+version = '0.2'
 
 // RuneLite targets Java 11 bytecode. --release rather than source/target so a
 // newer local JDK cannot link against APIs the client will not have at runtime.

@@ -169,12 +169,24 @@ public class WithdrawOverlay extends WidgetItemOverlay
 			mark(graphics, item, "Drag", helper.getPart().getSay());
 			return true;
 		}
-		final BankAdvice advice = helper.getAdvice();
-		if (advice == null || !config.highlightWithdrawItems())
+		if (!config.highlightWithdrawItems())
 		{
 			return false;
 		}
 		final int plain = helper.plain(itemId);
+		for (Fetch wanted : helper.getFetch())
+		{
+			if (wanted.getIds().contains(plain))
+			{
+				mark(graphics, item, wanted.getWord(), "Withdraw " + wanted.getName() + ", needed for this step");
+				return true;
+			}
+		}
+		final BankAdvice advice = helper.getAdvice();
+		if (advice == null)
+		{
+			return false;
+		}
 		final String word = advice.takeWord(plain);
 		if (word == null)
 		{

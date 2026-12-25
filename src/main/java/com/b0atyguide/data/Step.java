@@ -388,7 +388,8 @@ public class Step
 	 */
 	public QuestHelperSteps.Instruction navigationInstruction(QuestHelperSteps.Instruction instruction)
 	{
-		if (instruction == null || target == null || target.getIds().isEmpty() || questFollow)
+		// A journey is the step itself, told part by part, so its last stop never outranks it.
+		if (instruction == null || target == null || target.getIds().isEmpty() || questFollow || journey != null)
 		{
 			return instruction;
 		}
@@ -469,11 +470,15 @@ public class Step
 	private boolean collects;
 	private boolean completionManual;
 	private InventoryAction inventoryAction;
+	private List<ItemRef> usesUp;
 	private List<ItemRef> drops;
 	private List<ItemRef> sells;
 	private List<ItemRef> pickUps;
 	private ItemGoal itemGoal;
 	private BankPlan bankPlan;
+	private List<Bring> bring;
+	private String minigame;
+	private QuestHelperSteps.Instruction journey;
 	private DoneWhen doneWhen;
 	private String questRun;
 	private List<SetupPart> setup;
@@ -486,6 +491,8 @@ public class Step
 	private transient volatile SetupPart setupNow;
 	private boolean withdraw;
 	private List<Integer> arrivesAt;
+	/** Where the ships, carpets and teleports to that place set you down instead. */
+	private List<List<Integer>> arrivesAlso;
 	private boolean depositsAll;
 	private boolean banking;
 	private Teleport teleport;
@@ -593,6 +600,20 @@ public class Step
 			: new WorldPoint(arrivesAt.get(0), arrivesAt.get(1), arrivesAt.get(2));
 	}
 
+	/** Every tile that counts as having arrived; empty when arriving is not the step. */
+	public List<WorldPoint> getArrivals()
+	{
+		final WorldPoint main = getArrivesAt();
+		if (main == null) { return Collections.emptyList(); }
+		final List<WorldPoint> all = new ArrayList<>();
+		all.add(main);
+		if (arrivesAlso != null)
+		{
+			for (List<Integer> p : arrivesAlso) { all.add(new WorldPoint(p.get(0), p.get(1), p.get(2))); }
+		}
+		return all;
+	}
+
 	/**
 	 * Whether this step is the trip to the bank.
 	 *
@@ -614,6 +635,9 @@ public class Step
 	 * a partly-known list stays manual rather than ticking on half a match.
 	 */
 	public boolean isCompletionManual() { return completionManual; }
+
+	/** Handed out by the step itself, which is not done until they are used: a diary's lamp. */
+	public List<ItemRef> getUsesUp() { return usesUp == null ? Collections.emptyList() : usesUp; }
 
 	public InventoryAction getInventoryAction() { return inventoryAction; }
 
@@ -655,6 +679,15 @@ public class Step
 
 	/** What this trip to the bank takes out and puts away, or null. */
 	public BankPlan getBankPlan() { return bankPlan; }
+
+	/** What has to be on the player here although the guide does not say so. */
+	public List<Bring> getBring() { return bring == null ? Collections.emptyList() : bring; }
+
+	/** The one to pick in the Minigame Teleport menu, by the menu's own name for it, or null. */
+	public String getMinigame() { return minigame; }
+
+	/** What to do next by where the player stands, on a step that is several journeys in one; or null. */
+	public QuestHelperSteps.Instruction getJourney() { return journey; }
 
 	/** What the game shows once this step is done, or null when nothing else says. */
 	public DoneWhen getDoneWhen() { return doneWhen; }

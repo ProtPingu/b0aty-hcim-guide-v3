@@ -26,6 +26,7 @@ package com.b0atyguide.bank;
 
 import com.b0atyguide.data.QuestHelperSteps;
 import com.b0atyguide.data.Step;
+import com.b0atyguide.data.Bring;
 import com.b0atyguide.data.InventoryAction;
 import com.b0atyguide.data.ItemRef;
 import java.util.Collection;
@@ -106,11 +107,16 @@ final class ItemHighlightTargets
 		final InventoryAction action = selected.getInventoryAction();
 		if (action != null)
 		{
-			put(used, action.getHighlightIds(), action.isRecipe() ? "Use" : wordFor(selected.getText()));
+			put(used, action.getHighlightIds(), action.isRecipe() ? "Use"
+				: action.getWord() != null ? action.getWord() : wordFor(selected.getText()));
 			for (ItemRef item : selected.getWears())
 			{
 				for (Integer id : item.getIds()) { used.replace(id, "Wear"); }
 			}
+		}
+		for (Bring item : selected.getBring())
+		{
+			if (item.isWear()) { put(used, item.getIds(), "Wear"); }
 		}
 		for (ItemRef item : selected.getSells()) { put(parted, item.getIds(), "Sell"); }
 		for (ItemRef item : selected.getDrops()) { put(parted, item.getIds(), "Drop"); }

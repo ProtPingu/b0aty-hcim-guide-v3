@@ -122,7 +122,8 @@ public interface B0atyGuideConfig extends Config
 		name = "Ring the spell to cast",
 		description =
 			"On a step like \"Teleport to Varrock\" or \"Home teleport to Lumbridge\", ring "
-				+ "that spell in the spellbook. Only steps that plainly cast one -- a teletab "
+				+ "that spell in the spellbook, or for a minigame teleport the minigame in its menu. "
+				+ "Only steps that plainly cast one -- a teletab "
 				+ "or a jewellery teleport is an item, not a spell, and stays unmarked.",
 		section = highlightSection,
 		position = 5
@@ -211,6 +212,20 @@ public interface B0atyGuideConfig extends Config
 		position = 10
 	)
 	default boolean colourShortestPath()
+	{
+		return true;
+	}
+
+	@ConfigItem(
+		keyName = "showMinimapPath",
+		name = "Path on the minimap",
+		description =
+			"Draw the same route on the minimap, in the highlight colour. Needs Path to the target. "
+				+ "Shortest Path has its own minimap setting for the long routes it draws.",
+		section = highlightSection,
+		position = 8
+	)
+	default boolean showMinimapPath()
 	{
 		return true;
 	}

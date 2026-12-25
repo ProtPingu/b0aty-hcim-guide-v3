@@ -120,6 +120,8 @@ public final class DoneProgress
 		{
 			return false;
 		}
+		final DoneWhen.Holding other = done.getOrHolding();
+		if (other != null && other.isIn(here) && holds(other.getHave(), carried)) { return true; }
 		arrived |= done.isAt(here);
 		shut = talking ? 0 : shut + 1;
 		talked |= spoke && shut >= SHUT_FOR;

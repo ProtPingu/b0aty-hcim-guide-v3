@@ -26,7 +26,9 @@
 package com.b0atyguide.overlay;
 
 import com.b0atyguide.B0atyGuideConfig;
+import com.b0atyguide.data.InventoryAction;
 import com.b0atyguide.data.QuestHelperSteps;
+import com.b0atyguide.data.Step;
 import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.Font;
@@ -35,6 +37,7 @@ import java.awt.Graphics2D;
 import java.awt.Rectangle;
 import javax.inject.Inject;
 import net.runelite.api.Client;
+import net.runelite.api.gameval.InterfaceID;
 import net.runelite.api.widgets.Widget;
 import net.runelite.client.ui.FontManager;
 import net.runelite.client.ui.overlay.Overlay;
@@ -92,6 +95,7 @@ public class InterfaceOverlay extends Overlay
 		{
 			return null;
 		}
+		markDestroyPrompt(graphics);
 		final QuestHelperSteps.Instruction instruction = tracker.getInstruction();
 		if (instruction == null)
 		{
@@ -116,6 +120,25 @@ public class InterfaceOverlay extends Overlay
 			drawCombinationLock(graphics, lock);
 		}
 		return null;
+	}
+
+	/** "Are you sure you want to destroy this?" -- Yes, but only for what the step says to be rid of. */
+	private void markDestroyPrompt(Graphics2D graphics)
+	{
+		final Widget item = client.getWidget(InterfaceID.Confirmdestroy.ITEM);
+		if (item != null && !item.isHidden() && isToBeDestroyed(tracker.getStep(), item.getItemId()))
+		{
+			markLeaf(graphics, client.getWidget(InterfaceID.Confirmdestroy.YES));
+		}
+	}
+
+	static boolean isToBeDestroyed(Step step, int itemId)
+	{
+		if (step == null) { return false; }
+		final InventoryAction action = step.getInventoryAction();
+		return step.getDrops().stream().anyMatch(item -> item.getIds().contains(itemId))
+			|| action != null && action.getHighlightIds().contains(itemId)
+				&& step.getText().toLowerCase(java.util.Locale.ROOT).contains("destroy");
 	}
 
 	/**

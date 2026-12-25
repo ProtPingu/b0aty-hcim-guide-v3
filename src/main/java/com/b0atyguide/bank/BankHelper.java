@@ -27,6 +27,7 @@ package com.b0atyguide.bank;
 import com.b0atyguide.B0atyGuideConfig;
 import com.b0atyguide.data.BankPlan;
 import com.b0atyguide.data.ItemRef;
+import com.b0atyguide.data.QuestHelperSteps;
 import com.b0atyguide.data.SetupPart;
 import com.b0atyguide.data.Step;
 import com.b0atyguide.progress.SetupProgress;
@@ -104,6 +105,8 @@ public class BankHelper
 
 	private Step step;
 	private BankAdvice advice;
+	private List<Fetch> fetch = Collections.emptyList();
+	private String putOn;
 	private SetupPart part;
 	private SetupProgress.Move move;
 	private int moveTo = -1;
@@ -111,8 +114,12 @@ public class BankHelper
 	private boolean visited;
 	private WorldPoint bankedAt;
 
-	/** Called each game tick with the step being guided. */
-	public void update(Step current)
+	/**
+	 * Called each game tick with the step being guided.
+	 *
+	 * @param quest what the quest on it is asking for now, or null
+	 */
+	public void update(Step current, QuestHelperSteps.Instruction quest)
 	{
 		if (current != step)
 		{
@@ -127,6 +134,8 @@ public class BankHelper
 			bankedAt = client.getLocalPlayer().getWorldLocation();
 		}
 		advice = null;
+		fetch = Collections.emptyList();
+		putOn = null;
 		move = null;
 		moveTo = -1;
 		part = null;
@@ -145,17 +154,21 @@ public class BankHelper
 			// look like coins never put in their slot.
 			updateSetup(bankOpen ? bank : null, inventory.keySet());
 		}
+		final Map<Integer, Integer> worn = count(client.getItemContainer(InventoryID.WORN), 1);
+		final Map<Integer, Integer> carried = new HashMap<>(inventory);
+		worn.forEach((id, amount) -> carried.merge(id, amount,
+			(a, b) -> (int) Math.min(Integer.MAX_VALUE, (long) a + b)));
+		final Map<Integer, Integer> banked = bank == null ? null : count(bank, 0);
+		fetch = Fetch.of(step, quest, carried, banked);
+		putOn = Fetch.toPutOn(step, inventory, worn);
 		if (step.getBankPlan() != null)
 		{
-			final Map<Integer, Integer> carried = new HashMap<>(inventory);
-			count(client.getItemContainer(InventoryID.WORN), 1)
-				.forEach((id, amount) -> carried.merge(id, amount,
-					(a, b) -> (int) Math.min(Integer.MAX_VALUE, (long) a + b)));
 			final Set<Integer> keep = new HashSet<>(tracker.getKeepIds());
 			keep.addAll(FAIRY_RING_STAVES);
+			if (quest != null) { quest.getItems().forEach(need -> keep.addAll(need.getIds())); }
 			advice = new BankAdvice(step.getBankPlan(),
 				bankOpen || depositBox ? inventory.keySet() : Collections.emptySet(),
-				carried, bank == null ? null : count(bank, 0), keep, this::isAnyKind);
+				carried, banked, keep, this::isAnyKind);
 		}
 		updateView();
 		updateButton();
@@ -221,6 +234,7 @@ public class BankHelper
 		final BankAdvice shown = advice;
 		final Set<Integer> ids = neededIds(step, tracker.getQuestIds(), tracker.getMissingIds(),
 			tracker.getKeepIds());
+		for (Fetch item : fetch) { ids.addAll(item.getIds()); }
 		if (ids.isEmpty() && (shown == null || step.getBankPlan().getOpen().isEmpty())) { return null; }
 		return id -> ids.contains(plain(id)) || shown != null && shown.isChoice(plain(id));
 	}
@@ -303,6 +317,8 @@ public class BankHelper
 	{
 		step = null;
 		advice = null;
+		fetch = Collections.emptyList();
+		putOn = null;
 		part = null;
 		move = null;
 		moveTo = -1;
@@ -323,6 +339,12 @@ public class BankHelper
 
 	/** Advice on the current step's plan, or null when it has none. */
 	public BankAdvice getAdvice() { return advice; }
+
+	/** What this step cannot be done without and is not on the player. */
+	public List<Fetch> getFetch() { return fetch; }
+
+	/** What is in the bag and has to be worn here, or null. */
+	public String getPutOn() { return putOn; }
 
 	/** The setup part to do now, or null. */
 	public SetupPart getPart() { return part; }

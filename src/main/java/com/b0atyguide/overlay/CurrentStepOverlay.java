@@ -29,6 +29,7 @@ import com.b0atyguide.progress.HeldItems;
 import com.b0atyguide.B0atyGuideConfig;
 import com.b0atyguide.bank.BankAdvice;
 import com.b0atyguide.bank.BankHelper;
+import com.b0atyguide.bank.Fetch;
 import com.b0atyguide.bank.WithdrawTracker;
 import com.b0atyguide.data.Guide;
 import com.b0atyguide.data.ItemRef;
@@ -37,6 +38,7 @@ import com.b0atyguide.data.SetupPart;
 import com.b0atyguide.data.Step;
 import com.b0atyguide.data.Teleport;
 import com.b0atyguide.data.Target;
+import com.b0atyguide.path.PathTracker;
 import com.b0atyguide.progress.SetupProgress;
 import com.b0atyguide.progress.Tips;
 import java.awt.Color;
@@ -97,6 +99,7 @@ public class CurrentStepOverlay extends OverlayPanel
 	private final BankHelper bankHelper;
 	private final SetupProgress setupProgress;
 	private final ApproachTracker approachTracker;
+	private final PathTracker pathTracker;
 
 	/** How wide this frame's box is, from how much the last one had to say. */
 	private int width = LEAST_WIDTH;
@@ -120,6 +123,7 @@ public class CurrentStepOverlay extends OverlayPanel
 	private Step tipsFor;
 	private String tipText = "";
 	private final WrappedText setupLines = new WrappedText();
+	private final WrappedText fetchLines = new WrappedText();
 	private final WrappedText verdictLines = new WrappedText();
 	private volatile String questStatusFor;
 	private volatile String questStatusText = "";
@@ -209,7 +213,7 @@ public class CurrentStepOverlay extends OverlayPanel
 	@Inject
 	CurrentStepOverlay(SceneTracker tracker, B0atyGuideConfig config, Client client,
 		WithdrawTracker withdrawTracker, BankHelper bankHelper, SetupProgress setupProgress,
-		ApproachTracker approachTracker)
+		ApproachTracker approachTracker, PathTracker pathTracker)
 	{
 		this.tracker = tracker;
 		this.config = config;
@@ -218,6 +222,7 @@ public class CurrentStepOverlay extends OverlayPanel
 		this.bankHelper = bankHelper;
 		this.setupProgress = setupProgress;
 		this.approachTracker = approachTracker;
+		this.pathTracker = pathTracker;
 		setPosition(OverlayPosition.TOP_LEFT);
 	}
 
@@ -276,7 +281,9 @@ public class CurrentStepOverlay extends OverlayPanel
 		renderQuestStatus(graphics, step);
 
 		final Target target = step.getTarget();
-		final String wear = toWear(step, withdrawTracker.carried());
+		renderFetch(graphics);
+		final String wear = bankHelper.getPutOn() != null ? bankHelper.getPutOn()
+			: toWear(step, withdrawTracker.carried());
 		if (wear != null)
 		{
 			panelComponent.getChildren().add(LineComponent.builder()
@@ -295,7 +302,17 @@ public class CurrentStepOverlay extends OverlayPanel
 				.rightColor(config.highlightColor())
 				.build());
 		}
-		else if (target != null && target.getName() != null && !tracker.isQuiet())
+		else if (step.getJourney() != null && pathTracker.getEntranceName() != null && !tracker.isQuiet())
+		{
+			panelComponent.getChildren().add(LineComponent.builder()
+				.left("Next door")
+				.right(pathTracker.getEntranceName())
+				.leftColor(Color.GRAY)
+				.rightColor(config.highlightColor())
+				.build());
+		}
+		// On a journey the place at its end is not what to look for yet.
+		else if (target != null && target.getName() != null && !tracker.isQuiet() && step.getJourney() == null)
 		{
 			final boolean visible = onScreen();
 			panelComponent.getChildren().add(LineComponent.builder()
@@ -419,6 +436,21 @@ public class CurrentStepOverlay extends OverlayPanel
 		{
 			panelComponent.getChildren().add(
 				LineComponent.builder().left(line).leftColor(config.highlightColor()).build());
+		}
+	}
+
+	/** What the step cannot be done without that is still in the bank. */
+	private void renderFetch(Graphics2D graphics)
+	{
+		final List<Fetch> wanted = bankHelper.getFetch();
+		if (wanted.isEmpty() || !config.highlightWithdrawItems()) { return; }
+		panelComponent.getChildren().add(LineComponent.builder().left("First, get from your bank")
+			.leftColor(config.highlightColor()).build());
+		final StringBuilder names = new StringBuilder();
+		for (Fetch item : wanted) { names.append(names.length() == 0 ? "" : ", ").append(item.getName()); }
+		for (String line : wrapped(fetchLines, names.toString(), graphics))
+		{
+			panelComponent.getChildren().add(LineComponent.builder().left(line).leftColor(Color.ORANGE).build());
 		}
 	}
 
@@ -587,7 +619,8 @@ public class CurrentStepOverlay extends OverlayPanel
 	private void renderQuestStep(Graphics2D graphics, Step step)
 	{
 		final boolean course = step.getCourse() != null && config.highlightCourses();
-		if ((!config.showQuestSteps() && !course) || guide == null)
+		final boolean journey = step.getJourney() != null;
+		if ((!config.showQuestSteps() && !course && !journey) || guide == null)
 		{
 			return;
 		}
@@ -606,7 +639,7 @@ public class CurrentStepOverlay extends OverlayPanel
 		}
 
 		panelComponent.getChildren().add(LineComponent.builder()
-			.left(course ? "Agility course" : "Quest step")
+			.left(journey ? "Do now" : course ? "Agility course" : "Quest step")
 			.right(instruction.isConditional() ? "(varies)" : "")
 			.leftColor(Color.GRAY)
 			.rightColor(Color.GRAY)

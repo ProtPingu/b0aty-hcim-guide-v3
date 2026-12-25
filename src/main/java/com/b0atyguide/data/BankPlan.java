@@ -46,6 +46,7 @@ public final class BankPlan
 		private boolean all;
 		private boolean noted;
 		private boolean optional;
+		private String why;
 
 		/** Every one the bank has. */
 		public boolean isAll() { return all; }
@@ -53,6 +54,9 @@ public final class BankPlan
 		public boolean isNoted() { return noted; }
 
 		public boolean isOptional() { return optional; }
+
+		/** What it is for, on an item the guide's own list leaves out; otherwise null. */
+		public String getWhy() { return why; }
 
 		/** Whether the guide gives a number at all; "Coins" does not mean one coin. */
 		public boolean isCounted() { return hasCount(); }
