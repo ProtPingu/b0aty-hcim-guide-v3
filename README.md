@@ -81,6 +81,14 @@ Alfred Grimhand's Barcrawl, Animal Magnetism, The Ascent of Arceuus, At First Li
   for the full instruction.
 - Outlines items to pick up, on the ground or on a table.
 
+**Helps you plan**
+- Says which items to keep, and for which bank or quest, before you drop, sell or alch them.
+- Lists the items and levels the next banks want that you do not have.
+- Finds your place in the guide if you join half way.
+- Checks for food and a teleport on 81 risky steps. It does not know how hard the fight is.
+- Shows your time per bank, and a rough guess at the time left.
+- Copies a bug report for you to paste.
+
 **Ticks steps off for you**
 - Steps tick themselves once the game shows they are done. Optional ones are
   yours to tick.

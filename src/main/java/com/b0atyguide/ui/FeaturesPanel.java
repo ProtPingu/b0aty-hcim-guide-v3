@@ -69,6 +69,18 @@ class FeaturesPanel extends Slab
 			"The ring on a bank header ticks all of it. Steps you ticked "
 				+ "by hand are remembered, so pressing it by accident costs "
 				+ "nothing."},
+		{"See what is coming up",
+			"Coming up, under the search box, lists what the next banks want that "
+				+ "you do not have. Open your bank once so it knows what is in it."},
+		{"Join half way",
+			"Find my place works out your bank from your quests, diaries and "
+				+ "levels, and ticks what comes before it once you say so."},
+		{"Know what to keep",
+			"Point at an item in your bag to see where the guide uses it. Drop, "
+				+ "sell and alchemy say it too."},
+		{"Something wrong?",
+			"Copy a report, under the step you are on, has all that is needed "
+				+ "to find the bug."},
 		{"Some steps tick themselves",
 			"Supported quest, diary, skill, travel, acquisition and recipe steps "
 				+ "can complete automatically. Other steps are yours to tick."},

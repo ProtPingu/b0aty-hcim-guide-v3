@@ -93,6 +93,7 @@ class StepRow extends JPanel
 	private final int fontSize;
 	private final Runnable onDone;
 	private Runnable onRouteAsked;
+	private Runnable onReport;
 	/** The buttons, and what came of the last one. */
 	private JPanel foot;
 	private WrappedText status;
@@ -373,6 +374,11 @@ class StepRow extends JPanel
 		this.last = last;
 	}
 
+	void setReportAction(Runnable action)
+	{
+		onReport = action;
+	}
+
 	void setRouteAction(Runnable action)
 	{
 		onRouteAsked = action;
@@ -436,6 +442,15 @@ class StepRow extends JPanel
 			actions.add(route);
 		}
 		foot.add(actions);
+		if (onReport != null)
+		{
+			final JLabel report = GuideLinks.action("Something wrong? Copy a report",
+				"Copies this step, where you are and what is marked, to paste into a bug report", onReport);
+			report.setFont(Look.font(size));
+			report.setBorder(BorderFactory.createEmptyBorder(4, 0, 2, 0));
+			report.setAlignmentX(Component.LEFT_ALIGNMENT);
+			foot.add(report);
+		}
 		add(foot, BorderLayout.SOUTH);
 		revalidate();
 	}

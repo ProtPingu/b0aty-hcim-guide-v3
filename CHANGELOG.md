@@ -2,6 +2,19 @@
 
 The whole guide has now been tested from start to finish. Below is everything changed and fixed since 0.7: first what is new since 0.8, then what came with 0.8. The guide's own words are never edited.
 
+## Six new features
+
+- **Know what to keep.** Point at an item in your bag and it says where the guide uses it, such as "Keep for Bank 79" or "Keep for Demon Slayer". Drop, Destroy, Sell and alchemy say it too, before you click. It stays quiet when you have a spare, or when the guide gets you another one first. Nothing is blocked.
+- **Coming up.** A link under the search box lists what the next 5 banks want that you do not have: items, and levels for quests, such as "30 Herblore for this quest. You are 24." You can set it from 1 to 10 banks. Open your bank once, so the plugin knows what is in it. The levels come from the wiki.
+- **Find my place.** For joining half way. It works out your bank from your quests, diaries and levels, and shows what you missed on the way. Nothing is ticked until you say so, and there is an Undo.
+- **Risky steps.** On 81 steps a hardcore can die on, the step box says whether you have food and a teleport on you. It only looks at your bag and what you wear. It does not know how hard your fight will be, so no warning does not mean safe.
+- **Copy a report.** Under the step you are on. It copies the step, where you stand and what the plugin is looking for, ready to paste into a bug report. Your name is not in it, and nothing is sent.
+- **Time per bank.** How long you have been in this bank, and a rough guess at the time left once you have finished three. All of it counts while you are logged in.
+
+Keeping, risky steps and time can be switched off in the settings.
+
+The six were tried on the test copy of the game and not on a real account yet. The parts that read quests there used quests that were given to the character.
+
 ## How much is tested
 
 **98% of the guide: 2,889 of 2,939 steps.** In 0.8 it was 33%. An automatic test character did the steps one by one, from the first to the last, on a local test copy of the game. It checked the line, the highlights, the shops, the bank and whether each step ticks.

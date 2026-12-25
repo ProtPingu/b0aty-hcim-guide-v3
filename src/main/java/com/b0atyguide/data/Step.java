@@ -722,6 +722,8 @@ public class Step
 	private List<Make> makes;
 	private List<Integer> buttons;
 	private boolean slayerTask;
+	private boolean risky;
+	private List<Level> levels;
 	private DoneWhen doneWhen;
 	private String questRun;
 	private List<SetupPart> setup;
@@ -912,6 +914,30 @@ public class Step
 	public List<ItemRef> getUsesUp() { return usesUp == null ? Collections.emptyList() : usesUp; }
 
 	public InventoryAction getInventoryAction() { return inventoryAction; }
+
+	/** Whether a hardcore can die on it, so what is in the bag is worth a look first. */
+	public boolean isRisky() { return risky; }
+
+	/** What the quests it finishes ask for. */
+	public List<Level> getLevels() { return levels == null ? Collections.emptyList() : levels; }
+
+	/** A level a quest cannot be done without. */
+	public static final class Level
+	{
+		private String skill;
+		private int level;
+		private boolean boost;
+		private String quest;
+
+		public String getSkill() { return skill; }
+
+		public int getLevel() { return level; }
+
+		/** Whether a boost to it will do. */
+		public boolean isBoost() { return boost; }
+
+		public String getQuest() { return quest; }
+	}
 
 	/**
 	 * Drops to mark on the ground that the sentence does not name outright, as in

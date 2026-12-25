@@ -25,6 +25,8 @@
 package com.b0atyguide.overlay;
 
 import java.util.Map;
+import com.b0atyguide.plan.BagCheck;
+import com.b0atyguide.plan.Planner;
 import com.b0atyguide.progress.HeldItems;
 import com.b0atyguide.B0atyGuideConfig;
 import com.b0atyguide.StepBoxSize;
@@ -112,6 +114,7 @@ public class CurrentStepOverlay extends OverlayPanel
 	private final PathTracker pathTracker;
 	private final QuickRoute quickRoute;
 	private final SlayerTask slayerTask;
+	private final Planner planner;
 
 	private final StepCard card = new StepCard();
 	private Dimension drawn;
@@ -191,6 +194,14 @@ public class CurrentStepOverlay extends OverlayPanel
 		card.say("Good to know", tipText, Look.SNOW);
 	}
 
+	/** Only what is in the bag. How the fight goes is the guide's to say. */
+	private void renderRisk(Step step)
+	{
+		final BagCheck bag = planner.getBag();
+		if (!step.isRisky() || bag == null || !config.riskySteps()) { return; }
+		card.say("Risky step", bag.getText(), bag.isLacking() ? Look.BEAK : Look.SNOW);
+	}
+
 	private void renderQuestStatus(Step step)
 	{
 		if (!step.getId().equals(questStatusFor) || questStatusText.isEmpty()) { return; }
@@ -213,7 +224,7 @@ public class CurrentStepOverlay extends OverlayPanel
 	CurrentStepOverlay(SceneTracker tracker, B0atyGuideConfig config, Client client,
 		WithdrawTracker withdrawTracker, BankHelper bankHelper, SetupProgress setupProgress,
 		ApproachTracker approachTracker, PathTracker pathTracker, QuickRoute quickRoute, SlayerTask slayerTask,
-		com.b0atyguide.progress.BuyProgress buyProgress)
+		com.b0atyguide.progress.BuyProgress buyProgress, Planner planner)
 	{
 		this.tracker = tracker;
 		this.config = config;
@@ -226,6 +237,7 @@ public class CurrentStepOverlay extends OverlayPanel
 		this.quickRoute = quickRoute;
 		this.slayerTask = slayerTask;
 		this.buyProgress = buyProgress;
+		this.planner = planner;
 		setPosition(OverlayPosition.TOP_LEFT);
 	}
 
@@ -261,6 +273,7 @@ public class CurrentStepOverlay extends OverlayPanel
 		card.start(heading == null ? "B0aty Guide" : heading, at, of);
 		final BankAdvice advice = bankHelper.getAdvice();
 		final List<String> stillNeed = renderStepText(step, advice);
+		renderRisk(step);
 		renderQuestStatus(step);
 		renderFetch();
 		renderWhereTo(step);

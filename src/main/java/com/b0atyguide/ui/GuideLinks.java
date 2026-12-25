@@ -86,24 +86,24 @@ public final class GuideLinks
 	 */
 	public static JLabel link(String text, String url, String tooltip)
 	{
-		if (!isAllowed(url))
-		{
-			return null;
-		}
+		// LinkBrowser asks the player before opening a browser the first time.
+		return isAllowed(url) ? action(text, tooltip == null ? url : tooltip, () -> LinkBrowser.browse(url)) : null;
+	}
 
+	/** Words to click that do something here, in the look of a link. */
+	static JLabel action(String text, String tooltip, Runnable onClick)
+	{
 		final JLabel label = new JLabel(text);
 		label.setForeground(Look.ICE);
 		label.setCursor(new Cursor(Cursor.HAND_CURSOR));
-		label.setToolTipText(tooltip == null ? url : tooltip);
+		label.setToolTipText(tooltip);
 		label.setBorder(BorderFactory.createEmptyBorder(2, 0, 2, 0));
 		label.addMouseListener(new MouseAdapter()
 		{
 			@Override
 			public void mousePressed(MouseEvent e)
 			{
-				// LinkBrowser asks the player before opening a browser the
-				// first time, so this cannot surprise anyone.
-				LinkBrowser.browse(url);
+				onClick.run();
 			}
 
 			@Override

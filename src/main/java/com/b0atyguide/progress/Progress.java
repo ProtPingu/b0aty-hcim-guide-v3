@@ -27,6 +27,7 @@ package com.b0atyguide.progress;
 import com.b0atyguide.data.Guide;
 import com.b0atyguide.data.Section;
 import com.b0atyguide.data.Step;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.LinkedHashSet;
 import java.util.Map;
@@ -138,6 +139,28 @@ public class Progress
 		{
 			completed.remove(stepId);
 			manual.remove(stepId);
+		}
+	}
+
+	/**
+	 * Tick these without counting them as the player's own, as a whole bank is.
+	 *
+	 * @return the ones that were not ticked yet, for taking it back
+	 */
+	public synchronized Set<String> completeAll(Collection<String> stepIds)
+	{
+		final Set<String> added = new LinkedHashSet<>(stepIds);
+		added.removeAll(completed);
+		completed.addAll(added);
+		return added;
+	}
+
+	/** Take back what {@link #completeAll} did, but for what the player has ticked since. */
+	public synchronized void takeBack(Collection<String> stepIds)
+	{
+		for (String id : stepIds)
+		{
+			if (!manual.contains(id)) { completed.remove(id); }
 		}
 	}
 

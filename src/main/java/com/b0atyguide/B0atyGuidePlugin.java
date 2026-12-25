@@ -93,6 +93,9 @@ import com.b0atyguide.overlay.SpellOverlay;
 import com.b0atyguide.overlay.WorldMapMarker;
 import com.b0atyguide.path.PathTracker;
 import com.b0atyguide.path.RealPoint;
+import com.b0atyguide.plan.FindPlace;
+import com.b0atyguide.plan.KeepOverlay;
+import com.b0atyguide.plan.Planner;
 import com.b0atyguide.progress.AutoTick;
 import com.b0atyguide.progress.BuyProgress;
 import com.b0atyguide.progress.CourseProgress;
@@ -111,9 +114,12 @@ import com.b0atyguide.ui.GuidePanel;
 import com.b0atyguide.ui.SectionImages;
 import com.google.gson.Gson;
 import com.google.inject.Provides;
+import java.awt.Toolkit;
+import java.awt.datatransfer.StringSelection;
 import java.awt.image.BufferedImage;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.LinkedHashSet;
 import java.util.Set;
@@ -139,6 +145,7 @@ import net.runelite.api.gameval.ObjectID;
 import net.runelite.api.NPC;
 import net.runelite.api.events.GameTick;
 import net.runelite.api.events.ItemContainerChanged;
+import net.runelite.api.events.MenuEntryAdded;
 import net.runelite.api.events.MenuOptionClicked;
 import net.runelite.api.events.PostMenuSort;
 import net.runelite.api.events.VarClientIntChanged;
@@ -207,6 +214,8 @@ import net.runelite.client.util.ImageUtil;
 )
 public class B0atyGuidePlugin extends Plugin
 {
+	/** The same as in build.gradle: it is on every bug report. */
+	static final String VERSION = "1.0";
 	private static final String PROGRESS_KEY = "progress";
 	private static final String BUYING_KEY = "bought";
 	private static final String MANUAL_KEY = "manualProgress";
@@ -297,6 +306,17 @@ public class B0atyGuidePlugin extends Plugin
 
 	@Inject
 	private SetupReminder setupReminder;
+
+	@Inject
+	private Planner planner;
+
+	@Inject
+	private KeepOverlay keepOverlay;
+
+	private volatile boolean placeAsked;
+	/** What finding the place ticked, until it is taken back or another account logs in. */
+	private Set<String> placeTicked = Collections.emptySet();
+	private String paceShown = "";
 
 	/** The Quest Helper instruction the trackers were last pointed at. */
 	private QuestHelperSteps.Instruction lastInstruction;
@@ -410,6 +430,8 @@ public class B0atyGuidePlugin extends Plugin
 
 	private volatile Progress progress = new Progress();
 	private volatile String progressProfile;
+	/** Something besides the bag that decides what is coming up: a level, or a setting. */
+	private volatile boolean levelsChanged = true;
 
 	/**
 	 * Quest Helper conditions that are remembered rather than read: a fact
@@ -468,11 +490,13 @@ public class B0atyGuidePlugin extends Plugin
 			guide.getStepCount(), guide.getContentHash());
 
 		sectionImages.setExpectedHashes(guide::imageHashFor);
+		planner.setGuide(guide);
 		replaceOldHighlightColour();
 		loadProgress();
 
 		panel = injector.getInstance(GuidePanel.class);
 		panel.setShortestPathAction(this::routeWithShortestPath);
+		panel.setPlanActions(this::askPlace, this::takePlace, this::undoPlace, this::copyReport);
 		panel.init(guide, progress, this::onStepToggled, this::onStepSelected,
 			this::onSectionToggled, config::fontSize, config::collapseCompleted,
 			sectionImages, config::showSectionImages,
@@ -503,6 +527,7 @@ public class B0atyGuidePlugin extends Plugin
 		overlayManager.add(fairyRingOverlay);
 		overlayManager.add(shopOverlay);
 		overlayManager.add(interfaceOverlay);
+		overlayManager.add(keepOverlay);
 		if (config.registerBankTags())
 		{
 			bankTags.register(guide);
@@ -536,11 +561,22 @@ public class B0atyGuidePlugin extends Plugin
 		overlayManager.remove(fairyRingOverlay);
 		overlayManager.remove(shopOverlay);
 		overlayManager.remove(interfaceOverlay);
+		overlayManager.remove(keepOverlay);
 		if (navButton != null)
 		{
 			clientToolbar.removeNavigation(navButton);
 			navButton = null;
 		}
+		placeAsked = false;
+		placeTicked = Collections.emptySet();
+		paceShown = "";
+		clientThread.invokeLater(() ->
+		{
+			// Unless it has been started again since.
+			if (guide != null) { return; }
+			planner.load(null);
+			planner.setGuide(null);
+		});
 		releaseTrackers();
 		if (panel != null)
 		{
@@ -558,7 +594,7 @@ public class B0atyGuidePlugin extends Plugin
 	 */
 	private synchronized void loadProgress()
 	{
-		String account = client.getGameState() == GameState.LOGGED_IN ? configManager.getRSProfileKey() : null;
+		final String account = client.getGameState() == GameState.LOGGED_IN ? configManager.getRSProfileKey() : null;
 		// A hop/reconnect or UI-profile change is not an account change. Keep
 		// the same progress object so the sidebar need not rebuild or lose its
 		// scroll position. A genuinely different account still loads its save.
@@ -578,6 +614,8 @@ public class B0atyGuidePlugin extends Plugin
 		final String bought = progressProfile == null ? null
 			: configManager.getConfiguration(B0atyGuideConfig.GROUP, progressProfile, BUYING_KEY);
 		clientThread.invokeLater(() -> buyProgress.load(bought));
+		clientThread.invokeLater(() -> planner.load(account));
+		placeTicked = Collections.emptySet();
 		if (!progressReady)
 		{
 			progress = new Progress(Collections.emptySet(), Collections.emptySet());
@@ -691,6 +729,112 @@ public class B0atyGuidePlugin extends Plugin
 	 * <p>Un-ticking keeps the steps the player ticked individually, so pressing
 	 * this by accident never loses work.
 	 */
+	private void askPlace()
+	{
+		if (progressReady) { placeAsked = true; }
+		else if (panel != null) { panel.showPlaceProblem("Log in first, so your quests and levels can be read."); }
+	}
+
+	private synchronized void takePlace(Collection<Step> steps)
+	{
+		if (!progressReady) { return; }
+		final List<String> ids = new ArrayList<>();
+		for (Step step : steps) { ids.add(step.getId()); }
+		placeTicked = progress.completeAll(ids);
+		saveProgress();
+		selectCurrentStep();
+		if (panel != null) { panel.showPlaceTaken(placeTicked.size()); }
+	}
+
+	private synchronized void undoPlace()
+	{
+		if (!progressReady) { return; }
+		progress.takeBack(placeTicked);
+		placeTicked = Collections.emptySet();
+		saveProgress();
+		selectCurrentStep();
+	}
+
+	/** From the game tick only: asking for a quest's state runs a client script. */
+	private void findPlace()
+	{
+		if (!placeAsked) { return; }
+		placeAsked = false;
+		if (panel == null) { return; }
+		final Map<Quest, Boolean> finished = new EnumMap<>(Quest.class);
+		final FindPlace.Place place = FindPlace.of(guide, step -> step.getQuestFinish().isEmpty()
+			? step.getCompletion().isSatisfiedBy(client::getVarpValue, client::getVarbitValue, this::realLevel)
+			: step.getQuestFinish().stream().map(this::questFor).allMatch(quest -> quest != null
+				&& finished.computeIfAbsent(quest, one -> one.getState(client) == QuestState.FINISHED)));
+		if (place == null)
+		{
+			panel.showPlaceProblem("Too little is done on this account to tell, so the start of the guide is your place.");
+		}
+		else if (place.getBefore().stream().allMatch(step -> progress.isComplete(step.getId())))
+		{
+			panel.showPlaceProblem("You are up to date: everything before " + place.getSection().getDisplayLabel() + " is ticked.");
+		}
+		else { panel.showPlace(place); }
+	}
+
+	/** What the panel says besides the steps: what is coming up, and the time. */
+	private void refreshPlan()
+	{
+		final Section section = progress.sectionOf(guide, currentStep);
+		final boolean different = planner.tick(currentStep, section, atBank());
+		if (panel == null) { return; }
+		if (different || levelsChanged)
+		{
+			levelsChanged = false;
+			panel.showComing(planner.coming(this::realLevel), planner.isBankKnown(), config.lookAheadBanks());
+		}
+		final String[] pace = config.showPace() ? planner.pace(progress, section) : new String[]{"", ""};
+		if (pace[0].equals(paceShown)) { return; }
+		paceShown = pace[0];
+		panel.showPace(pace[0], pace[1]);
+	}
+
+	/** All there is to know about a step that goes wrong, without who is playing. */
+	private void copyReport()
+	{
+		clientThread.invokeLater(() ->
+		{
+			final Step step = currentStep;
+			final GuidePanel shown = panel;
+			if (guide == null || step == null || shown == null) { return; }
+			final Section section = progress.sectionOf(guide, step);
+			final QuestHelperSteps.Instruction instruction = lastInstruction;
+			final List<String> lines = new ArrayList<>();
+			lines.add("Pingu's B0aty HCIM Guide v3 " + VERSION + ", guide " + guide.getSourceRevid() + " " + guide.getContentHash());
+			lines.add((section == null ? "" : section.getDisplayLabel() + ", ") + "step " + step.getId() + ": " + step.getText());
+			lines.add("Standing at " + places(playerAt == null ? Collections.emptyList() : Collections.singletonList(playerAt)));
+			lines.add("Looking for " + (sceneTracker.getWantedNames().isEmpty() ? "nothing" : String.join(", ", sceneTracker.getWantedNames()))
+				+ " " + sceneTracker.getWantedIds() + " at " + places(sceneTracker.getWantedAt()));
+			lines.add("Marked: " + sceneTracker.getNpcs().size() + " people or monsters, " + sceneTracker.getObjects().size() + " objects");
+			if (instruction != null) { lines.add("Quest step: " + instruction.getText()); }
+			final QuestHelperSteps helper = guide.questHelperFor(step);
+			final QuestHelperSteps.Var var = helper == null ? null : helper.getVar();
+			if (var != null)
+			{
+				lines.add("Quest stage: " + (var.isVarbit() ? "varbit " + var.getId() + " = " + client.getVarbitValue(var.getId())
+					: "varp " + var.getId() + " = " + client.getVarpValue(var.getId())));
+			}
+			final List<String> missing = new ArrayList<>();
+			for (ItemRef item : withdrawTracker.getMissing()) { missing.add(item.getName()); }
+			if (!missing.isEmpty()) { lines.add("Missing: " + String.join(", ", missing)); }
+			lines.add("What went wrong: ");
+			Toolkit.getDefaultToolkit().getSystemClipboard().setContents(new StringSelection(String.join("\n", lines)), null);
+			shown.showRouteStatus("Copied. Paste it where you report the bug, and say what went wrong.");
+		});
+	}
+
+	private static String places(List<WorldPoint> places)
+	{
+		final List<String> said = new ArrayList<>();
+		for (WorldPoint at : places) { said.add(at.getX() + ", " + at.getY() + ", " + at.getPlane()); }
+		return said.isEmpty() ? "no known place" : String.join(" or ", said);
+	}
+
 	private synchronized void onSectionToggled(Section section, boolean complete)
 	{
 		if (!progressReady) { return; }
@@ -1450,6 +1594,7 @@ public class B0atyGuidePlugin extends Plugin
 			quickRoute.reset();
 			sceneTracker.setQuiet(false);
 			buyProgress.pause();
+			planner.save();
 			if (event.getGameState() == GameState.HOPPING) { doneProgress.hopped(); }
 			else { doneProgress.clear(); }
 			rewardWatch.clear();
@@ -1531,6 +1676,8 @@ public class B0atyGuidePlugin extends Plugin
 		syncDone();
 		syncBankTrip();
 		syncInventoryAction();
+		findPlace();
+		refreshPlan();
 		hubOffer.onTick(currentStep, dialogueHighlighter.talking() || atBank() || shopOverlay.isOpen());
 		// Acquiring an explicit quest item need not move a varbit (Waterfall's
 		// book is received before it is read). Check the fresh carried snapshot
@@ -1685,6 +1832,7 @@ public class B0atyGuidePlugin extends Plugin
 	@Subscribe
 	public void onItemContainerChanged(ItemContainerChanged event)
 	{
+		if (event.getContainerId() == InventoryID.BANK) { planner.bankChanged(event.getItemContainer()); }
 		if (progressReady && guide != null
 			&& (event.getContainerId() == InventoryID.INV || event.getContainerId() == InventoryID.WORN))
 		{
@@ -1753,6 +1901,13 @@ public class B0atyGuidePlugin extends Plugin
 			saveProgress();
 			selectCurrentStep();
 		}
+	}
+
+	/** Only words are added: no option is moved, taken away or stopped. */
+	@Subscribe
+	public void onMenuEntryAdded(MenuEntryAdded event)
+	{
+		if (progressReady) { planner.markMenu(event.getMenuEntry()); }
 	}
 
 	@Subscribe
@@ -2152,6 +2307,7 @@ public class B0atyGuidePlugin extends Plugin
 	@Subscribe
 	public void onStatChanged(StatChanged event)
 	{
+		levelsChanged = true;
 		questCheckPending = true;
 	}
 
@@ -2260,7 +2416,7 @@ public class B0atyGuidePlugin extends Plugin
 		}
 		if (event.getMenuAction() != null)
 		{
-			doneProgress.clicked(event.getMenuOption(), Text.removeTags(event.getMenuTarget()), clickedWhere(event));
+			doneProgress.clicked(event.getMenuOption(), Planner.withoutNote(Text.removeTags(event.getMenuTarget())), clickedWhere(event));
 		}
 		if (event.getMenuAction() == null
 			|| !event.getMenuAction().name().startsWith("GAME_OBJECT_"))
@@ -2376,7 +2532,8 @@ public class B0atyGuidePlugin extends Plugin
 		// not navigation: selecting the earliest unchecked step here pulled a
 		// player browsing later banks back up the sidebar on every save.
 		if (PROGRESS_KEY.equals(event.getKey()) || MANUAL_KEY.equals(event.getKey())
-			|| "legacyProgressAccount".equals(event.getKey()))
+			|| "legacyProgressAccount".equals(event.getKey())
+			|| Planner.BANK_KEY.equals(event.getKey()) || Planner.TIME_KEY.equals(event.getKey()))
 		{
 			return;
 		}
@@ -2400,6 +2557,7 @@ public class B0atyGuidePlugin extends Plugin
 			}
 		}
 		questCheckPending = true;
+		levelsChanged = true;
 		if ("showWorldMapPoint".equals(event.getKey()) || "highlightColor".equals(event.getKey()))
 		{
 			final Guide selectedGuide = guide;

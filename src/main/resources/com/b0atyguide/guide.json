@@ -7396,7 +7396,8 @@
         "count": 2
        }
       ]
-     }
+     },
+     "risky": true
     },
     {
      "id": "b721b17da2",
@@ -12808,7 +12809,8 @@
         15
        ]
       ]
-     }
+     },
+     "risky": true
     },
     {
      "id": "cadc3a1bed",
@@ -18301,7 +18303,8 @@
       }
      ],
      "acquires": true,
-     "collects": true
+     "collects": true,
+     "risky": true
     },
     {
      "id": "40f3e88a7c",
@@ -18399,7 +18402,8 @@
      "questFollow": true,
      "questFinish": [
       "WITCHS_HOUSE"
-     ]
+     ],
+     "risky": true
     }
    ]
   },
@@ -19451,7 +19455,8 @@
        "id": 492,
        "value": 1
       }
-     }
+     },
+     "risky": true
     },
     {
      "id": "b6fe963559",
@@ -19559,7 +19564,8 @@
         }
        }
       ]
-     }
+     },
+     "risky": true
     },
     {
      "id": "204c99fa7f",
@@ -21256,7 +21262,8 @@
       ],
       "constant": "FAI_TRAPDOOR",
       "source": "quest-helper/theknightssword"
-     }
+     },
+     "risky": true
     },
     {
      "id": "38ce0deb14",
@@ -21447,6 +21454,14 @@
      "questFollow": true,
      "questFinish": [
       "THE_KNIGHTS_SWORD"
+     ],
+     "levels": [
+      {
+       "skill": "MINING",
+       "level": 10,
+       "boost": true,
+       "quest": "The Knight's Sword"
+      }
      ]
     },
     {
@@ -24413,7 +24428,8 @@
      "questHelper": "thetouristtrap",
      "questStep": true,
      "questStopValue": 1,
-     "questPart": "THE_TOURIST_TRAP"
+     "questPart": "THE_TOURIST_TRAP",
+     "risky": true
     },
     {
      "id": "27f443e14a",
@@ -24502,6 +24518,20 @@
      "questFollow": true,
      "questFinish": [
       "THE_TOURIST_TRAP"
+     ],
+     "levels": [
+      {
+       "skill": "FLETCHING",
+       "level": 10,
+       "boost": true,
+       "quest": "The Tourist Trap"
+      },
+      {
+       "skill": "SMITHING",
+       "level": 20,
+       "boost": true,
+       "quest": "The Tourist Trap"
+      }
      ]
     },
     {
@@ -27191,7 +27221,8 @@
      "questFollow": true,
      "questFinish": [
       "FIGHT_ARENA"
-     ]
+     ],
+     "risky": true
     },
     {
      "id": "4817f73fa7",
@@ -29078,7 +29109,8 @@
      "questFollow": true,
      "questFinish": [
       "TREE_GNOME_VILLAGE"
-     ]
+     ],
+     "risky": true
     },
     {
      "id": "d5bb03646c",
@@ -31942,6 +31974,14 @@
      "questFollow": true,
      "questFinish": [
       "TRIBAL_TOTEM"
+     ],
+     "levels": [
+      {
+       "skill": "THIEVING",
+       "level": 21,
+       "boost": true,
+       "quest": "Tribal Totem"
+      }
      ]
     },
     {
@@ -33523,7 +33563,8 @@
         "Fire giant"
        ]
       }
-     }
+     },
+     "risky": true
     },
     {
      "id": "76d68c37d4",
@@ -35615,7 +35656,16 @@
      "questFollow": true,
      "questFinish": [
       "THE_GRAND_TREE"
-     ]
+     ],
+     "levels": [
+      {
+       "skill": "AGILITY",
+       "level": 25,
+       "boost": true,
+       "quest": "The Grand Tree"
+      }
+     ],
+     "risky": true
     },
     {
      "id": "3371040a18",
@@ -36024,7 +36074,8 @@
        ],
        "count": 2
       }
-     }
+     },
+     "risky": true
     },
     {
      "id": "c293f64c10",
@@ -36058,7 +36109,8 @@
        "id": 107,
        "value": 5
       }
-     }
+     },
+     "risky": true
     },
     {
      "id": "ad25a5c3c8",
@@ -39427,6 +39479,13 @@
      "questFollow": true,
      "questFinish": [
       "THE_QUEEN_OF_THIEVES"
+     ],
+     "levels": [
+      {
+       "skill": "THIEVING",
+       "level": 20,
+       "quest": "The Queen of Thieves"
+      }
      ]
     },
     {
@@ -40694,6 +40753,13 @@
      "questFollow": true,
      "questFinish": [
       "THE_RIBBITING_TALE_OF_A_LILY_PAD_LABOUR_DISPUTE"
+     ],
+     "levels": [
+      {
+       "skill": "WOODCUTTING",
+       "level": 15,
+       "quest": "The Ribbiting Tale of a Lily Pad Labour Dispute"
+      }
      ]
     },
     {
@@ -40885,6 +40951,18 @@
      "questFollow": true,
      "questFinish": [
       "DEATH_ON_THE_ISLE"
+     ],
+     "levels": [
+      {
+       "skill": "THIEVING",
+       "level": 34,
+       "quest": "Death on the Isle"
+      },
+      {
+       "skill": "AGILITY",
+       "level": 32,
+       "quest": "Death on the Isle"
+      }
      ]
     },
     {
@@ -43889,7 +43967,8 @@
       "talk": [
        "Morgan Le Faye"
       ]
-     }
+     },
+     "risky": true
     },
     {
      "id": "4cb0ef67d3",
@@ -51562,7 +51641,8 @@
         ]
        }
       ]
-     }
+     },
+     "risky": true
     },
     {
      "id": "51a3288f95",
@@ -51629,7 +51709,8 @@
         "count": 2
        }
       ]
-     }
+     },
+     "risky": true
     },
     {
      "id": "74f1569e07",
@@ -51643,6 +51724,13 @@
      "questFollow": true,
      "questFinish": [
       "THE_FEUD"
+     ],
+     "levels": [
+      {
+       "skill": "THIEVING",
+       "level": 30,
+       "quest": "The Feud"
+      }
      ]
     },
     {
@@ -52648,6 +52736,26 @@
      "questFollow": true,
      "questFinish": [
       "THE_DIG_SITE"
+     ],
+     "levels": [
+      {
+       "skill": "AGILITY",
+       "level": 10,
+       "boost": true,
+       "quest": "The Dig Site"
+      },
+      {
+       "skill": "HERBLORE",
+       "level": 10,
+       "boost": true,
+       "quest": "The Dig Site"
+      },
+      {
+       "skill": "THIEVING",
+       "level": 25,
+       "boost": true,
+       "quest": "The Dig Site"
+      }
      ]
     },
     {
@@ -56797,6 +56905,14 @@
      "questFollow": true,
      "questFinish": [
       "JUNGLE_POTION"
+     ],
+     "levels": [
+      {
+       "skill": "HERBLORE",
+       "level": 3,
+       "boost": true,
+       "quest": "Jungle Potion"
+      }
      ]
     },
     {
@@ -56979,7 +57095,22 @@
      "questFollow": true,
      "questFinish": [
       "SHILO_VILLAGE"
-     ]
+     ],
+     "levels": [
+      {
+       "skill": "CRAFTING",
+       "level": 20,
+       "boost": true,
+       "quest": "Shilo Village"
+      },
+      {
+       "skill": "AGILITY",
+       "level": 32,
+       "boost": true,
+       "quest": "Shilo Village"
+      }
+     ],
+     "risky": true
     },
     {
      "id": "c45e5c742e",
@@ -66310,7 +66441,8 @@
         "Tree spirit"
        ]
       }
-     }
+     },
+     "risky": true
     },
     {
      "id": "cbc043c1d6",
@@ -66436,6 +66568,20 @@
      "questFollow": true,
      "questFinish": [
       "LOST_CITY"
+     ],
+     "levels": [
+      {
+       "skill": "CRAFTING",
+       "level": 31,
+       "boost": true,
+       "quest": "Lost City"
+      },
+      {
+       "skill": "WOODCUTTING",
+       "level": 36,
+       "boost": true,
+       "quest": "Lost City"
+      }
      ]
     },
     {
@@ -69123,7 +69269,8 @@
      "questFinish": [
       "ERNEST_THE_CHICKEN",
       "VAMPYRE_SLAYER"
-     ]
+     ],
+     "risky": true
     },
     {
      "id": "479173d76b",
@@ -69252,7 +69399,8 @@
      "questFollow": true,
      "questFinish": [
       "FAIRYTALE_I__GROWING_PAINS"
-     ]
+     ],
+     "risky": true
     },
     {
      "id": "05b5eae1b7",
@@ -71668,6 +71816,14 @@
      "questFollow": true,
      "questFinish": [
       "SEA_SLUG"
+     ],
+     "levels": [
+      {
+       "skill": "FIREMAKING",
+       "level": 30,
+       "boost": true,
+       "quest": "Sea Slug"
+      }
      ]
     },
     {
@@ -73271,6 +73427,26 @@
      "questFollow": true,
      "questFinish": [
       "ELEMENTAL_WORKSHOP_I"
+     ],
+     "levels": [
+      {
+       "skill": "MINING",
+       "level": 20,
+       "boost": true,
+       "quest": "Elemental Workshop I"
+      },
+      {
+       "skill": "SMITHING",
+       "level": 20,
+       "boost": true,
+       "quest": "Elemental Workshop I"
+      },
+      {
+       "skill": "CRAFTING",
+       "level": 20,
+       "boost": true,
+       "quest": "Elemental Workshop I"
+      }
      ]
     },
     {
@@ -77316,6 +77492,13 @@
      "questFollow": true,
      "questFinish": [
       "THE_GARDEN_OF_DEATH"
+     ],
+     "levels": [
+      {
+       "skill": "FARMING",
+       "level": 20,
+       "quest": "The Garden of Death"
+      }
      ]
     },
     {
@@ -77684,6 +77867,18 @@
      "questFollow": true,
      "questFinish": [
       "THE_WRITINGS_ON_THE_WALL"
+     ],
+     "levels": [
+      {
+       "skill": "AGILITY",
+       "level": 22,
+       "quest": "The Writing's on the Wall"
+      },
+      {
+       "skill": "THIEVING",
+       "level": 20,
+       "quest": "The Writing's on the Wall"
+      }
      ]
     },
     {
@@ -82679,6 +82874,13 @@
      "questFollow": true,
      "questFinish": [
       "SLEEPING_GIANTS"
+     ],
+     "levels": [
+      {
+       "skill": "SMITHING",
+       "level": 15,
+       "quest": "Sleeping Giants"
+      }
      ]
     },
     {
@@ -83306,6 +83508,20 @@
      "questFollow": true,
      "questFinish": [
       "ELEMENTAL_WORKSHOP_II"
+     ],
+     "levels": [
+      {
+       "skill": "MAGIC",
+       "level": 20,
+       "boost": true,
+       "quest": "Elemental Workshop II"
+      },
+      {
+       "skill": "SMITHING",
+       "level": 30,
+       "boost": true,
+       "quest": "Elemental Workshop II"
+      }
      ]
     },
     {
@@ -90495,7 +90711,8 @@
        "id": 12583,
        "value": 1
       }
-     }
+     },
+     "risky": true
     },
     {
      "id": "7850db7aad",
@@ -91328,7 +91545,20 @@
      "questFollow": true,
      "questFinish": [
       "GETTING_AHEAD"
-     ]
+     ],
+     "levels": [
+      {
+       "skill": "CRAFTING",
+       "level": 30,
+       "quest": "Getting Ahead"
+      },
+      {
+       "skill": "CONSTRUCTION",
+       "level": 26,
+       "quest": "Getting Ahead"
+      }
+     ],
+     "risky": true
     },
     {
      "id": "4c0ce28b50",
@@ -93518,7 +93748,8 @@
         "Black Knight Titan"
        ]
       }
-     }
+     },
+     "risky": true
     },
     {
      "id": "b8b84c5ed6",
@@ -93565,6 +93796,13 @@
      "questFollow": true,
      "questFinish": [
       "HOLY_GRAIL"
+     ],
+     "levels": [
+      {
+       "skill": "ATTACK",
+       "level": 20,
+       "quest": "Holy Grail"
+      }
      ]
     },
     {
@@ -94140,6 +94378,13 @@
      "questFollow": true,
      "questFinish": [
       "FISHING_CONTEST"
+     ],
+     "levels": [
+      {
+       "skill": "FISHING",
+       "level": 10,
+       "quest": "Fishing Contest"
+      }
      ]
     },
     {
@@ -97254,6 +97499,20 @@
      "questFollow": true,
      "questFinish": [
       "THE_GOLEM"
+     ],
+     "levels": [
+      {
+       "skill": "CRAFTING",
+       "level": 20,
+       "boost": true,
+       "quest": "The Golem"
+      },
+      {
+       "skill": "THIEVING",
+       "level": 25,
+       "boost": true,
+       "quest": "The Golem"
+      }
      ]
     },
     {
@@ -99191,7 +99450,8 @@
         ]
        }
       ]
-     }
+     },
+     "risky": true
     },
     {
      "id": "41941109b7",
@@ -100289,7 +100549,8 @@
         "count": 20
        }
       ]
-     }
+     },
+     "risky": true
     },
     {
      "id": "0434fa276e",
@@ -102066,7 +102327,8 @@
      "questFollow": true,
      "questFinish": [
       "THE_FREMENNIK_TRIALS"
-     ]
+     ],
+     "risky": true
     },
     {
      "id": "50f6da1ee4",
@@ -106215,7 +106477,8 @@
      "questFollow": true,
      "questFinish": [
       "DEMON_SLAYER"
-     ]
+     ],
+     "risky": true
     }
    ]
   },
@@ -107379,7 +107642,16 @@
      "questFollow": true,
      "questFinish": [
       "SHADOW_OF_THE_STORM"
-     ]
+     ],
+     "levels": [
+      {
+       "skill": "CRAFTING",
+       "level": 30,
+       "boost": true,
+       "quest": "Shadow of the Storm"
+      }
+     ],
+     "risky": true
     },
     {
      "id": "1c7db96d21",
@@ -108498,6 +108770,26 @@
      "questFollow": true,
      "questFinish": [
       "THE_LOST_TRIBE"
+     ],
+     "levels": [
+      {
+       "skill": "AGILITY",
+       "level": 13,
+       "boost": true,
+       "quest": "The Lost Tribe"
+      },
+      {
+       "skill": "THIEVING",
+       "level": 13,
+       "boost": true,
+       "quest": "The Lost Tribe"
+      },
+      {
+       "skill": "MINING",
+       "level": 17,
+       "boost": true,
+       "quest": "The Lost Tribe"
+      }
      ]
     },
     {
@@ -111589,6 +111881,19 @@
      "questFollow": true,
      "questFinish": [
       "TEMPLE_OF_IKOV"
+     ],
+     "levels": [
+      {
+       "skill": "THIEVING",
+       "level": 42,
+       "boost": true,
+       "quest": "Temple of Ikov"
+      },
+      {
+       "skill": "RANGED",
+       "level": 40,
+       "quest": "Temple of Ikov"
+      }
      ]
     },
     {
@@ -112273,6 +112578,25 @@
      "questFollow": true,
      "questFinish": [
       "BIG_CHOMPY_BIRD_HUNTING"
+     ],
+     "levels": [
+      {
+       "skill": "FLETCHING",
+       "level": 5,
+       "boost": true,
+       "quest": "Big Chompy Bird Hunting"
+      },
+      {
+       "skill": "COOKING",
+       "level": 30,
+       "boost": true,
+       "quest": "Big Chompy Bird Hunting"
+      },
+      {
+       "skill": "RANGED",
+       "level": 30,
+       "quest": "Big Chompy Bird Hunting"
+      }
      ]
     }
    ]
@@ -117292,6 +117616,20 @@
      "questCompletes": true,
      "questFinish": [
       "GHOSTS_AHOY"
+     ],
+     "levels": [
+      {
+       "skill": "AGILITY",
+       "level": 25,
+       "boost": true,
+       "quest": "Ghosts Ahoy"
+      },
+      {
+       "skill": "COOKING",
+       "level": 20,
+       "boost": true,
+       "quest": "Ghosts Ahoy"
+      }
      ]
     }
    ]
@@ -118621,6 +118959,20 @@
      "questFollow": true,
      "questFinish": [
       "CREATURE_OF_FENKENSTRAIN"
+     ],
+     "levels": [
+      {
+       "skill": "CRAFTING",
+       "level": 20,
+       "boost": true,
+       "quest": "Creature of Fenkenstrain"
+      },
+      {
+       "skill": "THIEVING",
+       "level": 25,
+       "boost": true,
+       "quest": "Creature of Fenkenstrain"
+      }
      ]
     },
     {
@@ -119323,6 +119675,28 @@
      "questFollow": true,
      "questFinish": [
       "ANIMAL_MAGNETISM"
+     ],
+     "levels": [
+      {
+       "skill": "SLAYER",
+       "level": 18,
+       "quest": "Animal Magnetism"
+      },
+      {
+       "skill": "CRAFTING",
+       "level": 19,
+       "quest": "Animal Magnetism"
+      },
+      {
+       "skill": "RANGED",
+       "level": 30,
+       "quest": "Animal Magnetism"
+      },
+      {
+       "skill": "WOODCUTTING",
+       "level": 35,
+       "quest": "Animal Magnetism"
+      }
      ]
     },
     {
@@ -120753,7 +121127,8 @@
        ],
        "count": 3
       }
-     }
+     },
+     "risky": true
     },
     {
      "id": "14f1cbbb7b",
@@ -120767,6 +121142,32 @@
      "questFollow": true,
      "questFinish": [
       "SPIRITS_OF_THE_ELID"
+     ],
+     "levels": [
+      {
+       "skill": "MAGIC",
+       "level": 33,
+       "boost": true,
+       "quest": "Spirits of the Elid"
+      },
+      {
+       "skill": "RANGED",
+       "level": 37,
+       "boost": true,
+       "quest": "Spirits of the Elid"
+      },
+      {
+       "skill": "MINING",
+       "level": 37,
+       "boost": true,
+       "quest": "Spirits of the Elid"
+      },
+      {
+       "skill": "THIEVING",
+       "level": 37,
+       "boost": true,
+       "quest": "Spirits of the Elid"
+      }
      ]
     },
     {
@@ -123739,7 +124140,8 @@
         "Ahrim the Blighted"
        ]
       }
-     }
+     },
+     "risky": true
     },
     {
      "id": "406a12aea2",
@@ -123851,7 +124253,8 @@
        ],
        "count": 4
       }
-     }
+     },
+     "risky": true
     },
     {
      "id": "20ae575f0a",
@@ -124857,6 +125260,26 @@
      "questFollow": true,
      "questFinish": [
       "SHADES_OF_MORTTON"
+     ],
+     "levels": [
+      {
+       "skill": "CRAFTING",
+       "level": 20,
+       "boost": true,
+       "quest": "Shades of Mort'ton"
+      },
+      {
+       "skill": "HERBLORE",
+       "level": 15,
+       "boost": true,
+       "quest": "Shades of Mort'ton"
+      },
+      {
+       "skill": "FIREMAKING",
+       "level": 5,
+       "boost": true,
+       "quest": "Shades of Mort'ton"
+      }
      ]
     },
     {
@@ -127621,7 +128044,8 @@
      "questStep": true,
      "questDoneAt": 9,
      "questDoneAtPanel": 43,
-     "questPart": "DRAGON_SLAYER_I"
+     "questPart": "DRAGON_SLAYER_I",
+     "risky": true
     },
     {
      "id": "1905ce64d6",
@@ -134994,7 +135418,8 @@
         "Chronozon"
        ]
       }
-     }
+     },
+     "risky": true
     },
     {
      "id": "e93e8fdbf6",
@@ -136391,6 +136816,32 @@
      "questFollow": true,
      "questFinish": [
       "FAMILY_CREST"
+     ],
+     "levels": [
+      {
+       "skill": "MINING",
+       "level": 40,
+       "boost": true,
+       "quest": "Family Crest"
+      },
+      {
+       "skill": "SMITHING",
+       "level": 40,
+       "boost": true,
+       "quest": "Family Crest"
+      },
+      {
+       "skill": "MAGIC",
+       "level": 59,
+       "boost": true,
+       "quest": "Family Crest"
+      },
+      {
+       "skill": "CRAFTING",
+       "level": 40,
+       "boost": true,
+       "quest": "Family Crest"
+      }
      ]
     },
     {
@@ -136628,6 +137079,14 @@
      "questFollow": true,
      "questFinish": [
       "EAGLES_PEAK"
+     ],
+     "levels": [
+      {
+       "skill": "HUNTER",
+       "level": 27,
+       "boost": true,
+       "quest": "Eagles' Peak"
+      }
      ]
     },
     {
@@ -138900,6 +139359,13 @@
      "questFollow": true,
      "questFinish": [
       "GARDEN_OF_TRANQUILLITY"
+     ],
+     "levels": [
+      {
+       "skill": "FARMING",
+       "level": 25,
+       "quest": "Garden of Tranquillity"
+      }
      ]
     },
     {
@@ -146265,6 +146731,13 @@
      "questFinish": [
       "THE_ASCENT_OF_ARCEUUS"
      ],
+     "levels": [
+      {
+       "skill": "HUNTER",
+       "level": 12,
+       "quest": "The Ascent of Arceuus"
+      }
+     ],
      "inventoryAction": {
       "kind": "interact",
       "highlightIds": [
@@ -147199,6 +147672,18 @@
      "questFinish": [
       "TALE_OF_THE_RIGHTEOUS"
      ],
+     "levels": [
+      {
+       "skill": "STRENGTH",
+       "level": 16,
+       "quest": "Tale of the Righteous"
+      },
+      {
+       "skill": "MINING",
+       "level": 10,
+       "quest": "Tale of the Righteous"
+      }
+     ],
      "inventoryAction": {
       "kind": "interact",
       "highlightIds": [
@@ -147600,6 +148085,13 @@
      "questFollow": true,
      "questFinish": [
       "THE_DEPTHS_OF_DESPAIR"
+     ],
+     "levels": [
+      {
+       "skill": "AGILITY",
+       "level": 18,
+       "quest": "The Depths of Despair"
+      }
      ],
      "inventoryAction": {
       "kind": "interact",
@@ -151780,7 +152272,8 @@
         "Black dragon"
        ]
       }
-     }
+     },
+     "risky": true
     },
     {
      "id": "a346b4c098",
@@ -152019,6 +152512,13 @@
      "questCompletes": true,
      "questFinish": [
       "SCORPION_CATCHER"
+     ],
+     "levels": [
+      {
+       "skill": "PRAYER",
+       "level": 31,
+       "quest": "Scorpion Catcher"
+      }
      ]
     },
     {
@@ -153019,7 +153519,8 @@
         "Ice Queen"
        ]
       }
-     }
+     },
+     "risky": true
     },
     {
      "id": "7f85397824",
@@ -154737,6 +155238,32 @@
      "questCompletes": true,
      "questFinish": [
       "HEROES_QUEST"
+     ],
+     "levels": [
+      {
+       "skill": "COOKING",
+       "level": 53,
+       "boost": true,
+       "quest": "Heroes' Quest"
+      },
+      {
+       "skill": "FISHING",
+       "level": 53,
+       "boost": true,
+       "quest": "Heroes' Quest"
+      },
+      {
+       "skill": "HERBLORE",
+       "level": 25,
+       "boost": true,
+       "quest": "Heroes' Quest"
+      },
+      {
+       "skill": "MINING",
+       "level": 50,
+       "boost": true,
+       "quest": "Heroes' Quest"
+      }
      ]
     },
     {
@@ -155646,7 +156173,16 @@
      "questFollow": true,
      "questFinish": [
       "TROLL_STRONGHOLD"
-     ]
+     ],
+     "levels": [
+      {
+       "skill": "AGILITY",
+       "level": 15,
+       "boost": true,
+       "quest": "Troll Stronghold"
+      }
+     ],
+     "risky": true
     },
     {
      "id": "e369742f9a",
@@ -157137,7 +157673,22 @@
      "questFollow": true,
      "questFinish": [
       "ROYAL_TROUBLE"
-     ]
+     ],
+     "levels": [
+      {
+       "skill": "AGILITY",
+       "level": 40,
+       "boost": true,
+       "quest": "Royal Trouble"
+      },
+      {
+       "skill": "SLAYER",
+       "level": 40,
+       "boost": true,
+       "quest": "Royal Trouble"
+      }
+     ],
+     "risky": true
     },
     {
      "id": "68db44a488",
@@ -160925,7 +161476,8 @@
        "id": 416,
        "value": 152
       }
-     }
+     },
+     "risky": true
     },
     {
      "id": "531b99b2ef",
@@ -163208,6 +163760,32 @@
      "questFinish": [
       "ONE_SMALL_FAVOUR"
      ],
+     "levels": [
+      {
+       "skill": "AGILITY",
+       "level": 36,
+       "boost": true,
+       "quest": "One Small Favour"
+      },
+      {
+       "skill": "CRAFTING",
+       "level": 25,
+       "boost": true,
+       "quest": "One Small Favour"
+      },
+      {
+       "skill": "HERBLORE",
+       "level": 18,
+       "boost": true,
+       "quest": "One Small Favour"
+      },
+      {
+       "skill": "SMITHING",
+       "level": 30,
+       "boost": true,
+       "quest": "One Small Favour"
+      }
+     ],
      "inventoryAction": {
       "kind": "interact",
       "highlightIds": [
@@ -164854,6 +165432,25 @@
      "questFollow": true,
      "questFinish": [
       "TAI_BWO_WANNAI_TRIO"
+     ],
+     "levels": [
+      {
+       "skill": "AGILITY",
+       "level": 15,
+       "boost": true,
+       "quest": "Tai Bwo Wannai Trio"
+      },
+      {
+       "skill": "COOKING",
+       "level": 30,
+       "quest": "Tai Bwo Wannai Trio"
+      },
+      {
+       "skill": "FISHING",
+       "level": 5,
+       "boost": true,
+       "quest": "Tai Bwo Wannai Trio"
+      }
      ]
     },
     {
@@ -168417,6 +169014,14 @@
      "questFollow": true,
      "questFinish": [
       "EADGARS_RUSE"
+     ],
+     "levels": [
+      {
+       "skill": "HERBLORE",
+       "level": 31,
+       "boost": true,
+       "quest": "Eadgar's Ruse"
+      }
      ]
     },
     {
@@ -170538,7 +171143,8 @@
        "tag": "Combat Achievement task"
       }
      ],
-     "advice": true
+     "advice": true,
+     "risky": true
     },
     {
      "id": "97e3842ff9",
@@ -170604,7 +171210,8 @@
         "Steel dragon"
        ]
       }
-     }
+     },
+     "risky": true
     },
     {
      "id": "1309ec1108",
@@ -171593,6 +172200,19 @@
      "questFollow": true,
      "questFinish": [
       "MY_ARMS_BIG_ADVENTURE"
+     ],
+     "levels": [
+      {
+       "skill": "FARMING",
+       "level": 29,
+       "boost": true,
+       "quest": "My Arm's Big Adventure"
+      },
+      {
+       "skill": "WOODCUTTING",
+       "level": 10,
+       "quest": "My Arm's Big Adventure"
+      }
      ]
     }
    ]
@@ -173489,6 +174109,30 @@
      "questFollow": true,
      "questFinish": [
       "ENAKHRAS_LAMENT"
+     ],
+     "levels": [
+      {
+       "skill": "CRAFTING",
+       "level": 50,
+       "quest": "Enakhra's Lament"
+      },
+      {
+       "skill": "FIREMAKING",
+       "level": 45,
+       "boost": true,
+       "quest": "Enakhra's Lament"
+      },
+      {
+       "skill": "PRAYER",
+       "level": 43,
+       "quest": "Enakhra's Lament"
+      },
+      {
+       "skill": "MAGIC",
+       "level": 39,
+       "boost": true,
+       "quest": "Enakhra's Lament"
+      }
      ]
     },
     {
@@ -174602,7 +175246,16 @@
      "questFollow": true,
      "questFinish": [
       "HAUNTED_MINE"
-     ]
+     ],
+     "levels": [
+      {
+       "skill": "CRAFTING",
+       "level": 35,
+       "boost": true,
+       "quest": "Haunted Mine"
+      }
+     ],
+     "risky": true
     },
     {
      "id": "4980af7dc2",
@@ -174645,7 +175298,15 @@
      "questFollow": true,
      "questFinish": [
       "LAIR_OF_TARN_RAZORLOR"
-     ]
+     ],
+     "levels": [
+      {
+       "skill": "SLAYER",
+       "level": 40,
+       "quest": "Lair of Tarn Razorlor"
+      }
+     ],
+     "risky": true
     },
     {
      "id": "8441fde840",
@@ -174696,7 +175357,8 @@
        "tag": "Morytania Medium Diary",
        "diary": true
       }
-     ]
+     ],
+     "risky": true
     },
     {
      "id": "113eea6083",
@@ -176713,6 +177375,26 @@
      "questFollow": true,
      "questFinish": [
       "ENLIGHTENED_JOURNEY"
+     ],
+     "levels": [
+      {
+       "skill": "FIREMAKING",
+       "level": 20,
+       "boost": true,
+       "quest": "Enlightened Journey"
+      },
+      {
+       "skill": "FARMING",
+       "level": 30,
+       "boost": true,
+       "quest": "Enlightened Journey"
+      },
+      {
+       "skill": "CRAFTING",
+       "level": 36,
+       "boost": true,
+       "quest": "Enlightened Journey"
+      }
      ]
     },
     {
@@ -181043,7 +181725,28 @@
      "questFollow": true,
      "questFinish": [
       "BETWEEN_A_ROCK"
-     ]
+     ],
+     "levels": [
+      {
+       "skill": "DEFENCE",
+       "level": 30,
+       "boost": true,
+       "quest": "Between a Rock..."
+      },
+      {
+       "skill": "MINING",
+       "level": 40,
+       "boost": true,
+       "quest": "Between a Rock..."
+      },
+      {
+       "skill": "SMITHING",
+       "level": 50,
+       "boost": true,
+       "quest": "Between a Rock..."
+      }
+     ],
+     "risky": true
     },
     {
      "id": "ed00659424",
@@ -182125,7 +182828,16 @@
      "questFollow": true,
      "questFinish": [
       "HORROR_FROM_THE_DEEP"
-     ]
+     ],
+     "levels": [
+      {
+       "skill": "AGILITY",
+       "level": 35,
+       "boost": true,
+       "quest": "Horror from the Deep"
+      }
+     ],
+     "risky": true
     },
     {
      "id": "e6b77f3c9c",
@@ -187032,7 +187744,8 @@
         "Kalrag"
        ]
       }
-     }
+     },
+     "risky": true
     },
     {
      "id": "62784a2919",
@@ -187046,7 +187759,16 @@
      "questFollow": true,
      "questFinish": [
       "UNDERGROUND_PASS"
-     ]
+     ],
+     "levels": [
+      {
+       "skill": "RANGED",
+       "level": 25,
+       "boost": true,
+       "quest": "Underground Pass"
+      }
+     ],
+     "risky": true
     },
     {
      "id": "a094602927",
@@ -188266,7 +188988,8 @@
      "questFollow": true,
      "questFinish": [
       "MONKEY_MADNESS_I"
-     ]
+     ],
+     "risky": true
     },
     {
      "id": "e9f678d578",
@@ -188337,7 +189060,8 @@
         "Jungle Demon"
        ]
       }
-     }
+     },
+     "risky": true
     },
     {
      "id": "3059a391b6",
@@ -189763,7 +190487,70 @@
      "questFollow": true,
      "questFinish": [
       "LEGENDS_QUEST"
-     ]
+     ],
+     "levels": [
+      {
+       "skill": "AGILITY",
+       "level": 50,
+       "boost": true,
+       "quest": "Legends' Quest"
+      },
+      {
+       "skill": "CRAFTING",
+       "level": 50,
+       "boost": true,
+       "quest": "Legends' Quest"
+      },
+      {
+       "skill": "HERBLORE",
+       "level": 45,
+       "boost": true,
+       "quest": "Legends' Quest"
+      },
+      {
+       "skill": "MAGIC",
+       "level": 56,
+       "boost": true,
+       "quest": "Legends' Quest"
+      },
+      {
+       "skill": "MINING",
+       "level": 52,
+       "boost": true,
+       "quest": "Legends' Quest"
+      },
+      {
+       "skill": "PRAYER",
+       "level": 42,
+       "boost": true,
+       "quest": "Legends' Quest"
+      },
+      {
+       "skill": "SMITHING",
+       "level": 50,
+       "boost": true,
+       "quest": "Legends' Quest"
+      },
+      {
+       "skill": "STRENGTH",
+       "level": 50,
+       "boost": true,
+       "quest": "Legends' Quest"
+      },
+      {
+       "skill": "THIEVING",
+       "level": 50,
+       "boost": true,
+       "quest": "Legends' Quest"
+      },
+      {
+       "skill": "WOODCUTTING",
+       "level": 50,
+       "boost": true,
+       "quest": "Legends' Quest"
+      }
+     ],
+     "risky": true
     },
     {
      "id": "2c8fc9996c",
@@ -190834,6 +191621,18 @@
      "questFollow": true,
      "questFinish": [
       "THE_EYES_OF_GLOUPHRIE"
+     ],
+     "levels": [
+      {
+       "skill": "CONSTRUCTION",
+       "level": 5,
+       "quest": "The Eyes of Glouphrie"
+      },
+      {
+       "skill": "MAGIC",
+       "level": 46,
+       "quest": "The Eyes of Glouphrie"
+      }
      ]
     },
     {
@@ -195469,6 +196268,38 @@
      "questFollow": true,
      "questFinish": [
       "WATCHTOWER"
+     ],
+     "levels": [
+      {
+       "skill": "MAGIC",
+       "level": 14,
+       "boost": true,
+       "quest": "Watchtower"
+      },
+      {
+       "skill": "THIEVING",
+       "level": 15,
+       "boost": true,
+       "quest": "Watchtower"
+      },
+      {
+       "skill": "AGILITY",
+       "level": 25,
+       "boost": true,
+       "quest": "Watchtower"
+      },
+      {
+       "skill": "HERBLORE",
+       "level": 14,
+       "boost": true,
+       "quest": "Watchtower"
+      },
+      {
+       "skill": "MINING",
+       "level": 40,
+       "boost": true,
+       "quest": "Watchtower"
+      }
      ]
     },
     {
@@ -195842,6 +196673,18 @@
      "questFollow": true,
      "questFinish": [
       "THE_HAND_IN_THE_SAND"
+     ],
+     "levels": [
+      {
+       "skill": "THIEVING",
+       "level": 17,
+       "quest": "The Hand in the Sand"
+      },
+      {
+       "skill": "CRAFTING",
+       "level": 49,
+       "quest": "The Hand in the Sand"
+      }
      ]
     },
     {
@@ -196531,6 +197374,25 @@
      "questFollow": true,
      "questFinish": [
       "ZOGRE_FLESH_EATERS"
+     ],
+     "levels": [
+      {
+       "skill": "SMITHING",
+       "level": 4,
+       "boost": true,
+       "quest": "Zogre Flesh Eaters"
+      },
+      {
+       "skill": "HERBLORE",
+       "level": 8,
+       "boost": true,
+       "quest": "Zogre Flesh Eaters"
+      },
+      {
+       "skill": "RANGED",
+       "level": 30,
+       "quest": "Zogre Flesh Eaters"
+      }
      ]
     },
     {
@@ -196620,6 +197482,13 @@
      "questFollow": true,
      "questFinish": [
       "TOWER_OF_LIFE"
+     ],
+     "levels": [
+      {
+       "skill": "CONSTRUCTION",
+       "level": 10,
+       "quest": "Tower of Life"
+      }
      ]
     },
     {
@@ -198041,7 +198910,21 @@
      "questFollow": true,
      "questFinish": [
       "REGICIDE"
-     ]
+     ],
+     "levels": [
+      {
+       "skill": "CRAFTING",
+       "level": 10,
+       "quest": "Regicide"
+      },
+      {
+       "skill": "AGILITY",
+       "level": 56,
+       "boost": true,
+       "quest": "Regicide"
+      }
+     ],
+     "risky": true
     },
     {
      "id": "c62d67f5ae",
@@ -199761,6 +200644,14 @@
      "questFollow": true,
      "questFinish": [
       "ROVING_ELVES"
+     ],
+     "levels": [
+      {
+       "skill": "AGILITY",
+       "level": 56,
+       "boost": true,
+       "quest": "Roving Elves"
+      }
      ]
     },
     {
@@ -202431,6 +203322,18 @@
      "questFollow": true,
      "questFinish": [
       "MOURNINGS_END_PART_I"
+     ],
+     "levels": [
+      {
+       "skill": "RANGED",
+       "level": 60,
+       "quest": "Mourning's End Part I"
+      },
+      {
+       "skill": "THIEVING",
+       "level": 50,
+       "quest": "Mourning's End Part I"
+      }
      ]
     },
     {
@@ -204276,6 +205179,14 @@
      "questFollow": true,
      "questFinish": [
       "SKIPPY_AND_THE_MOGRES"
+     ],
+     "levels": [
+      {
+       "skill": "COOKING",
+       "level": 20,
+       "boost": true,
+       "quest": "Skippy and the Mogres"
+      }
      ]
     },
     {
@@ -204910,6 +205821,26 @@
      "questFollow": true,
      "questFinish": [
       "TEARS_OF_GUTHIX"
+     ],
+     "levels": [
+      {
+       "skill": "FIREMAKING",
+       "level": 49,
+       "boost": true,
+       "quest": "Tears of Guthix"
+      },
+      {
+       "skill": "CRAFTING",
+       "level": 20,
+       "boost": true,
+       "quest": "Tears of Guthix"
+      },
+      {
+       "skill": "MINING",
+       "level": 20,
+       "boost": true,
+       "quest": "Tears of Guthix"
+      }
      ]
     },
     {
@@ -205778,7 +206709,8 @@
         "Fareed"
        ]
       }
-     }
+     },
+     "risky": true
     },
     {
      "id": "1235e6c97a",
@@ -206563,6 +207495,20 @@
      "questStep": true,
      "questFinish": [
       "RECIPE_FOR_DISASTER__SKRACH_UGLOGWEE"
+     ],
+     "levels": [
+      {
+       "skill": "COOKING",
+       "level": 41,
+       "boost": true,
+       "quest": "Recipe for Disaster - Skrach Uglogwee"
+      },
+      {
+       "skill": "FIREMAKING",
+       "level": 20,
+       "boost": true,
+       "quest": "Recipe for Disaster - Skrach Uglogwee"
+      }
      ],
      "questRun": "recipefordisasterskrachuglogwee"
     },
@@ -208273,7 +209219,8 @@
      "questStep": true,
      "questFollow": true,
      "questStopValue": 85,
-     "questPart": "IN_SEARCH_OF_THE_MYREQUE"
+     "questPart": "IN_SEARCH_OF_THE_MYREQUE",
+     "risky": true
     },
     {
      "id": "1fdd5fe2a8",
@@ -208488,7 +209435,8 @@
         "Dessous"
        ]
       }
-     }
+     },
+     "risky": true
     },
     {
      "id": "ffa47c6f52",
@@ -208650,6 +209598,14 @@
      "questHelper": "insearchofthemyreque",
      "questFinish": [
       "IN_SEARCH_OF_THE_MYREQUE"
+     ],
+     "levels": [
+      {
+       "skill": "AGILITY",
+       "level": 25,
+       "boost": true,
+       "quest": "In Search of the Myreque"
+      }
      ]
     },
     {
@@ -210314,7 +211270,8 @@
        "tag": "Kandarin Hard Diary",
        "diary": true
       }
-     ]
+     ],
+     "risky": true
     },
     {
      "id": "04d6697082",
@@ -210353,7 +211310,8 @@
         ]
        }
       ]
-     }
+     },
+     "risky": true
     },
     {
      "id": "8fead0c8b7",
@@ -211119,7 +212077,8 @@
        ]
       }
      ],
-     "questPart": "DESERT_TREASURE_I"
+     "questPart": "DESERT_TREASURE_I",
+     "risky": true
     },
     {
      "id": "ee79fe70df",
@@ -211868,7 +212827,26 @@
      "questFollow": true,
      "questFinish": [
       "DESERT_TREASURE_I"
-     ]
+     ],
+     "levels": [
+      {
+       "skill": "THIEVING",
+       "level": 53,
+       "quest": "Desert Treasure I"
+      },
+      {
+       "skill": "MAGIC",
+       "level": 50,
+       "quest": "Desert Treasure I"
+      },
+      {
+       "skill": "FIREMAKING",
+       "level": 50,
+       "boost": true,
+       "quest": "Desert Treasure I"
+      }
+     ],
+     "risky": true
     },
     {
      "id": "3c52368ea0",
@@ -213299,6 +214277,14 @@
      "questFinish": [
       "RECIPE_FOR_DISASTER__PIRATE_PETE",
       "RECIPE_FOR_DISASTER__EVIL_DAVE"
+     ],
+     "levels": [
+      {
+       "skill": "COOKING",
+       "level": 31,
+       "boost": true,
+       "quest": "Recipe for Disaster - Pirate Pete"
+      }
      ]
     },
     {
@@ -215022,6 +216008,7 @@
        }
       ]
      },
+     "risky": true,
      "questRun": "recipefordisastersiramikvarze"
     },
     {
@@ -215069,7 +216056,8 @@
         "Black dragon"
        ]
       }
-     }
+     },
+     "risky": true
     },
     {
      "id": "952d9f1502",
@@ -215170,6 +216158,14 @@
      },
      "questFinish": [
       "RECIPE_FOR_DISASTER__LUMBRIDGE_GUIDE"
+     ],
+     "levels": [
+      {
+       "skill": "COOKING",
+       "level": 40,
+       "boost": true,
+       "quest": "Recipe for Disaster - Lumbridge Guide"
+      }
      ]
     },
     {
@@ -215897,6 +216893,83 @@
      },
      "questFinish": [
       "RECIPE_FOR_DISASTER"
+     ],
+     "levels": [
+      {
+       "skill": "COOKING",
+       "level": 70,
+       "boost": true,
+       "quest": "Recipe for Disaster"
+      },
+      {
+       "skill": "AGILITY",
+       "level": 48,
+       "quest": "Recipe for Disaster"
+      },
+      {
+       "skill": "MINING",
+       "level": 50,
+       "boost": true,
+       "quest": "Recipe for Disaster"
+      },
+      {
+       "skill": "FISHING",
+       "level": 53,
+       "boost": true,
+       "quest": "Recipe for Disaster"
+      },
+      {
+       "skill": "THIEVING",
+       "level": 53,
+       "quest": "Recipe for Disaster"
+      },
+      {
+       "skill": "HERBLORE",
+       "level": 25,
+       "boost": true,
+       "quest": "Recipe for Disaster"
+      },
+      {
+       "skill": "MAGIC",
+       "level": 59,
+       "boost": true,
+       "quest": "Recipe for Disaster"
+      },
+      {
+       "skill": "SMITHING",
+       "level": 40,
+       "boost": true,
+       "quest": "Recipe for Disaster"
+      },
+      {
+       "skill": "FIREMAKING",
+       "level": 50,
+       "boost": true,
+       "quest": "Recipe for Disaster"
+      },
+      {
+       "skill": "RANGED",
+       "level": 40,
+       "quest": "Recipe for Disaster"
+      },
+      {
+       "skill": "CRAFTING",
+       "level": 40,
+       "boost": true,
+       "quest": "Recipe for Disaster"
+      },
+      {
+       "skill": "FLETCHING",
+       "level": 10,
+       "boost": true,
+       "quest": "Recipe for Disaster"
+      },
+      {
+       "skill": "WOODCUTTING",
+       "level": 36,
+       "boost": true,
+       "quest": "Recipe for Disaster"
+      }
      ]
     },
     {
@@ -216531,6 +217604,38 @@
      "questFollow": true,
      "questFinish": [
       "GRIM_TALES"
+     ],
+     "levels": [
+      {
+       "skill": "FARMING",
+       "level": 45,
+       "boost": true,
+       "quest": "Grim Tales"
+      },
+      {
+       "skill": "HERBLORE",
+       "level": 52,
+       "boost": true,
+       "quest": "Grim Tales"
+      },
+      {
+       "skill": "THIEVING",
+       "level": 58,
+       "boost": true,
+       "quest": "Grim Tales"
+      },
+      {
+       "skill": "AGILITY",
+       "level": 59,
+       "boost": true,
+       "quest": "Grim Tales"
+      },
+      {
+       "skill": "WOODCUTTING",
+       "level": 71,
+       "boost": true,
+       "quest": "Grim Tales"
+      }
      ]
     },
     {
@@ -216566,7 +217671,8 @@
         "Glod"
        ]
       }
-     }
+     },
+     "risky": true
     },
     {
      "id": "771db458d0",
@@ -217643,7 +218749,8 @@
         "Greater demon"
        ]
       }
-     }
+     },
+     "risky": true
     },
     {
      "id": "89ed8164a0",
@@ -217704,7 +218811,8 @@
         "Hellhound"
        ]
       }
-     }
+     },
+     "risky": true
     },
     {
      "id": "544c53d873",
@@ -218669,6 +219777,13 @@
      "questFollow": true,
      "questFinish": [
       "TEMPLE_OF_THE_EYE"
+     ],
+     "levels": [
+      {
+       "skill": "RUNECRAFT",
+       "level": 10,
+       "quest": "Temple of the Eye"
+      }
      ]
     },
     {
@@ -220217,6 +221332,51 @@
      "questFinish": [
       "RUM_DEAL",
       "CABIN_FEVER"
+     ],
+     "levels": [
+      {
+       "skill": "CRAFTING",
+       "level": 42,
+       "boost": true,
+       "quest": "Rum Deal"
+      },
+      {
+       "skill": "FARMING",
+       "level": 40,
+       "boost": true,
+       "quest": "Rum Deal"
+      },
+      {
+       "skill": "PRAYER",
+       "level": 47,
+       "boost": true,
+       "quest": "Rum Deal"
+      },
+      {
+       "skill": "SLAYER",
+       "level": 42,
+       "quest": "Rum Deal"
+      },
+      {
+       "skill": "AGILITY",
+       "level": 42,
+       "quest": "Cabin Fever"
+      },
+      {
+       "skill": "CRAFTING",
+       "level": 45,
+       "quest": "Cabin Fever"
+      },
+      {
+       "skill": "SMITHING",
+       "level": 50,
+       "quest": "Cabin Fever"
+      },
+      {
+       "skill": "RANGED",
+       "level": 40,
+       "quest": "Cabin Fever"
+      }
      ]
     },
     {
@@ -220346,7 +221506,8 @@
        "id": 12605,
        "value": 1
       }
-     }
+     },
+     "risky": true
     },
     {
      "id": "0c37537251",
@@ -220379,7 +221540,8 @@
        "id": 12611,
        "value": 1
       }
-     }
+     },
+     "risky": true
     },
     {
      "id": "32c52ad149",
@@ -220906,6 +222068,18 @@
      "questFollow": true,
      "questFinish": [
       "KINGS_RANSOM"
+     ],
+     "levels": [
+      {
+       "skill": "MAGIC",
+       "level": 45,
+       "quest": "King's Ransom"
+      },
+      {
+       "skill": "DEFENCE",
+       "level": 65,
+       "quest": "King's Ransom"
+      }
      ]
     },
     {
@@ -220920,6 +222094,13 @@
      "questFollow": true,
      "questFinish": [
       "WHAT_LIES_BELOW"
+     ],
+     "levels": [
+      {
+       "skill": "RUNECRAFT",
+       "level": 35,
+       "quest": "What Lies Below"
+      }
      ]
     },
     {
@@ -221369,7 +222550,8 @@
         "value": 1
        }
       ]
-     }
+     },
+     "risky": true
     },
     {
      "id": "00b35a84f5",
@@ -221414,7 +222596,8 @@
         "value": 1
        }
       ]
-     }
+     },
+     "risky": true
     },
     {
      "id": "ccd50c8fb5",
@@ -221679,7 +222862,8 @@
         "value": 1
        }
       ]
-     }
+     },
+     "risky": true
     },
     {
      "id": "8700d73931",
@@ -221891,7 +223075,8 @@
         ]
        }
       ]
-     }
+     },
+     "risky": true
     }
    ]
   },
@@ -222219,7 +223404,50 @@
      "questFollow": true,
      "questFinish": [
       "SONG_OF_THE_ELVES"
-     ]
+     ],
+     "levels": [
+      {
+       "skill": "AGILITY",
+       "level": 70,
+       "quest": "Song of the Elves"
+      },
+      {
+       "skill": "CONSTRUCTION",
+       "level": 70,
+       "quest": "Song of the Elves"
+      },
+      {
+       "skill": "FARMING",
+       "level": 70,
+       "quest": "Song of the Elves"
+      },
+      {
+       "skill": "HERBLORE",
+       "level": 70,
+       "quest": "Song of the Elves"
+      },
+      {
+       "skill": "HUNTER",
+       "level": 70,
+       "quest": "Song of the Elves"
+      },
+      {
+       "skill": "MINING",
+       "level": 70,
+       "quest": "Song of the Elves"
+      },
+      {
+       "skill": "SMITHING",
+       "level": 70,
+       "quest": "Song of the Elves"
+      },
+      {
+       "skill": "WOODCUTTING",
+       "level": 70,
+       "quest": "Song of the Elves"
+      }
+     ],
+     "risky": true
     },
     {
      "id": "d43afddefd",
@@ -223394,7 +224622,45 @@
      "questFollow": true,
      "questFinish": [
       "A_KINGDOM_DIVIDED"
-     ]
+     ],
+     "levels": [
+      {
+       "skill": "AGILITY",
+       "level": 54,
+       "quest": "A Kingdom Divided"
+      },
+      {
+       "skill": "THIEVING",
+       "level": 52,
+       "quest": "A Kingdom Divided"
+      },
+      {
+       "skill": "WOODCUTTING",
+       "level": 52,
+       "quest": "A Kingdom Divided"
+      },
+      {
+       "skill": "HERBLORE",
+       "level": 50,
+       "quest": "A Kingdom Divided"
+      },
+      {
+       "skill": "MINING",
+       "level": 42,
+       "quest": "A Kingdom Divided"
+      },
+      {
+       "skill": "CRAFTING",
+       "level": 38,
+       "quest": "A Kingdom Divided"
+      },
+      {
+       "skill": "MAGIC",
+       "level": 35,
+       "quest": "A Kingdom Divided"
+      }
+     ],
+     "risky": true
     }
    ]
   },
@@ -225307,7 +226573,8 @@
         ]
        }
       ]
-     }
+     },
+     "risky": true
     },
     {
      "id": "527fe81afe",
@@ -229534,7 +230801,45 @@
      "questFollow": true,
      "questFinish": [
       "LUNAR_DIPLOMACY"
-     ]
+     ],
+     "levels": [
+      {
+       "skill": "HERBLORE",
+       "level": 5,
+       "quest": "Lunar Diplomacy"
+      },
+      {
+       "skill": "CRAFTING",
+       "level": 61,
+       "quest": "Lunar Diplomacy"
+      },
+      {
+       "skill": "DEFENCE",
+       "level": 40,
+       "quest": "Lunar Diplomacy"
+      },
+      {
+       "skill": "FIREMAKING",
+       "level": 49,
+       "quest": "Lunar Diplomacy"
+      },
+      {
+       "skill": "MAGIC",
+       "level": 65,
+       "quest": "Lunar Diplomacy"
+      },
+      {
+       "skill": "MINING",
+       "level": 60,
+       "quest": "Lunar Diplomacy"
+      },
+      {
+       "skill": "WOODCUTTING",
+       "level": 55,
+       "quest": "Lunar Diplomacy"
+      }
+     ],
+     "risky": true
     },
     {
      "id": "981e453f7b",
@@ -230203,7 +231508,8 @@
      "questFollow": true,
      "questFinish": [
       "DREAM_MENTOR"
-     ]
+     ],
+     "risky": true
     },
     {
      "id": "54ef7495dc",
@@ -231444,7 +232750,8 @@
      "questFollow": true,
      "questFinish": [
       "CONTACT"
-     ]
+     ],
+     "risky": true
     },
     {
      "id": "4e0b679a25",
@@ -244554,7 +245861,40 @@
      "questFollow": true,
      "questFinish": [
       "MONKEY_MADNESS_II"
-     ]
+     ],
+     "levels": [
+      {
+       "skill": "SLAYER",
+       "level": 69,
+       "quest": "Monkey Madness II"
+      },
+      {
+       "skill": "CRAFTING",
+       "level": 70,
+       "quest": "Monkey Madness II"
+      },
+      {
+       "skill": "HUNTER",
+       "level": 60,
+       "quest": "Monkey Madness II"
+      },
+      {
+       "skill": "AGILITY",
+       "level": 55,
+       "quest": "Monkey Madness II"
+      },
+      {
+       "skill": "THIEVING",
+       "level": 55,
+       "quest": "Monkey Madness II"
+      },
+      {
+       "skill": "FIREMAKING",
+       "level": 60,
+       "quest": "Monkey Madness II"
+      }
+     ],
+     "risky": true
     },
     {
      "id": "5eff0a909f",
@@ -244568,6 +245908,33 @@
      "questFollow": true,
      "questFinish": [
       "THE_PATH_OF_GLOUPHRIE"
+     ],
+     "levels": [
+      {
+       "skill": "STRENGTH",
+       "level": 60,
+       "quest": "The Path of Glouphrie"
+      },
+      {
+       "skill": "SLAYER",
+       "level": 56,
+       "quest": "The Path of Glouphrie"
+      },
+      {
+       "skill": "THIEVING",
+       "level": 56,
+       "quest": "The Path of Glouphrie"
+      },
+      {
+       "skill": "RANGED",
+       "level": 47,
+       "quest": "The Path of Glouphrie"
+      },
+      {
+       "skill": "AGILITY",
+       "level": 45,
+       "quest": "The Path of Glouphrie"
+      }
      ]
     },
     {
@@ -244582,6 +245949,18 @@
      "questFollow": true,
      "questFinish": [
       "DEFENDER_OF_VARROCK"
+     ],
+     "levels": [
+      {
+       "skill": "SMITHING",
+       "level": 55,
+       "quest": "Defender of Varrock"
+      },
+      {
+       "skill": "HUNTER",
+       "level": 52,
+       "quest": "Defender of Varrock"
+      }
      ]
     },
     {
@@ -244596,7 +245975,45 @@
      "questFollow": true,
      "questFinish": [
       "WHILE_GUTHIX_SLEEPS"
-     ]
+     ],
+     "levels": [
+      {
+       "skill": "THIEVING",
+       "level": 72,
+       "quest": "While Guthix Sleeps"
+      },
+      {
+       "skill": "MAGIC",
+       "level": 67,
+       "quest": "While Guthix Sleeps"
+      },
+      {
+       "skill": "AGILITY",
+       "level": 66,
+       "quest": "While Guthix Sleeps"
+      },
+      {
+       "skill": "FARMING",
+       "level": 65,
+       "quest": "While Guthix Sleeps"
+      },
+      {
+       "skill": "HERBLORE",
+       "level": 65,
+       "quest": "While Guthix Sleeps"
+      },
+      {
+       "skill": "HUNTER",
+       "level": 62,
+       "quest": "While Guthix Sleeps"
+      },
+      {
+       "skill": "FIREMAKING",
+       "level": 49,
+       "quest": "While Guthix Sleeps"
+      }
+     ],
+     "risky": true
     },
     {
      "id": "ed93cffac9",
@@ -244670,6 +246087,30 @@
      "questFollow": true,
      "questFinish": [
       "IN_AID_OF_THE_MYREQUE"
+     ],
+     "levels": [
+      {
+       "skill": "AGILITY",
+       "level": 25,
+       "boost": true,
+       "quest": "In Aid of the Myreque"
+      },
+      {
+       "skill": "CRAFTING",
+       "level": 25,
+       "quest": "In Aid of the Myreque"
+      },
+      {
+       "skill": "MINING",
+       "level": 15,
+       "quest": "In Aid of the Myreque"
+      },
+      {
+       "skill": "MAGIC",
+       "level": 7,
+       "boost": true,
+       "quest": "In Aid of the Myreque"
+      }
      ]
     },
     {
@@ -249656,7 +251097,8 @@
        13380,
        13381
       ]
-     }
+     },
+     "risky": true
     },
     {
      "id": "0a6eb0c39c",
@@ -251871,6 +253313,13 @@
      ],
      "questFinish": [
       "ETHICALLY_ACQUIRED_ANTIQUITIES"
+     ],
+     "levels": [
+      {
+       "skill": "THIEVING",
+       "level": 25,
+       "quest": "Ethically Acquired Antiquities"
+      }
      ]
     },
     {
@@ -252076,6 +253525,23 @@
      "questFollow": true,
      "questFinish": [
       "AT_FIRST_LIGHT"
+     ],
+     "levels": [
+      {
+       "skill": "HUNTER",
+       "level": 46,
+       "quest": "At First Light"
+      },
+      {
+       "skill": "HERBLORE",
+       "level": 30,
+       "quest": "At First Light"
+      },
+      {
+       "skill": "CONSTRUCTION",
+       "level": 27,
+       "quest": "At First Light"
+      }
      ]
     },
     {
@@ -252197,7 +253663,30 @@
      "questFollow": true,
      "questFinish": [
       "THE_HEART_OF_DARKNESS"
-     ]
+     ],
+     "levels": [
+      {
+       "skill": "MINING",
+       "level": 55,
+       "quest": "The Heart of Darkness"
+      },
+      {
+       "skill": "THIEVING",
+       "level": 48,
+       "quest": "The Heart of Darkness"
+      },
+      {
+       "skill": "SLAYER",
+       "level": 48,
+       "quest": "The Heart of Darkness"
+      },
+      {
+       "skill": "AGILITY",
+       "level": 46,
+       "quest": "The Heart of Darkness"
+      }
+     ],
+     "risky": true
     },
     {
      "id": "28a5c4962b",
@@ -254733,6 +256222,23 @@
      "questFollow": true,
      "questFinish": [
       "SCRAMBLED"
+     ],
+     "levels": [
+      {
+       "skill": "CONSTRUCTION",
+       "level": 38,
+       "quest": "Scrambled!"
+      },
+      {
+       "skill": "COOKING",
+       "level": 36,
+       "quest": "Scrambled!"
+      },
+      {
+       "skill": "SMITHING",
+       "level": 35,
+       "quest": "Scrambled!"
+      }
      ]
     },
     {
@@ -255704,6 +257210,28 @@
      "questFollow": true,
      "questFinish": [
       "SHADOWS_OF_CUSTODIA"
+     ],
+     "levels": [
+      {
+       "skill": "SLAYER",
+       "level": 54,
+       "quest": "Shadows of Custodia"
+      },
+      {
+       "skill": "FISHING",
+       "level": 45,
+       "quest": "Shadows of Custodia"
+      },
+      {
+       "skill": "CONSTRUCTION",
+       "level": 41,
+       "quest": "Shadows of Custodia"
+      },
+      {
+       "skill": "HUNTER",
+       "level": 36,
+       "quest": "Shadows of Custodia"
+      }
      ]
     },
     {
@@ -256429,7 +257957,25 @@
      "questFollow": true,
      "questFinish": [
       "THE_FINAL_DAWN"
-     ]
+     ],
+     "levels": [
+      {
+       "skill": "THIEVING",
+       "level": 66,
+       "quest": "The Final Dawn"
+      },
+      {
+       "skill": "RUNECRAFT",
+       "level": 52,
+       "quest": "The Final Dawn"
+      },
+      {
+       "skill": "FLETCHING",
+       "level": 52,
+       "quest": "The Final Dawn"
+      }
+     ],
+     "risky": true
     },
     {
      "id": "7a7a1b68b1",
@@ -935245,6 +936791,6 @@
   "7c396bee61": "ea173ac709",
   "366fc46af3": "024da5ddc7"
  },
- "contentHash": "d78f98e274ff1c99",
- "generatedAt": "2026-12-25T22:10:05+00:00"
+ "contentHash": "7045cc13711680a6",
+ "generatedAt": "2026-12-25T22:25:07+00:00"
 }

@@ -747,6 +747,55 @@ public interface B0atyGuideConfig extends Config
 		return true;
 	}
 
+	@ConfigItem(
+		keyName = "keepWarnings",
+		name = "Say which items to keep",
+		description = "Point at an item the guide uses later to see where. Drop, sell and alchemy say it too.",
+		section = highlightSection,
+		position = 12
+	)
+	default boolean keepWarnings()
+	{
+		return true;
+	}
+
+	@ConfigItem(
+		keyName = "riskySteps",
+		name = "Check your bag on risky steps",
+		description = "On a step a hardcore can die on, the step box says if you have no food or no teleport on you.",
+		section = highlightSection,
+		position = 13
+	)
+	default boolean riskySteps()
+	{
+		return true;
+	}
+
+	@Range(min = 1, max = 10)
+	@ConfigItem(
+		keyName = "lookAheadBanks",
+		name = "Banks to look ahead",
+		description = "How many banks \"Coming up\" looks ahead for items and levels you do not have.",
+		section = panelSection,
+		position = 19
+	)
+	default int lookAheadBanks()
+	{
+		return 5;
+	}
+
+	@ConfigItem(
+		keyName = "showPace",
+		name = "Show time per bank",
+		description = "Time spent in this bank, and a rough guess at the time left once you have finished three.",
+		section = panelSection,
+		position = 20
+	)
+	default boolean showPace()
+	{
+		return true;
+	}
+
 	@ConfigItem(keyName = "progress", name = "", description = "", hidden = true)
 	default String progress()
 	{

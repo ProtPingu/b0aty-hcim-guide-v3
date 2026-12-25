@@ -29,6 +29,8 @@ import com.b0atyguide.data.Guide;
 import com.b0atyguide.data.Section;
 import com.b0atyguide.data.Step;
 import com.b0atyguide.look.Look;
+import com.b0atyguide.plan.FindPlace;
+import com.b0atyguide.plan.ItemPlan;
 import com.b0atyguide.progress.Progress;
 import java.awt.BorderLayout;
 import java.awt.Dimension;
@@ -42,6 +44,8 @@ import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 import java.util.function.BiConsumer;
@@ -110,12 +114,181 @@ public class GuidePanel extends PluginPanel
 	private final JPanel middle = new JPanel(new BorderLayout());
 	private BankPicker picker;
 
+	private final JLabel paceLabel = new JLabel();
+	private final JLabel comingLink = GuideLinks.action("Coming up", "What the next banks want that you do not have",
+		this::toggleComing);
+	private final JLabel placeLink = GuideLinks.action("Find my place",
+		"Works out your bank from your quests, diaries and levels", this::askPlace);
+	/** What is coming up or the place found, while either is open instead of the steps. */
+	private PlanView page;
+	private boolean pageIsComing;
+	private List<ItemPlan.Coming> coming = Collections.emptyList();
+	private boolean bankKnown;
+	private int banksAhead;
+	private Runnable onFindPlace;
+	private Consumer<Collection<Step>> onTakePlace;
+	private Runnable onUndoPlace;
+	private Runnable onReport;
+
 	/**
 	 * "Watch episode 4", pointing at the video the current bank appears in.
 	 * Hidden until a step is current, since it has nothing to point at.
 	 */
 	private final JLabel episodeLink = new JLabel();
 	private Runnable onShortestPath;
+
+	/**
+	 * @param find  work out where the player is, and answer with {@link #showPlace}
+	 * @param take  tick these steps, and answer with {@link #showPlaceTaken}
+	 * @param undo  take that back
+	 * @param report copy what there is to know about this step
+	 */
+	public void setPlanActions(Runnable find, Consumer<Collection<Step>> take, Runnable undo, Runnable report)
+	{
+		onFindPlace = find;
+		onTakePlace = take;
+		onUndoPlace = undo;
+		onReport = report;
+	}
+
+	/** What the next banks want. From any thread. */
+	public void showComing(List<ItemPlan.Coming> now, boolean isBankKnown, int banks)
+	{
+		SwingUtilities.invokeLater(() ->
+		{
+			if (now.equals(coming) && isBankKnown == bankKnown && banks == banksAhead) { return; }
+			coming = now;
+			bankKnown = isBankKnown;
+			banksAhead = banks;
+			comingLink.setText(now.isEmpty() ? "Coming up" : "Coming up (" + now.size() + ")");
+			if (page != null && pageIsComing) { openComing(); }
+		});
+	}
+
+	/** How long this bank has taken; empty to say nothing. From any thread. */
+	public void showPace(String text, String more)
+	{
+		SwingUtilities.invokeLater(() ->
+		{
+			paceLabel.setText(text);
+			paceLabel.setToolTipText(more.isEmpty() ? null : more);
+			paceLabel.setVisible(!text.isEmpty());
+		});
+	}
+
+	private void toggleComing()
+	{
+		if (page != null && pageIsComing) { closePage(); }
+		else { openComing(); }
+	}
+
+	private void openComing()
+	{
+		if (guide == null) { return; }
+		final PlanView view = new PlanView("Coming up", fontSize.getAsInt(), this::closePage);
+		if (!bankKnown) { view.line("Open your bank once, so the items in it can be counted. Until then this is only levels.", true); }
+		if (coming.isEmpty())
+		{
+			view.line("Nothing missing that I can see for the next " + (banksAhead == 1 ? "bank." : banksAhead + " banks."), false);
+		}
+		String place = null;
+		for (ItemPlan.Coming one : coming)
+		{
+			if (!one.getPlace().equals(place)) { view.heading(one.getPlace()); }
+			place = one.getPlace();
+			view.line(one.getText(), false);
+		}
+		open(view, true);
+	}
+
+	private void askPlace()
+	{
+		if (page != null && !pageIsComing) { closePage(); return; }
+		if (guide == null) { return; }
+		final PlanView view = placePage();
+		view.line("Looking at your quests, diaries and levels.", true);
+		open(view, false);
+		if (onFindPlace != null) { onFindPlace.run(); }
+	}
+
+	private PlanView placePage() { return new PlanView("Find my place", fontSize.getAsInt(), this::closePage); }
+
+	/** A sentence instead of a place, as when nobody is logged in. */
+	public void showPlaceProblem(String message)
+	{
+		SwingUtilities.invokeLater(() ->
+		{
+			if (guide == null || page == null || pageIsComing) { return; }
+			final PlanView view = placePage();
+			view.line(message, false);
+			open(view, false);
+		});
+	}
+
+	/** Nothing is ticked before the player says so. */
+	public void showPlace(FindPlace.Place place)
+	{
+		SwingUtilities.invokeLater(() ->
+		{
+			if (guide == null || page == null || pageIsComing) { return; }
+			final String label = place.getSection().getDisplayLabel();
+			final PlanView view = placePage();
+			view.line("You look to be around " + label + ".", false);
+			view.line(place.getDone() + " quests, diary tasks and levels up to there are done.", true);
+			// What the player ticked themselves is not asked about again.
+			final List<Step> skipped = new ArrayList<>(place.getSkipped());
+			skipped.removeIf(step -> progress.isComplete(step.getId()));
+			view.button("Start at " + label, true, "Ticks every step before it", () -> take(place.getBefore()));
+			if (!skipped.isEmpty())
+			{
+				final List<Step> rest = new ArrayList<>(place.getBefore());
+				rest.removeAll(skipped);
+				view.button("Do the missed ones first", false, "Ticks every step before it but the ones below", () -> take(rest));
+				view.heading("Not done yet from before it");
+				for (Step step : skipped) { view.line(step.getText(), true); }
+			}
+			open(view, false);
+		});
+	}
+
+	private void take(Collection<Step> steps)
+	{
+		if (onTakePlace != null) { onTakePlace.accept(steps); }
+	}
+
+	public void showPlaceTaken(int ticked)
+	{
+		SwingUtilities.invokeLater(() ->
+		{
+			if (guide == null) { return; }
+			final PlanView view = placePage();
+			view.line("Ticked " + ticked + (ticked == 1 ? " step." : " steps."), false);
+			view.button("Undo", false, "Unticks them again", () ->
+			{
+				closePage();
+				if (onUndoPlace != null) { onUndoPlace.run(); }
+			});
+			open(view, false);
+		});
+	}
+
+	private void open(PlanView view, boolean isComing)
+	{
+		closePicker();
+		// The list renews itself while it is being read.
+		final int place = page != null && isComing && pageIsComing ? page.getPlace() : 0;
+		page = view;
+		pageIsComing = isComing;
+		showInMiddle(view);
+		view.setPlace(place);
+	}
+
+	private void closePage()
+	{
+		if (page == null) { return; }
+		page = null;
+		showInMiddle(scrollPane);
+	}
 
 	public void setShortestPathAction(Runnable action)
 	{
@@ -345,8 +518,16 @@ public class GuidePanel extends PluginPanel
 		header.add(slideBar);
 		header.add(Box.createVerticalStrut(4));
 		header.add(counts);
+		header.add(paceLabel);
 		header.add(Box.createVerticalStrut(10));
 		header.add(searchField);
+		final JPanel links = new JPanel(new BorderLayout());
+		links.setOpaque(false);
+		links.setAlignmentX(LEFT_ALIGNMENT);
+		links.setBorder(BorderFactory.createEmptyBorder(6, 2, 0, 0));
+		links.add(comingLink, BorderLayout.WEST);
+		links.add(placeLink, BorderLayout.EAST);
+		header.add(links);
 		return header;
 	}
 
@@ -458,6 +639,9 @@ public class GuidePanel extends PluginPanel
 		stepLabel.setForeground(Look.MIST);
 		countLabel.setForeground(Look.MIST);
 		percentLabel.setForeground(Look.ICE);
+		paceLabel.setForeground(Look.MIST);
+		paceLabel.setAlignmentX(LEFT_ALIGNMENT);
+		paceLabel.setVisible(false);
 
 		updatedLabel.setForeground(Look.MIST);
 		updatedLabel.setFont(Look.font(FOOTER_SIZE));
@@ -529,6 +713,9 @@ public class GuidePanel extends PluginPanel
 		stepLabel.setFont(Look.font(size - 1));
 		countLabel.setFont(Look.font(size - 2));
 		percentLabel.setFont(Look.bold(size - 2));
+		paceLabel.setFont(Look.font(size - 2));
+		comingLink.setFont(Look.font(size - 1));
+		placeLink.setFont(Look.font(size - 1));
 		searchField.setFont(Look.font(size - 1));
 
 		// Fixed height, so its maximum has to be recomputed whenever the font
@@ -559,6 +746,7 @@ public class GuidePanel extends PluginPanel
 				section, progress, onToggle, onSelect, this::onHeaderClicked,
 				onSectionToggle, fontSize, collapseCompleted, images, showImages);
 			panel.setRouteAction(() -> { if (onShortestPath != null) { onShortestPath.run(); } });
+			panel.setReportAction(() -> { if (onReport != null) { onReport.run(); } });
 			sectionPanels.add(panel);
 			listPanel.add(panel);
 		}
@@ -623,6 +811,8 @@ public class GuidePanel extends PluginPanel
 	{
 		searchTimer.stop();
 		closePicker();
+		closePage();
+		setPlanActions(null, null, null, null);
 		sectionPanels.clear();
 		listPanel.removeAll();
 		guide = null;
@@ -650,6 +840,7 @@ public class GuidePanel extends PluginPanel
 	private void openPicker()
 	{
 		if (guide == null || progress == null) { return; }
+		closePage();
 		picker = new BankPicker(guide, progress, progress.sectionOf(guide, currentStep),
 			fontSize.getAsInt(), this::jumpTo, this::closePicker);
 		whereIcon.setIcon(PICKING);
@@ -788,6 +979,8 @@ public class GuidePanel extends PluginPanel
 	{
 		if (guide == null || progress == loaded) { return; }
 		progress = loaded;
+		// What is open was about somebody else.
+		closePage();
 		currentSectionId = null;
 		buildSections();
 		applyFilter();
