@@ -13,10 +13,10 @@ This is Dev Pingu's version of [Previn's B0aty HCIM Guide v3][original].
 [original]: https://github.com/previns/b0aty-hcim-guide-v3
 [guide]: https://oldschool.runescape.wiki/w/Guide:B0aty_HCIM_Guide_V3
 
-![A route drawn to the target](docs/path.png)
+![A route drawn to the target, with the step box and the sidebar](docs/path.webp)
 
-*The current step, its target and a route to it. Pictures are from the original
-plugin; highlights are now neon blue, and you can change the colour.*
+*The current step, its target and a route to it. The pictures show the new look
+coming in the next version. You can change the highlight colour.*
 
 ## What it does
 
@@ -101,6 +101,8 @@ with the one you are on highlighted.
   Shortest Path** in the settings.
 
 Handy settings:
+
+<img src="docs/settings.png" alt="The plugin's settings in RuneLite" width="235">
 
 | Setting | What it does |
 | --- | --- |
