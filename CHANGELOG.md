@@ -11,7 +11,7 @@ Many of the new markers and ticks are checked against the game's data but have n
 - Highlighted shop items show how many are left to buy.
 - On a step where the guide recommends a Plugin Hub plugin you do not have, like Mahogany Homes, the chatbox asks once whether to install it. Nothing is installed unless you say yes.
 
-- **Witch's House safe spots.** The tile to stand on is marked and labelled in the shed fight, one for the first two forms of the experiment and one for the last two, with how to get into place.
+- **Witch's House safe spots.** The shed fight marks and labels where to stand. For the first two forms of the experiment it marks each move that leads it into the corner, following where it is standing. For the last two it marks the tile by the south wall.
 - Safe spots and other tiles Quest Helper marks now stay visible while the enemy is highlighted. They used to disappear when it came into view.
 
 ## Fixed
