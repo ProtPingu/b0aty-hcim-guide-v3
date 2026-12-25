@@ -120,6 +120,11 @@ public class BankHelper
 	private int moveTo = -1;
 	private boolean bankOpen;
 	private boolean visited;
+	private boolean boxOpen;
+	/** When the bank or the deposit box was last seen open, nothing was left to put away. */
+	private boolean putAway;
+	/** What the bank held when it was last open on this step: the game may forget it once the bank is shut. */
+	private Map<Integer, Integer> lastSeen;
 	private WorldPoint bankedAt;
 
 	/**
@@ -129,18 +134,22 @@ public class BankHelper
 	 */
 	public void update(Step current, QuestHelperSteps.Instruction quest)
 	{
+		final boolean wasOpen = current == step && (bankOpen || boxOpen);
 		if (current != step)
 		{
 			step = current;
 			visited = false;
+			putAway = false;
+			lastSeen = null;
 			insisted.clear();
 			justTook.clear();
 		}
 		bankOpen = isOpen(InterfaceID.Bankmain.ITEMS);
 		final boolean depositBox = isOpen(InterfaceID.BankDepositbox.INVENTORY);
-		if (bankOpen && client.getLocalPlayer() != null)
+		boxOpen = depositBox;
+		if ((bankOpen || depositBox) && client.getLocalPlayer() != null)
 		{
-			visited = true;
+			visited |= bankOpen;
 			bankedAt = client.getLocalPlayer().getWorldLocation();
 		}
 		advice = null;
@@ -170,6 +179,7 @@ public class BankHelper
 		worn.forEach((id, amount) -> carried.merge(id, amount,
 			(a, b) -> (int) Math.min(Integer.MAX_VALUE, (long) a + b)));
 		final Map<Integer, Integer> banked = bank == null ? null : count(bank, 0);
+		if (banked != null) { lastSeen = banked; }
 		fetch = Fetch.of(step, quest, carried, banked);
 		putOn = Fetch.toPutOn(step, inventory, worn);
 		if (step.getBankPlan() != null)
@@ -179,9 +189,21 @@ public class BankHelper
 			if (quest != null) { quest.getItems().forEach(need -> keep.addAll(need.getIds())); }
 			advice = new BankAdvice(step.getBankPlan(),
 				bankOpen || depositBox ? inventory.keySet() : Collections.emptySet(),
-				carried, banked, keep, this::isAnyKind);
+				carried, lastSeen, keep, this::isAnyKind);
 			limit = limitFor(carried);
 			advice.within(limit);
+			if (bankOpen || depositBox)
+			{
+				putAway = !advice.hasDeposits();
+				// Where there is only something to put away, a deposit box does as well: Entrana has no bank.
+				visited |= advice.isNothingToTake() && step.getBankPlan().getDeposit() != null;
+			}
+			else if (wasOpen)
+			{
+				// The last deposit and the closing can fall in one tick.
+				putAway = !new BankAdvice(step.getBankPlan(), inventory.keySet(), carried, lastSeen, keep,
+					this::isAnyKind).hasDeposits();
+			}
 		}
 		updateView();
 		updateButton();
@@ -476,6 +498,7 @@ public class BankHelper
 		move = null;
 		moveTo = -1;
 		visited = false;
+		lastSeen = null;
 	}
 
 	public void shutDown()
@@ -512,16 +535,20 @@ public class BankHelper
 
 	public boolean isBankOpen() { return bankOpen; }
 
-	/** Everything the step lists has been taken out and the bank is shut again. */
+	/** Everything the step lists has been taken out, or put away, and the bank is shut again. */
 	public boolean isTripDone()
 	{
-		if (!visited || bankOpen || advice == null || !advice.isStocked())
+		if (!visited || bankOpen || boxOpen || advice == null
+			|| !(advice.isNothingToTake() ? putAway && !isPartOnly() : advice.isStocked()))
 		{
 			return false;
 		}
 		// How much food is enough is the player's call, so leaving is what says so.
 		return advice.getOpen().isEmpty() || advice.isChosen() && hasLeft();
 	}
+
+	/** "Bank 7 bars, keep 3" cannot be marked, so a list of things to put away need not be all of it. */
+	private boolean isPartOnly() { return BankPlan.ITEMS.equals(step.getBankPlan().getDeposit()); }
 
 	private boolean hasLeft()
 	{

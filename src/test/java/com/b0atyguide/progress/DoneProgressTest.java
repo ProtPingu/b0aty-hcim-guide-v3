@@ -148,6 +148,7 @@ public class DoneProgressTest
 		private Map<Integer, Integer> bag = NOTHING;
 		private int free = 28;
 		private boolean shop;
+		private boolean bank;
 		private int boost;
 
 		@Override
@@ -161,6 +162,7 @@ public class DoneProgressTest
 
 		@Override
 		public boolean shopping() { return shop; }
+		public boolean banking() { return bank; }
 
 		@Override
 		public int boosted(String skill) { return boost; }
@@ -281,6 +283,15 @@ public class DoneProgressTest
 		around.shop = true;
 		assertFalse(look(null));
 		around.shop = false;
+		assertTrue(look(null));
+	}
+
+	@Test
+	public void bankAnywhereIsOverOnceTheBankIsOpen()
+	{
+		step("{\"bank\":true}");
+		assertFalse(look(null));
+		around.bank = true;
 		assertTrue(look(null));
 	}
 

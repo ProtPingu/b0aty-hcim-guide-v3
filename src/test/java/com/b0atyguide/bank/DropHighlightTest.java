@@ -16,6 +16,16 @@ public class DropHighlightTest
 		return new Gson().fromJson(json.replace('\'', '"'), Step.class);
 	}
 
+	/** "Complete the quest (Use page on Kharedst's Memoirs)" is the quest first, and its items are marked too. */
+	@Test
+	public void aWholeQuestStillMarksWhatTheQuestNeeds()
+	{
+		final String use = "'inventoryAction':{'kind':'interact','highlightIds':[21760]}";
+		assertFalse(WithdrawOverlay.questMarksItems(step("{" + use + "}")));
+		assertTrue(WithdrawOverlay.questMarksItems(step("{'questFollow':true," + use + "}")));
+		assertTrue(WithdrawOverlay.questMarksItems(step("{}")));
+	}
+
 	@Test
 	public void ringsOnlyWhatTheCurrentStepSaysToPartWith()
 	{

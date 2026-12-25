@@ -137,7 +137,7 @@ public final class BankAdvice
 			{
 				return item.isAll() ? "Take all"
 					: limit != null && limit.isSure(itemId) ? "Take " + limit.left(itemId)
-					: item.isCounted() ? "Take " + (item.getCount() - HeldItems.heldCount(item, carried))
+					: item.isCounted() ? "Take " + (item.getCount() - held(item))
 					: "Take";
 			}
 		}
@@ -193,18 +193,37 @@ public final class BankAdvice
 		return (!plan.getTake().isEmpty() || plan.isLoadout()) && getOutstanding().isEmpty();
 	}
 
+	/** Whether the list has nothing exact to take out: only things to put away, or only what is the player's choice. */
+	public boolean isNothingToTake() { return plan.getTake().isEmpty() && !plan.isLoadout(); }
+
 	private String describe(BankPlan.Take item)
 	{
 		final String name = item.isAll() ? "all " + item.getName()
 			: item.isCounted()
-			? (item.getCount() - HeldItems.heldCount(item, carried)) + " x " + item.getName()
+			? (item.getCount() - held(item)) + " x " + item.getName()
 			: item.getName();
 		return item.getWhy() == null ? name : name + ", " + item.getWhy();
 	}
 
+	/**
+	 * How many of these are carried. Notes count as the item, so of "14 lockpicks and 36 noted lockpicks" the
+	 * first 14 are the first line's and only the rest is the second's.
+	 */
+	private int held(BankPlan.Take item)
+	{
+		int held = HeldItems.heldCount(item, carried);
+		for (BankPlan.Take other : plan.getTake())
+		{
+			if (other == item) { break; }
+			if (item.isCounted() && other.isCounted() && item.isNoted() != other.isNoted()
+				&& !Collections.disjoint(item.getIds(), other.getIds())) { held -= other.getCount(); }
+		}
+		return Math.max(0, held);
+	}
+
 	private boolean satisfied(BankPlan.Take item)
 	{
-		final int held = HeldItems.heldCount(item, carried);
+		final int held = held(item);
 		// "All" is done when there are none left to take, which needs the bank to
 		// have been seen.
 		return item.isAll() ? held > 0 && banked != null && HeldItems.heldCount(item, banked) == 0

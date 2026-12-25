@@ -7,8 +7,9 @@ in the style of Quest Helper.
 This is Dev Pingu's version of [Previn's B0aty HCIM Guide v3][original].
 **[What is new in this version](CHANGELOG.md)** and [every version so far](https://github.com/ProtPingu/b0aty-hcim-guide-v3/releases).
 
-> **This is a beta.** Most of the guide has not been played through with this
-> version yet. On a hardcore, check where an arrow leads before you follow it.
+> **98% of the guide is tested**, by an automatic character on a local test copy of
+> the game. On a real account it has been played up to Bank 11. On a hardcore, check
+> where an arrow leads before you follow it.
 
 [original]: https://github.com/previns/b0aty-hcim-guide-v3
 [guide]: https://oldschool.runescape.wiki/w/Guide:B0aty_HCIM_Guide_V3
@@ -21,24 +22,24 @@ colour.*
 <!-- stats: counted from guide.json, refresh with each version -->
 ## How far along it is
 
-| | This version (0.8) | Original (1.3.4) |
+| | This version (1.0) | Original (1.3.4) |
 | --- | --- | --- |
 | Quests with step-by-step guidance | **161** | 158 |
 | Quest instructions with something marked | **5,477** of 5,477 (100%) | 5,124 of 5,223 (98%) |
 | Guide steps with something to follow | **2,681** of 2,681 (100%) | 2,115 of 2,792 (75%) |
-| Guide steps that can tick themselves | **2,679** of 2,681 (99.9%) | 1,318 of 2,792 (47%) |
+| Guide steps that can tick themselves | **2,662** of 2,681 (99.3%) | 1,318 of 2,792 (47%) |
 | Achievement diary tasks guided | **217** | 217 |
 | Bank trips with a list of what to take or put away | **298** | 229 |
 | Agility courses marked | **12** | 0 |
-| Played through in game so far | Up to Bank 11 | Not stated |
-| Steps tested so far | 981 of 2,939 (33%) | Not stated |
+| Played on a real account so far | Up to Bank 11 | Not stated |
+| Steps tested so far | 2,889 of 2,939 (98%) | Not stated |
 
 Both are counted the same way, from the data inside each plugin. Quests include miniquests
 and the parts of Recipe for Disaster. Tips, notes and optional steps are left out. The
 step totals differ because this version uses a newer copy of the guide and sorts out more
 of those tips. Quest lines that are only a cutscene or a wait are left out too, since there is
-nothing to mark. Most of this version is checked against game data but not
-played yet, so [tell me](https://github.com/ProtPingu/b0aty-hcim-guide-v3/issues) if something is off.
+nothing to mark. The steps were tested on a test copy of the game that has no quests of its
+own: quest stages were given, not earned. So [tell me](https://github.com/ProtPingu/b0aty-hcim-guide-v3/issues) if something is off.
 
 This version is built on [Previn's original][original], so much of it is Previn's work. The
 quest instructions in both come from [Quest Helper](https://github.com/Zoinkwiz/quest-helper).

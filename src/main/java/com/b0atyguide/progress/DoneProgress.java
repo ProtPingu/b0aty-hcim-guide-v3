@@ -65,6 +65,9 @@ public final class DoneProgress
 
 		public boolean shopping() { return false; }
 
+		/** Whether the bank is on screen; a deposit box is not enough, as nothing can be taken out there. */
+		public boolean banking() { return false; }
+
 		public boolean sees(DoneWhen.Room room) { return false; }
 
 		/** Levels above the player's own. */
@@ -144,6 +147,19 @@ public final class DoneProgress
 			done++;
 		}
 		clickedAt = null;
+	}
+
+	/** How many of the clicks the step asks for have been made. */
+	public int getDone() { return done; }
+
+	/** Another world is the same player: the places of this step that were used stay used. */
+	public void hopped()
+	{
+		final Step step = watched;
+		final int clicks = done;
+		clear();
+		watched = step;
+		done = clicks;
 	}
 
 	/** Start afresh whenever the step changes; safe to call with the same one. */
@@ -241,6 +257,7 @@ public final class DoneProgress
 			|| rule.hasToLeave() && (!wasThere || here == null || rule.isInLeft(here))
 			|| rule.isFull() && around.freeSlots() > 0
 			|| rule.isShut() && around.shopping()
+			|| rule.isBank() && !around.banking()
 			|| rule.getRoom() != null && !around.sees(rule.getRoom())
 			|| rule.getBoost() != null && around.boosted(rule.getBoost().getSkill()) < rule.getBoost().getBy())
 		{

@@ -26,8 +26,11 @@ package com.b0atyguide.data;
 
 import java.util.Collections;
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import net.runelite.api.coords.WorldPoint;
 
 /**
@@ -176,6 +179,121 @@ public class Step
 	public Travel getTravel()
 	{
 		return travel;
+	}
+
+	/** Further from the nearest ring than this, there is another way there. */
+	private static final int RING_NEAR = 100;
+	/** As far as the walk from where an Ardougne cloak lands to the ring by it. */
+	private static final int RING_BY_CLOAK = 64;
+	/** This near to where the ring comes out, the player has no more need of one. */
+	private static final int RING_ARRIVED = 40;
+	private static final int RING_TILE = 10;
+	private static final WorldPoint CLOAK_LANDS = new WorldPoint(2606, 3221, 0);
+	private static final java.util.regex.Pattern CLOAK =
+		java.util.regex.Pattern.compile("\\b(?:ardy|ardougne) (?:cloak|cape)\\b", java.util.regex.Pattern.CASE_INSENSITIVE);
+
+	private transient Travel ring;
+	/** One vehicle for each ring, so the same ring is the same answer every time. */
+	private final transient Map<WorldPoint, Travel> ringAt = new HashMap<>();
+	private final transient Set<WorldPoint> ringShut = new HashSet<>();
+
+	/** Every ring there is as a way to where this step's code comes out, when it is known which that is. */
+	void useRings(List<List<Integer>> rings)
+	{
+		if (fairyRing == null || travel != null || text == null || text.contains("POH")) { return; }
+		// "Take Edgeville Fairy ring to CIR" has the rings for its target already.
+		if (target != null && Target.KIND_OBJECT.equals(target.getKind()) && !target.getIds().isEmpty()) { return; }
+		final List<List<Integer>> to = getDestination() != null && !getDestination().isAmbiguous()
+			? getDestination().getPoints() : Collections.emptyList();
+		final List<WorldPoint> lands = getDoneWhenPlaces();
+		final WorldPoint out = !to.isEmpty() && to.get(0).size() == 3
+			? new WorldPoint(to.get(0).get(0), to.get(0).get(1), to.get(0).get(2))
+			: lands.isEmpty() ? null : lands.get(0);
+		if (out == null) { return; }
+		final Travel by = new Travel();
+		by.place = fairyRing;
+		by.kind = "fairy_rings";
+		by.departures = new ArrayList<>();
+		for (List<Integer> one : rings)
+		{
+			final Travel.Departure from = new Travel.Departure();
+			from.id = one.get(0);
+			from.origin = one.subList(1, 4);
+			if (from.point().getPlane() == out.getPlane() && from.point().distanceTo2D(out) <= RING_TILE)
+			{
+				by.destination = from.origin;
+			}
+			else { by.departures.add(from); }
+		}
+		if (by.destination != null) { ring = by; }
+	}
+
+	/** The ring to walk to from here, as a vehicle; null where the player is there, or nowhere near one. */
+	public Travel getRingFrom(WorldPoint at)
+	{
+		if (ring == null || at == null || !com.b0atyguide.path.WaysOut.outside(at)) { return null; }
+		final WorldPoint out = new WorldPoint(ring.destination.get(0), ring.destination.get(1), ring.destination.get(2));
+		Travel.Departure best = null;
+		for (Travel.Departure one : ring.departures)
+		{
+			if (one.point().getPlane() == at.getPlane() && !ringShut.contains(one.point())
+				&& (best == null || one.point().distanceTo2D(at) < best.point().distanceTo2D(at))) { best = one; }
+		}
+		if (best == null) { return null; }
+		final Travel.Departure chosen = best;
+		final WorldPoint nearest = best.point();
+		if (out.distanceTo2D(at) <= ringArrived(out)) { return null; }
+		// With a cloak to use first, only once it has been used.
+		final boolean cloak = CLOAK.matcher(text).find();
+		if (nearest.distanceTo2D(at) > (cloak ? RING_BY_CLOAK : RING_NEAR)
+			|| cloak && nearest.distanceTo2D(CLOAK_LANDS) > RING_BY_CLOAK) { return null; }
+		return ringAt.computeIfAbsent(nearest, any ->
+		{
+			final Travel by = new Travel();
+			by.place = ring.place;
+			by.kind = ring.kind;
+			by.destination = ring.destination;
+			by.departures = new ArrayList<>();
+			ring.departures.stream().filter(one -> one.point().equals(chosen.point())).forEach(by.departures::add);
+			return by;
+		});
+	}
+
+	/** Up to halfway to the next ring: the one by Canifis is 37 from where BKR comes out, with the swamp in between. */
+	private int ringArrived(WorldPoint out)
+	{
+		int reach = RING_ARRIVED;
+		for (Travel.Departure one : ring.departures)
+		{
+			final int away = one.point().getPlane() == out.getPlane() ? one.point().distanceTo2D(out) : Integer.MAX_VALUE;
+			if (away > RING_TILE) { reach = Math.min(reach, away / 2); }
+		}
+		return reach;
+	}
+
+	/** The one in Ardougne zoo is in with the unicorns: a ring nobody can walk to is left for the next nearest. */
+	public void shutRing(WorldPoint at) { ringShut.add(at); }
+
+	/** The same, wherever the player is; for a test. */
+	public Travel getRingFromAnywhere() { return ring; }
+
+	/** Whether a ring may have to be led to, now or further on. */
+	public boolean isByRing() { return ring != null; }
+
+	private List<List<Integer>> stops;
+	private transient int stopsDone;
+
+	/** The places of a step that has several, in the order the guide has them; empty where any will do. */
+	public List<List<Integer>> getStops() { return stops == null ? Collections.emptyList() : stops; }
+
+	public void setStopsDone(int done) { stopsDone = done; }
+
+	/** The one of them that is next, or null. */
+	public WorldPoint getStop()
+	{
+		if (getStops().isEmpty()) { return null; }
+		final List<Integer> at = stops.get(Math.max(0, Math.min(stopsDone, stops.size() - 1)));
+		return new WorldPoint(at.get(0), at.get(1), at.get(2));
 	}
 
 	/** A destination with independently identified departure vehicles. */
@@ -464,6 +582,25 @@ public class Step
 		return questFollow;
 	}
 
+	private transient boolean diaryRoute;
+	private transient boolean byDiary;
+
+	/** Whether its diary task knows the way there, hop by hop: the boat, the cave, and then the thing itself. */
+	public boolean isDiaryRoute() { return diaryRoute; }
+
+	void setDiaryRoute(boolean known) { diaryRoute = known; }
+
+	/** Whether to go by the diary task's next hop just now, there being no walk to the thing itself. */
+	public boolean isByDiary() { return byDiary; }
+
+	public void setByDiary(boolean on) { byDiary = on; }
+
+	/** A diary task to do in passing, whatever quest is under way around it. */
+	public boolean isDiaryErrand()
+	{
+		return diaryTask != null && !questStep && questLead == null;
+	}
+
 	/**
 	 * Quest coordinates only own navigation when the guide has not named its
 	 * own entity. Dialogue still uses the original instruction. Keep this rule
@@ -478,6 +615,7 @@ public class Step
 		{
 			return instruction;
 		}
+		if (byDiary && !instruction.getPoint().isEmpty()) { return instruction; }
 		// Matching authoritative IDs let the quest refine a generic chest to its
 		// exact chest. An unrelated quest actor must not replace a guide errand.
 		if (target.getKind() != null && target.getKind().equals(instruction.getKind()))
@@ -490,6 +628,14 @@ public class Step
 		// Somebody the guide knows no place for, like the Mage of Zamorak: the quest does.
 		if (Target.KIND_NPC.equals(target.getKind()) && target.getPoints().isEmpty() && getDestination() == null
 			&& instruction.getPoint() != null && !instruction.getPoint().isEmpty())
+		{
+			return instruction;
+		}
+		// "Go back to the fishing platform and fish a Shrimp" names the shrimp and no place at all; the
+		// diary task it is for knows the spot. Never on a quest step, where the quest may be elsewhere.
+		if (isDiaryErrand() && target.getPoints().isEmpty()
+			&& getDestination() == null && getSpawns().isEmpty() && getSellers().isEmpty() && travel == null
+			&& inventoryAction == null && instruction.getPoint() != null && !instruction.getPoint().isEmpty())
 		{
 			return instruction;
 		}
@@ -687,6 +833,17 @@ public class Step
 		return !withdraw && text != null && BUYING.matcher(text).find();
 	}
 
+	/**
+	 * "Trade Oronwen 2x Red, Yellow, Blue, Green dye": buying, without the word for it.
+	 *
+	 * <p>Only where the goods are what finishes the step; "Trade cat in for 200 Death Runes" is a chat.
+	 */
+	public boolean isTrading()
+	{
+		return text != null && text.startsWith("Trade ") && doneWhen != null
+			&& !doneWhen.getHave().isEmpty() && doneWhen.getTalk().isEmpty();
+	}
+
 	/** Whether any of it is done at a bank, whichever words the guide has for that. */
 	public boolean isAtBank()
 	{
@@ -763,6 +920,15 @@ public class Step
 	public List<ItemRef> getPickUps()
 	{
 		return pickUps == null ? Collections.emptyList() : pickUps;
+	}
+
+	/** Who has to die for it, where the step points at something else: the Barrows brothers behind their doors. */
+	public List<String> getToKill()
+	{
+		if (doneWhen == null || doneWhen.getKill() == null) { return Collections.emptyList(); }
+		final List<String> names = doneWhen.getKill().getNames();
+		return target != null && Target.KIND_NPC.equals(target.getKind()) && target.getNames().stream()
+			.anyMatch(name -> names.stream().anyMatch(name::equalsIgnoreCase)) ? Collections.emptyList() : names;
 	}
 
 	/** What has to be put on for this step to be done. */

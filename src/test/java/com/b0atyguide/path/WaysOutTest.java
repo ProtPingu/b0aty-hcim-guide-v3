@@ -141,4 +141,29 @@ public class WaysOutTest
 		assertEquals(-1, PathFinder.costAt(PathFinder.flood(flags, null, 5, 20), 15, 20));
 		assertEquals(10, PathFinder.costAt(PathFinder.flood(flags, doors, 5, 20), 15, 20));
 	}
+
+	/** Up the west stairs of the church in Arceuus: on to the stairs into the courtyard, not back down the same. */
+	@Test
+	public void theWayOutIsTheOneThatLeadsThere()
+	{
+		final WorldPoint upstairs = new WorldPoint(1685, 3785, 1);
+		final WalkMap.Distances courtyard = WalkMap.load().to(1699, 3794);
+		assertTrue("the way in is over the upper floor", courtyard.from(1677, 3785) > 0);
+		final WaysOut.Way way = WaysOut.choose(upstairs, upstairs::distanceTo2D,
+			at -> WaysOut.outside(at) ? courtyard.from(at.getX(), at.getY()) : 0, false);
+		assertEquals(1695, way.getTo().getX());
+	}
+
+	/** Beside Lord Daquarius in Taverley Dungeon: the ladder by the entrance, too far off to be loaded. */
+	@Test
+	public void theWayOutOfABigCaveIsByTheWalk()
+	{
+		final WorldPoint daquarius = new WorldPoint(2894, 9681, 0);
+		final java.util.List<WaysOut.Way> ways = WaysOut.outOfCave(daquarius, false);
+		final java.util.List<WorldPoint> feet = new java.util.ArrayList<>();
+		ways.forEach(way -> feet.add(way.getFrom()));
+		final int which = WalkMap.load().toNearest(feet).nearest(2894, 9681);
+		assertTrue(which >= 0);
+		assertTrue(ways.get(which).getFrom().toString(), ways.get(which).getFrom().distanceTo2D(new WorldPoint(2884, 9797, 0)) <= 3);
+	}
 }

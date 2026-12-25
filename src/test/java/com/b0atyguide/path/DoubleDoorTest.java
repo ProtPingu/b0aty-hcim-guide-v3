@@ -60,4 +60,28 @@ public class DoubleDoorTest
 			assertFalse(String.valueOf(name), PathTracker.isStorage(name));
 		}
 	}
+
+	/** Upstairs in the Grand Tree: nothing between this building and the next but air. */
+	@Test
+	public void thereIsNoWalkingOnAir()
+	{
+		final int[][] flags = new int[3][3];
+		final net.runelite.api.Tile[][] tiles = new net.runelite.api.Tile[3][3];
+		tiles[1][1] = (net.runelite.api.Tile) java.lang.reflect.Proxy.newProxyInstance(getClass().getClassLoader(),
+			new Class<?>[]{net.runelite.api.Tile.class}, (self, method, args) -> null);
+		final int[][] solid = PathTracker.withoutAir(flags, tiles);
+		assertEquals(0, solid[1][1]);
+		assertTrue((solid[0][1] & CollisionDataFlag.BLOCK_MOVEMENT_FULL) != 0);
+		assertEquals("the game's own flags stay as they are", 0, flags[0][1]);
+	}
+
+	/** The elves' tripwires lie across open ground: the first one on the line, but not the one just stepped over. */
+	@Test
+	public void aWireOnTheLineIsTheNextThing()
+	{
+		final java.util.List<Point> line = java.util.Arrays.asList(new Point(5, 5), new Point(4, 5), new Point(3, 5), new Point(2, 5));
+		assertEquals(new Point(3, 5), PathTracker.firstOn(line, at -> at.x <= 3));
+		assertEquals(null, PathTracker.firstOn(line, at -> at.x == 5));
+		assertEquals(null, PathTracker.firstOn(java.util.Collections.emptyList(), at -> true));
+	}
 }

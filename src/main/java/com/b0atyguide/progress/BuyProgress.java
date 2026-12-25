@@ -172,6 +172,18 @@ public final class BuyProgress
 			item.getIds().forEach(all::remove);
 			if (!inBank && number > 0) { all.put(item.getIds().get(0), number); }
 		}
+		// "150 total" of what does not stack is never in the bag at once: what was banked on the way counts as well.
+		if (step.getItemGoal() != null && !inBank)
+		{
+			for (ItemRef item : step.getItemGoal().getHave())
+			{
+				final int number = HeldItems.heldCount(item, bought);
+				if (!item.isResolved() || item.getCount() < 2 || isFresh(step, item)
+					|| number <= HeldItems.heldCount(item, all)) { continue; }
+				item.getIds().forEach(all::remove);
+				all.put(item.getIds().get(0), number);
+			}
+		}
 		return all;
 	}
 

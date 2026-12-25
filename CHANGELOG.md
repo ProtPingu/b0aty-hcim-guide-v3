@@ -1,21 +1,86 @@
-# 0.8
+# 1.0
 
-Everything changed and fixed since 0.7. The guide's own words are never edited.
+The whole guide has now been tested from start to finish. Below is everything changed and fixed since 0.7: first what is new since 0.8, then what came with 0.8. The guide's own words are never edited.
 
 ## How much is tested
 
-**33% of the guide: 981 of 2,939 steps.** An automatic test character did those steps one by one on a local test copy of the game, mostly from Bank 12 to Bank 56. It checked the line, the highlights, the shops, the bank and whether each step ticks. The other 67% is checked against the game's data but not played yet.
+**98% of the guide: 2,889 of 2,939 steps.** In 0.8 it was 33%. An automatic test character did the steps one by one, from the first to the last, on a local test copy of the game. It checked the line, the highlights, the shops, the bank and whether each step ticks.
 
-The test copy is a bit older than the live game, so a few steps, such as those of the newest quests, could not be tested there. If a step ticks too early, does not tick or points to the wrong place, please [open an issue](https://github.com/ProtPingu/b0aty-hcim-guide-v3/issues).
+- 2,614 steps ticked by themselves when they were done.
+- 257 are tips and notes, which have nothing to do.
+- 18 are yours to tick. The game gives no sign for them, or the list has something only you can judge, such as "tick manipulation items".
+- 50 could not be tested, as the test copy is older than the live game or lacks something. What they are is at the bottom.
 
-## Changed
+**What this does not say.** The test copy has the map, the people and the items, but not the quests themselves. Quest stages, levels and most items were given to the character, not earned. On a real account the guide has been played up to Bank 11. On a hardcore, still check where an arrow leads before you follow it. The test game also ran out of memory and closed once near the end of the testing. The cause is not known, nor whether the plugin had a part in it. If a step ticks too early, does not tick or points to the wrong place, please [open an issue](https://github.com/ProtPingu/b0aty-hcim-guide-v3/issues).
+
+## New and fixed since 0.8
+
+- **No line to a fairy ring.** "Fairy Ring -> BKR" and 64 steps like it showed the code but not where to use it. The line now goes to the nearest ring you can walk to and marks it.
+- **The ring nobody can walk to.** Near Ardougne the nearest ring stands in the zoo's unicorn pen. That one is now skipped and the line goes to the next nearest.
+- **Teleports on something you wear.** "Ardy Cloak -> CKS" did not mark the cloak while it was on your back. The worn slot is now marked.
+- **Lines to the wrong one of several.** With several rocks, spots or people of the same kind, the line could lead to one far away. It now goes to the nearest one you can get to, and does not swing back and forth between two.
+- **Steps with more than one place.** "BIS, AIR" (Bank 51), the two birdhouses, the two seaweed patches and the mushtrees (Bank 63) led to one place only. The line now goes on to the next once the first is done.
+- **Shops the guide names.** "From the Stonemason Shop", "from Blast Furnace", "from Hickton's" and 6 more steps led to whichever shop was nearest. They now lead to the one that is named.
+- **No line to a shop from below ground.** In Keldagrim the shops were measured from above ground, so "Buy 10 Limestone bricks" and "Buy 40 Coal from Blast Furnace" (Bank 64) had no line. They do now, also from one cave to the next.
+- **The wrong floor.** Martin Thwait and Grace in the Rogues' Den (Bank 71), Sigmund (Bank 89) and others were looked for on a floor that does not exist, so the line sent you up or down a ladder. They are put right, and so are the Warrens shopkeeper (Bank 29) and Mori.
+- **Rope swings and long bridges.** The way back off the moss giants' island, the rope bridges by Neitiznot and 90 more crossings were missing, so the line stopped in front of them.
+- **Lines that led out of a cave you should stay in**, or to an exit with no way to it, as in the cave of the Dramen tree. The line now stays inside when that is where you need to be.
+- **A line into a cliff.** Below House on the Hill on Fossil Island (Bank 63) the line ran straight at the rock face. No way up on foot is known there, so there is none now; the mushtree takes you up.
+- **A quest's own items.** "Complete the quest (Use page on Kharedst's Memoirs)" marked the book but nothing else the quest needs. Both are now marked, as in The Forsaken Tower and Tale of the Righteous.
+- **"Trade" steps in a shop.** "Trade Oronwen 2x Red, Yellow, Blue, Green dye" did not mark the dyes in the shop.
+- **"Using it on".** "Trade cat in for 200 Death Runes by using it on a Civilian" (Bank 56) did not mark the cat.
+- **The wrong item in five bank lists** (Banks 63, 119, 122, 134 and 208), such as barley instead of barley seed.
+- **Diary steps with no place in them.** "Go back to fishing platform and fish a Shrimp" had no line. The diary task it is for knows the spot, and the line now goes there.
+- **"Ardy Cloak -> CLS Fairy Ring to get to Hazelmere"** (Bank 151) did not show its code.
+- **Answers that take two lines.** 32 answers in 6 quests, such as Martin the Master Gardener's, were not marked in the chat because the game splits them over two lines.
+- **"150 total" of something that does not stack.** "Buy 150 Steel Warhammers & Battleaxes" (Bank 85) and "Buy and smelt 150+ Silver Bars" wanted all 150 in the bag at once, so they never ticked. What you banked on the way now counts.
+- **Bank lists that turned down a better version.** 37 lists did not count an item the bank view did, such as a dragon axe, a trimmed glory, the other raw karambwanji or Rada's blessing 2, so the step stayed open. They do now.
+- **The line ended short of where the step does.** "Teleport to Ardougne & head to Underground Pass" (Bank 156) led to the middle of Ardougne, and "Enter the Temple of Ikov" (Bank 91) to solid rock. 49 steps now end where they tick off.
+- **The nearest rock, tree or person is now the shortest walk.** The plugin went by straight distance, so the line could lead 37 steps round a wall with another clay rock 17 steps away, and change its mind on the way.
+- **Diary tasks done during a quest.** "Catch Orange Salamander while passing" (Bank 101) showed the next quest step and no line. 11 such steps now lead to the diary task.
+- **The way into a dungeon for a diary task.** Pyramid Plunder's sarcophagus (Bank 102) and the Haunted Mine's mithril (Bank 200) had no line or mark from outside. The line now goes to the door, then the next one, then the thing itself.
+- **Two caves side by side.** From the H.A.M. cave the line to the Culinaromancer's Chest ran into rock. It now leads out by the trapdoor and round.
+- **"Mine Clay for Book Page 3"** (Bank 95) marked no rocks.
+- **The line started a few squares behind you** after a run, until you moved again.
+- **A small stutter** in caves and upstairs when a step had nothing to draw.
+- **The wrong exit marked for a moment** on starting a step in a cave.
+- **Who has to be killed is marked too.** Where a step names a place but waits for a kill, such as the four melee Barrows brothers (Bank 104), only the place was marked. Whoever has to die now gets an outline and an arrow as well.
+- **Shortcuts the line did not know.** It now takes stepping stones, rocks, vines and other Agility shortcuts, but only where no other way leads on. In the route check 50 walks that used to break off now go all the way, and none that worked got worse.
+- **The nearest bank is the shortest walk.** 246 steps lead to the nearest bank, and "nearest" was a straight line on the map: from Mort'ton it picked Shantay Pass (861 steps) over Varrock East (601). It now goes by the walk itself, and does not change its mind on the way.
+- **The same for people, items and shops with more than one place.** The line goes to the one that is the shortest walk, not to one behind a wall.
+- **Four talk steps never ticked** (Khorvak, Dondakan, the Snake Charmer and Servius): the game calls them by a longer name than the guide does.
+- **"Head South"** (Bank 112) led to a bird in the north, in a fenced-off corner.
+- **Quest steps that stayed open a stage too long.** "Talk to Sir Tiffy Cashien" (Wanted!, Bank 113) only ticked after you had also been back to Sir Amik. A quest stage that varies only by where you stand now counts as reached.
+- **Places you only reach over an upper floor.** The courtyard of the Arceuus church (Bear your Soul, Bank 118) has no door: you go up the stairs, across and down again. The line stopped at the wall; it now goes to the stairs, and upstairs on to the ones that lead down into the courtyard, not back the way you came.
+- **Out of big caves.** Beside Lord Daquarius in Taverley Dungeon there was no line out, because the exit nearest in a straight line is behind rock. The line now goes to the one that is really the nearest to walk to.
+- **The right boat.** Six "take the boat" steps led to the wrong dock: from Miscellania to Rellekka they pointed at Weiss, from Pest Control and Land's End to Port Sarim at Karamja, and "Take boat to Mos Le'Harmless" marked nobody. Each now goes to the boat that really lands where the step ends.
+- **Ships to and from Entrana** are known to the route map (15 walks that broke off now go all the way).
+- **Rocks that need climbing boots** count as a way, so there is a line from Tenzing over Death Plateau to the Troll Stronghold.
+- **The shortest of several shortcuts.** Where a place is only reached by something that needs a level, quest or item, the first such way found was used even if another was much shorter: from Tenzing the line went round by Rellekka (890 steps instead of about 150).
+- **Grew's island** (Watchtower): the line goes to the branch for the rope swing and marks it, and to the other one on the way back.
+- **Lumbridge Easy Diary** (Bank 148) led to Falador; Hatius Cosaintus stands in Lumbridge.
+- **Upstairs** the line no longer walks out of a building over thin air to the stairs of the next one.
+- **Elf tripwires.** In Tirannwn the line ran straight over a tripwire without a word. The wire is now marked as the next thing to click.
+- **Another gate or trapdoor of the same name.** "Head south to H.A.M. Hideout" could mark the trapdoor of Lumbridge Castle, and "All Obor" a gate two rooms on. Where the guide knows the exact thing, one of the same name further off is no longer marked.
+- **Cam Torum, the Moons of Peril caves and other caves the game keeps on an upper floor** were cut off on the route map. 12 walks inside them that broke off now go all the way, and there is a line to them from outside.
+- **Guardians of the Rift** had no way in on the route map; the line now goes to the portal in the Wizards' Tower basement.
+- **Obor's and Bryophyta's Combat Achievements** led nowhere; they now lead to the gate of each lair.
+- **"Make 10 Stamina, 10 Super Restore and 10 Prayer Potions"** (Bank 191) never ticked: 30 potions do not fit in a bag. The ones in the bank now count too.
+- **"Bank anywhere"** and "Teleport anywhere and bank" never ticked, as there is no list to take out. These 15 steps now tick once the bank is open.
+- **Trips only to put things away, or only for things you choose yourself**, never ticked, such as "Bank all but axe and coins" and "Withdraw: Combat Gear, Food & Potions". They now tick once it is put away, or once you have taken something of each and walked off. On Entrana the deposit box counts, as there is no bank.
+- **"All pies" and "All Ectotokens"** (Banks 44 and 98) were asked for again as soon as the bank was shut, so those lists never ticked.
+- **"14x Lockpick, 36x Noted Lockpick"** (Bank 167) was happy with the 36 alone. It now wants all 50.
+- **The bank at the top of Lumbridge Castle.** For "Bank anywhere" and every other step that takes the nearest bank, the line ran to the spot below it, and once you were upstairs it led off to Shantay Pass. It now marks the stairs, floor by floor, and then the bank.
+- **A number that was too high.** The page of 0.8 said 2,679 of 2,681 steps can tick themselves. It counted some bank trips that could not. With the fixes above it is now 2,662; the other 19 say what to do, and you tick them.
+
+## Changed in 0.8
 
 - **"Head to Al Kharid" now leads to who you need there.** When a step only names a town and the next one is somebody to talk to, a quest to start or something to use there, the line goes straight to them and they are marked, here Chancellor Hassan (Bank 12). 25 steps do this. The step still ticks when you reach the town.
 - **The extra rotten apple** for Mourning's End Part I (Bank 11) now comes up with "Start Biohazard until you get the samples", under "Along the way". It used to come up only after the samples, when you had already left West Ardougne.
 - The apples in the mourners' yard stay marked until you have the extra one, and its step then ticks by itself. The apple the quest puts in the cauldron does not count: before that you need two, after it one.
 - **The 5 extra pigeon cages** for One Small Favour (Bank 11) do the same. They are marked behind Jerico's house while you do Biohazard, until you have 6 full ones, or 5 once the quest's own cage has been opened. The empty cage it leaves is not marked and does not count.
 
-## Fixed
+## Fixed in 0.8
 
 - **Lines to a town that ended in the wrong place.** "Head to Al Kharid" (Bank 12) led to a spot 22 squares from where the step ticks, so it stayed open. The line to a town now ends where the step does.
 - **Lines that ended at a fence or a wall.** From Lumbridge, the line to Shantay Pass (Bank 13) ran to the fence beside the toll gate, or off to the west. The plugin now knows which ground joins up all over the map, so a line to somewhere far off goes to the gate, door or path that really leads there.
@@ -44,6 +109,19 @@ The test copy is a bit older than the live game, so a few steps, such as those o
 - 18 more steps, such as "Teleport to Ardy", now mark the spell in the spellbook.
 - **Steps that skipped ahead of the quest.** "Walk back to Falador after you get the sword" (Bank 12) pointed at Falador while you still had to talk to Thurgo. It now shows Thurgo and what to say to him until you have the sword, and then Falador.
 - Seven more steps had the same problem and now follow the quest first: the orb in Client of Kourend (Bank 29), the Temple Guardian in Priest in Peril (Bank 43), finding Percival in Holy Grail (Bank 76), the mansion in Ratcatchers (Bank 114), Pete's candlestick in Heroes' Quest (Bank 122), and Tegid and the goutweed in Eadgar's Ruse (Bank 135).
+
+## Not tested
+
+The test copy does not have these, so they are only checked against the game's data:
+
+- The Ides of Milk and Brutus, Mudfoot's Big Adventure, The Birds and the Wasps, The Writing's on the Wall and The Pandemonium.
+- Finishing Shield of Arrav, Elemental Workshop I, Creature of Fenkenstrain, Below Ice Mountain, His Faithful Servants and some stages of Recipe for Disaster.
+- Some tasks of the Lumbridge, Desert, Kourend and Western Provinces diaries.
+- The tunnels under Barrows, the sand pit on Entrana, the Bee box, and the teleport to Prifddinas.
+- The bank PIN and Count Check parts of the first bank setup step.
+- The menu of minigame teleports and the menu to build furniture in your house.
+
+A few steps have no line or mark, because the guide does not say exactly where or what, such as "Use Remaining Herbs to 76+ Herblore".
 
 ## Credits
 

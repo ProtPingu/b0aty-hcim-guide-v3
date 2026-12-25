@@ -994,8 +994,9 @@ public class B0atyGuidePlugin extends Plugin
 		final QuestHelperSteps helper = key == null ? null : guide.getQuestHelpers().get(key);
 		final QuestHelperSteps.Var var = helper == null ? null : helper.getVar();
 
-		QuestHelperSteps.Instruction instruction = null;
-		if (var != null)
+		// "Catch Orange Salamander while passing" on the way through Spirits of the Elid is the diary's.
+		QuestHelperSteps.Instruction instruction = step.isDiaryErrand() ? guide.diaryTaskFor(step) : null;
+		if (instruction == null && var != null)
 		{
 			instruction = helper.at(var.isVarbit()
 				? client.getVarbitValue(var.getId())
@@ -1129,6 +1130,11 @@ public class B0atyGuidePlugin extends Plugin
 		observations.observe(playerAt, held, vars);
 		saveQuestMemory();
 		resolvedPanel = instruction.confirmedPanel(playerAt, held, vars);
+		if (resolvedPanel == null && var != null && step.getQuestDoneAt() != null
+			&& (var.isVarbit() ? client.getVarbitValue(var.getId()) : client.getVarpValue(var.getId())) > step.getQuestDoneAt())
+		{
+			resolvedPanel = instruction.plainPanel(playerAt, held, vars);
+		}
 		return instruction.now(playerAt, held, vars);
 	}
 
@@ -1444,7 +1450,8 @@ public class B0atyGuidePlugin extends Plugin
 			quickRoute.reset();
 			sceneTracker.setQuiet(false);
 			buyProgress.pause();
-			doneProgress.clear();
+			if (event.getGameState() == GameState.HOPPING) { doneProgress.hopped(); }
+			else { doneProgress.clear(); }
 			rewardWatch.clear();
 			progressReady = false;
 			currentStep = null;
@@ -1532,7 +1539,12 @@ public class B0atyGuidePlugin extends Plugin
 		groundItems.onTick(withdrawTracker.carried());
 		approachTracker.update();
 		bankTracker.update(sceneTracker.getStep());
-		if (!sceneTracker.isQuiet()) { pathTracker.update(); }
+		countStops(sceneTracker.getStep());
+		if (!sceneTracker.isQuiet())
+		{
+			pathTracker.update();
+			if (pathTracker.takeRouteTurned()) { worldMapMarker.setStep(currentStep, lastInstruction); }
+		}
 		// Deferred out of onVarbitChanged, which runs inside a client script
 		// where Quest.getState is not allowed. A tick's delay is invisible.
 		if (rewardWatch.isWaiting() && rewardWatch.isOver(carriedNow(), client.getTickCount())) { questCheckPending = true; }
@@ -1808,12 +1820,22 @@ public class B0atyGuidePlugin extends Plugin
 		menu.setMenuEntries(entries);
 	}
 
+	/** Which of a step's places is next: one is done once the game keeps it, or it has been used. */
+	private void countStops(Step step)
+	{
+		if (step == null || step.getStops().size() < 2 || step.getDoneWhen() == null) { return; }
+		final List<DoneWhen.Var> kept = step.getDoneWhen().getVars();
+		int done = 0;
+		while (done < kept.size() && reached(kept.get(done))) { done++; }
+		step.setStopsDone(kept.isEmpty() ? doneProgress.getDone() : done);
+	}
+
 	/** Tick the current step once it has been seen to happen: arrived, talked, killed, made. */
 	private void syncDone()
 	{
-		if (!progressReady || !config.autoTickDone() || guide == null
-			|| client.getGameState() != GameState.LOGGED_IN) { return; }
+		if (!progressReady || guide == null || client.getGameState() != GameState.LOGGED_IN) { return; }
 		final Step current = progress.firstIncompleteStep(guide);
+		// Watched without the ticking as well: it knows which of a step's places have been used.
 		doneProgress.watch(current);
 		final ItemContainer inventory = client.getItemContainer(InventoryID.INV);
 		if (current == null || current.getDoneWhen() == null || inventory == null) { return; }
@@ -1822,7 +1844,8 @@ public class B0atyGuidePlugin extends Plugin
 		final Map<Integer, Integer> held = new HashMap<>(worn);
 		tally(held, inventory);
 		if (doneProgress.observe(playerAt, dialogueHighlighter.talking(), inHouse, unnoted(held), worn,
-			this::experience, this::reached, around) && questsFinished(current))
+			this::experience, this::reached, around)
+			&& config.autoTickDone() && questsFinished(current))
 		{
 			progress.setComplete(current.getId(), true);
 			saveProgress();
@@ -1869,6 +1892,9 @@ public class B0atyGuidePlugin extends Plugin
 			final Widget shop = client.getWidget(InterfaceID.Shopmain.ITEMS);
 			return shop != null && !shop.isHidden();
 		}
+
+		@Override
+		public boolean banking() { return isOpen(net.runelite.api.gameval.InterfaceID.Bankmain.ITEMS); }
 
 		@Override
 		public boolean sees(DoneWhen.Room room)

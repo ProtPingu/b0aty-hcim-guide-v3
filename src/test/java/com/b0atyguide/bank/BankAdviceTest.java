@@ -141,6 +141,26 @@ public class BankAdviceTest
 		assertTrue(new BankAdvice(plan, held.keySet(), held, amounts(WINE, 0), none, KINDS).isStocked());
 	}
 
+	/** "14x Lockpick, 36x Noted Lockpick": notes count as the item, but not for both lines. */
+	@Test
+	public void aNotedLineIsNotMetByTheOther()
+	{
+		final BankPlan plan = plan("{'take':[{'name':'Spade','ids':[952],'count':14},"
+			+ "{'name':'Spade (noted)','ids':[952],'count':36,'noted':true}]}");
+		assertFalse(advice(plan, amounts(SPADE, 36)).isStocked());
+		assertEquals("Take 14", advice(plan, amounts(SPADE, 36)).takeWord(SPADE));
+		assertTrue(advice(plan, amounts(SPADE, 50)).isStocked());
+	}
+
+	@Test
+	public void aChoiceOrADepositAloneIsNothingToTake()
+	{
+		assertTrue(advice(plan("{'open':['Food'],'openKinds':[['food']]}"), amounts()).isNothingToTake());
+		assertTrue(advice(plan("{'deposit':'all'}"), amounts()).isNothingToTake());
+		assertFalse(advice(plan("{'loadout':true}"), amounts()).isNothingToTake());
+		assertFalse(advice(plan("{" + LIST + "}"), amounts()).isNothingToTake());
+	}
+
 	@Test
 	public void anUnusablePlanIsRefused()
 	{

@@ -54,6 +54,19 @@ public class Guide
 	private Map<String, QuestHelperSteps.Instruction> courses;
 	private Map<String, String> imageHashes;
 	private List<String> preamble;
+	private List<List<Integer>> fairyRings;
+
+	/** Every fairy ring there is to walk to: what it is, and where it stands. */
+	public List<List<Integer>> getFairyRings()
+	{
+		return fairyRings == null ? Collections.emptyList() : fairyRings;
+	}
+
+	/** Told once, when the guide is read, so no step carries the whole list. */
+	void shareRings()
+	{
+		getSections().forEach(section -> section.getSteps().forEach(step -> step.useRings(getFairyRings())));
+	}
 
 	public int getSchemaVersion()
 	{
@@ -142,6 +155,26 @@ public class Guide
 	{
 		final String key = step == null ? null : step.getDiaryTask();
 		return key == null ? null : getDiaryTasks().get(key);
+	}
+
+	/** Diary errands below ground whose own task ends at the very thing the step names, and says how to get there. */
+	void markDiaryRoutes()
+	{
+		for (Section section : getSections())
+		{
+			for (Step step : section.getSteps())
+			{
+				final QuestHelperSteps.Instruction task = step.isDiaryErrand() ? diaryTaskFor(step) : null;
+				final Target target = step.getTarget();
+				if (task == null || target == null || !target.getPoints().stream().allMatch(at -> at.size() == 3
+					&& com.b0atyguide.path.WaysOut.underground(new net.runelite.api.coords.WorldPoint(at.get(0), at.get(1), at.get(2)))))
+				{
+					continue;
+				}
+				step.setDiaryRoute(!target.getPoints().isEmpty() && task.getWhenIn().stream()
+					.anyMatch(one -> !java.util.Collections.disjoint(one.getIds(), target.getIds())));
+			}
+		}
 	}
 
 	/**

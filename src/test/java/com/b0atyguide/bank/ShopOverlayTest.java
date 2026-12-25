@@ -36,6 +36,25 @@ public class ShopOverlayTest
 		assertTrue(ShopOverlay.wantedIds(forester, Map.of(KIT, 1)).isEmpty());
 	}
 
+	/** "Trade Oronwen 2x Red, Yellow, Blue, Green dye" buys without saying buy. */
+	@Test
+	public void whatIsTradedForIsRingedToo() throws Exception
+	{
+		for (Section section : new GuideLoader(new Gson()).loadBundled().getSections())
+		{
+			for (Step step : section.getSteps())
+			{
+				if ("2111f18d93".equals(step.getId()))
+				{
+					assertEquals(Set.of(1763, 1765, 1767, 1771), ShopOverlay.wantedIds(step, Map.of()));
+					assertEquals(Set.of(1767, 1771), ShopOverlay.wantedIds(step, Map.of(1763, 2, 1765, 2, 1767, 1)));
+				}
+				// Death runes for a cat are handed over, not bought.
+				if ("4f815e118d".equals(step.getId())) { assertEquals(Set.of(), ShopOverlay.wantedIds(step, Map.of())); }
+			}
+		}
+	}
+
 	@Test
 	public void aGoalSettlesWhatIsStillToBuy()
 	{

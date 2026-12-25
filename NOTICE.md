@@ -78,10 +78,14 @@ npc or object id to click, and the menu wording. Route grouping comes from
 those files' own section headers.
 
 `walk-map.bin` is made from Shortest Path's `collision-map.zip`, `transports.tsv`,
-`ships.tsv` and `boats.tsv` by `pipeline/walk_map.py`: the ground floor only, two
-bits a tile, with doors counted as open. It says how far places are from each
-other, so that a line to somewhere not loaded yet leaves by the right side. The
-line itself still follows the client's own live collision flags.
+`agility_shortcuts.tsv`, `ships.tsv` and `boats.tsv`, and one line of
+`teleportation_portals.tsv` (the way in to Guardians of the Rift), by
+`pipeline/walk_map.py`: the ground floor only, two bits a tile, with doors counted
+as open, and which stairs, caves and shortcuts lead by another floor to ground that
+nothing else leads to. The two rope swings of Grew's island are from Quest Helper.
+It says how far places are from each other, so that a line to somewhere not loaded
+yet leaves by the right side. The line itself still follows the client's own live
+collision flags.
 
 The rest of the prebuilt world collision map is not shipped.
 

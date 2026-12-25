@@ -25,6 +25,7 @@
 package com.b0atyguide.bank;
 
 import com.b0atyguide.B0atyGuideConfig;
+import com.b0atyguide.data.Step;
 import com.b0atyguide.progress.InventoryActionProgress;
 import com.b0atyguide.overlay.SceneTracker;
 import com.b0atyguide.overlay.Ring;
@@ -80,6 +81,7 @@ public class WithdrawOverlay extends WidgetItemOverlay
 	{
 		showOnBank();
 		showOnInventory();
+		showOnEquipment();
 	}
 
 	@Override
@@ -89,7 +91,17 @@ public class WithdrawOverlay extends WidgetItemOverlay
 		// withdraw, the item this step travels with, and what the quest is
 		// waiting on. Only the first is "missing" -- the player usually has the
 		// other two -- so they are separate questions.
-		final boolean inBank = inTheBank(item);
+		if (in(item, InterfaceID.WORNITEMS))
+		{
+			// "Ardy Cloak", when it is on the player's back: its teleport is on the worn item.
+			// Nothing else is looked for there, or what was just put on would still say "Wear".
+			if (config.showTeleportItem() && tracker.isTeleport(itemId))
+			{
+				mark(graphics, item, "Teleport", scene.getStep() == null ? "" : scene.getStep().getText());
+			}
+			return;
+		}
+		final boolean inBank = in(item, InterfaceID.BANKMAIN);
 		if (inBank ? renderBankPlan(graphics, itemId, item) : renderDeposit(graphics, itemId, item))
 		{
 			return;
@@ -101,7 +113,7 @@ public class WithdrawOverlay extends WidgetItemOverlay
 		// instruction in force -- the rest of the quest's shopping list is not
 		// what they need right now.
 		final String quest = !inBank && config.showQuestSteps()
-			&& (scene.getStep() == null || scene.getStep().getInventoryAction() == null)
+			&& questMarksItems(scene.getStep())
 			? targets.questWord(scene.getInstruction(), itemId) : null;
 
 		// Explicit interaction operands only. Products and supplies do not tell
@@ -153,6 +165,17 @@ public class WithdrawOverlay extends WidgetItemOverlay
 				: scene.getStep() == null ? "" : scene.getStep().getText();
 			if (!told.isEmpty()) { tooltips.add(new Tooltip(ItemDescription.wrap(told))); }
 		}
+	}
+
+	/**
+	 * Whether the quest's own items are marked as well as the step's.
+	 *
+	 * <p>"Use Knife on Banana" is about the knife and nothing else. "Complete the quest (Use page on
+	 * Kharedst's Memoirs)" is the whole quest first, and its book to read went unmarked.
+	 */
+	static boolean questMarksItems(Step step)
+	{
+		return step == null || step.getInventoryAction() == null || step.isQuestFollow();
 	}
 
 	/** The step has a list of its own, so later steps' items can wait. */
@@ -246,16 +269,14 @@ public class WithdrawOverlay extends WidgetItemOverlay
 	}
 
 	/**
-	 * Whether this slot is in the bank rather than the inventory.
+	 * Whether this slot is in the bank, or among what is worn, rather than the inventory.
 	 *
-	 * <p>One overlay draws over both, so the container has to be asked. The
-	 * teleport item is the other way round -- that one belongs in the
-	 * inventory, where the player will click it.
+	 * <p>One overlay draws over all of them, so the container has to be asked.
 	 */
-	private static boolean inTheBank(WidgetItem item)
+	private static boolean in(WidgetItem item, int container)
 	{
 		final Widget widget = item.getWidget();
 		return widget != null
-			&& WidgetUtil.componentToInterface(widget.getId()) == InterfaceID.BANKMAIN;
+			&& WidgetUtil.componentToInterface(widget.getId()) == container;
 	}
 }

@@ -123,6 +123,8 @@ public class SceneTracker
 
 	private List<Step.Seller> wantedSellers = Collections.emptyList();
 	private Set<String> namesakes = Collections.emptySet();
+	/** Marked as soon as they are there, beside whatever the step points at. */
+	private Set<String> toKill = Collections.emptySet();
 	private boolean wantNpc;
 	private boolean wantObject;
 
@@ -236,7 +238,9 @@ public class SceneTracker
 		this.step = step;
 		this.sectionLabel = sectionLabel;
 		this.instruction = instruction;
-		activeTravel = step == null || travelArrived ? null : step.getTravel();
+		activeTravel = step == null || travelArrived ? null : wayThere(step,
+			client == null || client.getLocalPlayer() == null ? lastTravelAt
+				: RealPoint.of(client, client.getLocalPlayer()));
 		if (activeTravel != null && client != null
 			&& activeTravel.atArrival(RealPoint.of(client, client.getLocalPlayer())))
 		{
@@ -263,7 +267,8 @@ public class SceneTracker
 			? Collections.emptyList() : step.getSellers();
 		final Step.Travel travel = activeTravel;
 
-		if (!usable && !hasInstruction && sellers.isEmpty() && travel == null)
+		final List<String> victims = step == null || travel != null || step.isQuestStep() ? Collections.emptyList() : step.getToKill();
+		if (!usable && !hasInstruction && sellers.isEmpty() && travel == null && victims.isEmpty())
 		{
 			// Keep the step. Most steps have nothing to outline, and the current
 			// step still has to be readable on the step overlay -- forgetting it
@@ -373,6 +378,10 @@ public class SceneTracker
 			spread = false;
 		}
 
+		toKill = new HashSet<>();
+		victims.forEach(name -> toKill.add(normalise(name)));
+		if (!toKill.isEmpty()) { wantNpc = true; }
+
 		npcs.clear();
 		objects.clear();
 		if (client != null)
@@ -420,10 +429,32 @@ public class SceneTracker
 	 */
 	public void updateTravel(WorldPoint at)
 	{
-		if (activeTravel == null || at == null || at.equals(lastTravelAt)) { return; }
+		final boolean byRing = step != null && step.isByRing() && !travelArrived;
+		if (activeTravel == null && !byRing || at == null || at.equals(lastTravelAt)) { return; }
 		lastTravelAt = at;
-		if (activeTravel.atArrival(at)) { travelArrived = true; }
+		// Out of reach of every ring there is no vehicle yet, and one may come into reach with this very step.
+		final Step.Travel by = activeTravel != null ? activeTravel : step.getRingFromAnywhere();
+		if (by.atArrival(at)) { travelArrived = true; }
+		else if (activeTravel == null && wayThere(step, at) == null) { return; }
 		apply(step, sectionLabel, instruction);
+	}
+
+	/** Go by the diary task's next hop, or by the step's own thing. Whether that was a change. */
+	public boolean followDiary(boolean on)
+	{
+		if (step == null || !step.isDiaryRoute() || step.isByDiary() == on) { return false; }
+		step.setByDiary(on);
+		apply(step, sectionLabel, instruction);
+		return true;
+	}
+
+	/** The way there was found to be no way: choose another without waiting for the player to move. */
+	public void lookAgain() { lastTravelAt = null; }
+
+	/** The boat or cart of the step, or the fairy ring to walk to for its code. */
+	private static Step.Travel wayThere(Step step, WorldPoint at)
+	{
+		return step.getTravel() != null ? step.getTravel() : step.getRingFrom(at);
 	}
 
 	public void clear()
@@ -448,6 +479,7 @@ public class SceneTracker
 		wantedNames = Collections.emptyList();
 		wantedSellers = Collections.emptyList();
 		namesakes = Collections.emptySet();
+		toKill = Collections.emptySet();
 		wantedIds = Collections.emptySet();
 		wantedAt = Collections.emptyList();
 		spread = false;
@@ -473,7 +505,7 @@ public class SceneTracker
 	{
 		// Or a tile, when that is all Quest Helper gave: the outline and the
 		// minimap arrow are exactly what those steps were missing.
-		return !wantedNames.isEmpty() || !wantedIds.isEmpty() || onTile;
+		return !wantedNames.isEmpty() || !wantedIds.isEmpty() || onTile || !toKill.isEmpty();
 	}
 
 	public Step getStep()
@@ -636,7 +668,8 @@ public class SceneTracker
 			return activeTravel.matchesDeparture(npc.getId(), realPointOf(npc), ROAM - 1)
 				|| (composition != null && activeTravel.matchesDeparture(composition.getId(), realPointOf(npc), ROAM - 1));
 		}
-		if (!wantedIds.isEmpty() && wantedIds.contains(npc.getId()))
+		if (!toKill.isEmpty() && npc.getName() != null && toKill.contains(normalise(npc.getName()))
+			|| wantedIds.contains(npc.getId()))
 		{
 			return true;
 		}
@@ -653,7 +686,7 @@ public class SceneTracker
 			return true;
 		}
 		return (nameMatches(npc.getName()) || composition != null && nameMatches(composition.getName()))
-			&& namedHere(realPointOf(npc));
+			&& namedHere(realPointOf(npc), SAME_NAME);
 	}
 
 	private boolean objectMatches(TileObject object, ObjectComposition composition)
@@ -680,14 +713,22 @@ public class SceneTracker
 		// must run on the client thread -- which every caller here already does.
 		return composition != null
 			&& (wantedIds.contains(composition.getId())
-				|| nameMatches(composition.getName()) && namedHere(realPointOf(object)));
+				|| nameMatches(composition.getName()) && namedHere(realPointOf(object), wantedIds.isEmpty() ? SAME_NAME : NEAR));
 	}
 
-	/** An altar in the desert is not the Nature Altar: one place, and this is nowhere near it. */
-	private boolean namedHere(WorldPoint at)
+	/**
+	 * An altar in the desert is not the Nature Altar: one place, and this is nowhere near it.
+	 * Scenery stays where it is, so with its id known another trapdoor two streets on is not it either.
+	 */
+	private boolean namedHere(WorldPoint at, int reach)
+	{
+		return namedHere(wantedAt, spread, at, reach);
+	}
+
+	static boolean namedHere(List<WorldPoint> wantedAt, boolean spread, WorldPoint at, int reach)
 	{
 		return spread || wantedAt.isEmpty() || at == null
-			|| wantedAt.stream().anyMatch(there -> there.distanceTo2D(at) <= SAME_NAME);
+			|| wantedAt.stream().anyMatch(there -> there.distanceTo2D(at) <= reach);
 	}
 
 	// --- scene scanning ----------------------------------------------------

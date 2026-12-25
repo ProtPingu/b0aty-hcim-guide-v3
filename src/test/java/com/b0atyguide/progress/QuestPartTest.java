@@ -123,4 +123,24 @@ public class QuestPartTest
 		assertTrue(yarlo.navigationInstruction(
 			guide.questHelperFor(yarlo).at(5).now(house, Map.of(), vars)).isNpc());
 	}
+
+	/** Bank 113: "Go back to Sir Amik" turns only on the floor of the castle, so talking to Tiffy is over. */
+	@Test
+	public void tiffyIsDoneOnceTheQuestSendsYouBack()
+	{
+		final QuestHelperSteps.Vars vars = new QuestHelperSteps.Vars()
+		{
+			@Override
+			public int varbit(int id) { return 0; }
+
+			@Override
+			public int varplayer(int id) { return 0; }
+		};
+		final QuestHelperSteps.Instruction back = guide.getQuestHelpers().get("wanted").at(5);
+		assertNull(back.confirmedPanel(new WorldPoint(2997, 3374, 0), Map.of(), vars));
+		assertEquals(Integer.valueOf(3), back.plainPanel(new WorldPoint(2997, 3374, 0), Map.of(), vars));
+		assertEquals(Integer.valueOf(3), back.plainPanel(new WorldPoint(2960, 3337, 2), Map.of(), vars));
+		// What is in the bag is not as sure.
+		assertNull(guide.getQuestHelpers().get("wanted").at(7).plainPanel(new WorldPoint(2997, 3374, 0), Map.of(), vars));
+	}
 }

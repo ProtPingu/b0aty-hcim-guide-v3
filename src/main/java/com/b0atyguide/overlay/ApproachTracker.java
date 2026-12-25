@@ -30,6 +30,7 @@ import com.b0atyguide.data.Step;
 import com.b0atyguide.data.Target;
 import com.b0atyguide.path.RealPoint;
 import com.b0atyguide.path.WaysOut;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
 import javax.inject.Inject;
@@ -119,6 +120,8 @@ public class ApproachTracker
 	private String leavingBy;
 	private WaysOut.Way leavingWay;
 	private WorldPoint leavingFrom;
+	private WorldPoint climbingTo;
+	private WorldPoint climbingFrom;
 
 	/** What the held approach was found for; null means it is not valid. */
 	private String lastStepId;
@@ -186,6 +189,28 @@ public class ApproachTracker
 					+ (composition == null ? "" : composition.getName());
 				approach = climb;
 			}
+		}
+		return approach;
+	}
+
+	/**
+	 * The stairs up to the one place of several that the route settled on, such as the bank at the top of Lumbridge
+	 * Castle for "bank anywhere". Which one that is, is not known here: most of them are on the ground.
+	 *
+	 * @return the thing to climb, or null while it is not in the scene or none is needed
+	 */
+	public TileObject climbTo(WorldPoint goal, WorldPoint here)
+	{
+		if (goal.getPlane() <= here.getPlane() || goal.getY() >= UNDERGROUND_Y || here.getY() >= UNDERGROUND_Y
+			|| goal.distanceTo2D(here) > SAME_PLACE)
+		{
+			return null;
+		}
+		if (!goal.equals(climbingTo) || !here.equals(climbingFrom))
+		{
+			climbingTo = goal;
+			climbingFrom = here;
+			approach = nearestClimbable(here, Arrays.asList(goal.getX(), goal.getY(), goal.getPlane()), CLIMB_UP);
 		}
 		return approach;
 	}
@@ -282,6 +307,8 @@ public class ApproachTracker
 		leavingBy = null;
 		leavingWay = null;
 		leavingFrom = null;
+		climbingTo = null;
+		climbingFrom = null;
 	}
 
 	private void rescan()

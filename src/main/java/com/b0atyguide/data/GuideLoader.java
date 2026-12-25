@@ -112,6 +112,8 @@ public class GuideLoader
 		// renderer will actually be handed.
 		guide.foldContinuations();
 		validate(guide);
+		guide.shareRings();
+		guide.markDiaryRoutes();
 		return guide;
 	}
 

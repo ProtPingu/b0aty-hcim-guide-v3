@@ -366,13 +366,15 @@ public class MinimapOverlay extends Overlay
 		final List<NPC> npcs = tracker.getNpcs();
 		if (!npcs.isEmpty())
 		{
-			return npcs.get(0).getMinimapLocation();
+			final NPC led = pathTracker.getDestinationNpc();
+			return (npcs.contains(led) ? led : npcs.get(0)).getMinimapLocation();
 		}
 
 		final List<TileObject> objects = tracker.getObjects();
 		if (!objects.isEmpty())
 		{
-			return objects.get(0).getMinimapLocation();
+			final TileObject led = pathTracker.getDestinationObject();
+			return (objects.contains(led) ? led : objects.get(0)).getMinimapLocation();
 		}
 
 		final WorldView view = client.getTopLevelWorldView();

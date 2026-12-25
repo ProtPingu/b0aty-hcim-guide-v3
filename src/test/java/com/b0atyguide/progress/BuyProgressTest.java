@@ -139,4 +139,30 @@ public class BuyProgressTest
 		final Step withdraw = new Gson().fromJson("{'text':'Withdraw: Coins (buy food)','withdraw':true}", Step.class);
 		assertFalse(withdraw.isBuying());
 	}
+
+	/** "Buy 150 Steel Warhammers ... (150 total)": they do not stack, so they are banked on the way. */
+	@Test
+	public void aTotalCountsWhatWasBankedOnTheWay()
+	{
+		final Section bank = section("b85", "{'id':'s1','ordinal':1,'kind':'step','text':'Buy 60 Steel Warhammers (60 total)',"
+			+ "'itemGoal':{'have':[{'name':'Steel warhammers and battleaxes','ids':[1339,1365],'count':60}]}}");
+		final Step step = bank.getSteps().get(0);
+		final Map<Integer, Integer> full = Map.of(1339, 20, 1365, 8);
+		for (int trip = 1; trip <= 3; trip++)
+		{
+			assertEquals("before trip " + trip, 28 * (trip - 1),
+				HeldItems.heldCount(step.getItemGoal().getHave().get(0), buying.counted(step, NONE, false)));
+			buying.observe(bank, step, NONE, false, false);
+			buying.observe(bank, step, full, true, false);
+			buying.observe(bank, step, full, false, true);
+			buying.observe(bank, step, NONE, false, true);
+			buying.observe(bank, step, NONE, false, false);
+			buying.observe(bank, step, NONE, false, false);
+		}
+		// Taking some back out of the bank is not buying more.
+		buying.observe(bank, step, full, false, true);
+		assertEquals(84, HeldItems.heldCount(step.getItemGoal().getHave().get(0), buying.counted(step, full, false)));
+		// Whoever has them all in the bag as notes is done as well.
+		assertEquals(99, HeldItems.heldCount(step.getItemGoal().getHave().get(0), buying.counted(step, Map.of(1339, 99), false)));
+	}
 }

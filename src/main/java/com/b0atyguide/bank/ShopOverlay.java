@@ -283,7 +283,7 @@ public class ShopOverlay extends Overlay
 		// the player carrying is written down as the step's goal instead.
 		if (step.getItemGoal() != null) { here.addAll(step.getItemGoal().getHave()); }
 		final Set<Integer> settled = new HashSet<>();
-		if (step.isBuying() && step.getDoneWhen() != null)
+		if ((step.isBuying() || step.isTrading()) && step.getDoneWhen() != null)
 		{
 			here.addAll(step.getDoneWhen().getHave());
 			for (ItemRef item : step.getDoneWhen().getOwned())

@@ -36,12 +36,16 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.Set;
 import java.util.Locale;
 import java.util.concurrent.ScheduledExecutorService;
+import java.util.function.Function;
+import java.util.function.Predicate;
+import java.util.function.ToIntFunction;
 import javax.inject.Inject;
 import javax.inject.Singleton;
 import lombok.extern.slf4j.Slf4j;
@@ -89,12 +93,13 @@ public class PathTracker
 	@Inject
 	private ScheduledExecutorService executor;
 
+	private boolean routeTurned;
 	private volatile WalkMap walkMap;
 	/** The last few places led to; working one out takes the whole map. */
 	private final Map<WorldPoint, WalkMap.Distances> distances = new LinkedHashMap<>(8, 0.75f, true)
 	{
 		@Override
-		protected boolean removeEldestEntry(Map.Entry<WorldPoint, WalkMap.Distances> eldest) { return size() > 3; }
+		protected boolean removeEldestEntry(Map.Entry<WorldPoint, WalkMap.Distances> eldest) { return size() > 5; }
 	};
 	private final Set<WorldPoint> beingWorkedOut = new HashSet<>();
 
@@ -110,6 +115,7 @@ public class PathTracker
 	private int authoredPlane;
 	private boolean authoredRoute;
 	private WorldPoint lastFrom;
+	private Point lastStands;
 	private WorldPoint lastTo;
 	private TileObject destinationObject;
 	private NPC destinationNpc;
@@ -117,8 +123,6 @@ public class PathTracker
 
 	/** Where the way out was last worked out for, and the answer. */
 	private WorldPoint wayOutFor;
-	private boolean wayOutToWilderness;
-	private WaysOut.Way wayOut;
 
 	/** Scene-local tiles from the player to the target, or empty. */
 	public List<Point> getPath()
@@ -187,6 +191,11 @@ public class PathTracker
 		return entranceObject;
 	}
 
+	/** Whom or what the line leads to, so that nothing else points at another of the same name. */
+	public NPC getDestinationNpc() { return destinationNpc; }
+
+	public TileObject getDestinationObject() { return destinationObject; }
+
 	/*
 	 * The diagnostic overlay needs to distinguish "there was no gate in the
 	 * loaded scene" from "there was a gate, but it did not bridge the two
@@ -237,6 +246,16 @@ public class PathTracker
 
 	public void clear()
 	{
+		nothingToDraw();
+		// Scene-sized and held on a singleton, so it outlives a plugin toggle
+		// if it is not dropped here as well as on a scene change.
+		onSceneChanged();
+	}
+
+	/** No line for now. The doors of the scene are kept: finding them again every tick is what made it stutter. */
+	private void nothingToDraw()
+	{
+		entranceObject = null;
 		path = Collections.emptyList();
 		lastFrom = null;
 		lastTo = null;
@@ -254,9 +273,6 @@ public class PathTracker
 		nearestVerifiedDirections = 0;
 		routeDecision = "none";
 		entryGraphCheck = "not run";
-		// Scene-sized and held on a singleton, so it outlives a plugin toggle
-		// if it is not dropped here as well as on a scene change.
-		onSceneChanged();
 	}
 
 	/**
@@ -440,6 +456,14 @@ public class PathTracker
 		transforms.invalidate();
 	}
 
+	/** Whether the step has turned to its diary task's way there, or back, since this was last asked. */
+	public boolean takeRouteTurned()
+	{
+		final boolean turned = routeTurned;
+		routeTurned = false;
+		return turned;
+	}
+
 	/** Call from a game tick. */
 	public void update()
 	{
@@ -500,7 +524,14 @@ public class PathTracker
 		authoredInstruction = null;
 		authoredRoute = false;
 		final WorldPoint from = RealPoint.of(client, client.getLocalPlayer());
-		final WorldPoint to = from == null ? null : outFirst(from, destination(from));
+		WorldPoint sought = from == null ? null : outFirst(from, destination(from));
+		if (sought != null && WaysOut.outside(from))
+		{
+			// Upstairs, with stairs up that no walk leads to, as in House on the Hill: the line would end at a cliff.
+			final WorldPoint foot = WaysOut.wayUp(sought);
+			if (foot != null && cutOff(from, foot)) { sought = null; }
+		}
+		final WorldPoint to = sought;
 		// A different *level* is a real obstacle -- a cellar is reached by its
 		// trapdoor and nothing else -- and the approach tracker answers that.
 		// A different plane in the same place is not: "Head to the Grand Tree"
@@ -508,10 +539,12 @@ public class PathTracker
 		// to get under it is ordinary ground-level walking. Comparing planes
 		// refused to draw that walk at all.
 		// Down there the map may know the ladder or the cave mouth that leads to it.
-		final boolean below = from != null && to != null && WaysOut.outside(from) && WaysOut.underground(to);
+		// And from one cave to the next: Keldagrim and the Blast Furnace are kept in two bands of the map.
+		final boolean below = from != null && to != null && WaysOut.underground(to)
+			&& (WaysOut.outside(from) || levelOf(from) != levelOf(to));
 		if (from == null || to == null || below && !leadsTo(from, to) || !below && levelOf(from) != levelOf(to))
 		{
-			clear();
+			nothingToDraw();
 			return;
 		}
 
@@ -531,12 +564,19 @@ public class PathTracker
 		// line would go on ending at a gate that is now open, with the gate
 		// still ringed. Recomputing while an entry is named costs one route on
 		// the ticks where the player is waiting to act on it.
-		if (entrance == null && from.equals(lastFrom) && to.equals(lastTo))
+		//
+		// Nor before the player is drawn where they are. The line starts at the
+		// drawn one, which trails a run by a few tiles, and it went on starting
+		// there after they had stopped.
+		final LocalPoint drawn = client.getLocalPlayer().getLocalLocation();
+		final Point stands = drawn == null ? null : new Point(drawn.getSceneX(), drawn.getSceneY());
+		if (entrance == null && from.equals(lastFrom) && to.equals(lastTo) && Objects.equals(stands, lastStands))
 		{
 			return;
 		}
 		lastFrom = from;
 		lastTo = to;
+		lastStands = stands;
 
 		final WorldView view = client.getTopLevelWorldView();
 		if (view == null)
@@ -555,7 +595,7 @@ public class PathTracker
 
 		// The player's live local position stays correct in rotated instances;
 		// the canonical wiki coordinate cannot be converted back with fromWorld.
-		final LocalPoint start = client.getLocalPlayer().getLocalLocation();
+		final LocalPoint start = drawn;
 		if (start == null)
 		{
 			clear();
@@ -582,9 +622,9 @@ public class PathTracker
 
 		final int[][] passable = doors(view);
 		describeEntryCandidates(view, to);
-		final PathTarget target = sceneTarget(view, end, maps[view.getPlane()].getFlags());
+		final PathTarget target = sceneTarget(view, end, floor(view, maps[view.getPlane()].getFlags()));
 		targetFootprint = target.describe();
-		final PathFinder.Route route = route(view, maps[view.getPlane()].getFlags(), passable, start, to, target);
+		final PathFinder.Route route = route(view, floor(view, maps[view.getPlane()].getFlags()), passable, start, to, target);
 		path = route.getPath();
 		routeDecision = route.getDecision();
 		entryGraphCheck = route.getGraphCheck();
@@ -597,8 +637,22 @@ public class PathTracker
 		entrance = boat ? null : worldPointOf(view, route.getEntrance());
 		entranceObject = boat ? null : used != null ? used : entryObjectAt(view, route.getEntrance());
 		entranceOtherHalf = boat || used != null ? null : otherHalf(view, route.getEntrance());
+		// The ground under a tripwire is open, so the line runs over it like over any other: it comes before a door.
+		final Point wire = firstOn(path, at -> offersAnyAction(entryObjectAt(view, at), STEPPED_OVER));
+		if (wire != null)
+		{
+			entrance = worldPointOf(view, wire);
+			entranceObject = entryObjectAt(view, wire);
+			entranceOtherHalf = null;
+		}
 		entranceName = nameOf(entranceObject);
 		explainShortfall(to, route);
+	}
+
+	/** The first tile of the line after the one stood on that is one of these, or null. */
+	static Point firstOn(List<Point> path, Predicate<Point> one)
+	{
+		return path.stream().skip(1).filter(one).findFirst().orElse(null);
 	}
 
 	private String nameOf(TileObject object)
@@ -1299,12 +1353,14 @@ public class PathTracker
 	 * not going into.
 	 */
 	/** A wall that offers one of these is a secret door or a locked one; anything else is furniture. */
+	private static final String[] STEPPED_OVER = {"Step-over"};
+
 	private static final String[] WALL_ACTIONS = {"Push", "Push-through", "Picklock", "Pick-lock"};
 
 	private static final String[] PASSABLE_ACTIONS = {
 		"Open", "Slash", "Pass", "Pass-through", "Go-through", "Walk-through",
 		"Climb-through", "Climb-over", "Climb over", "Climb-under",
-		"Squeeze-through", "Squeeze-past", "Jump-over", "Jump over", "Cross",
+		"Squeeze-through", "Squeeze-past", "Jump-over", "Jump over", "Cross", "Step-over",
 	};
 
 	/**
@@ -1533,12 +1589,37 @@ public class PathTracker
 	 */
 	private WorldPoint outFirst(WorldPoint from, WorldPoint to)
 	{
-		if (destinationObject != null || destinationNpc != null
-			|| !WaysOut.leaving(from, to) || WaysOut.teleports(tracker.getStep()))
+		if (to == null || destinationObject != null || destinationNpc != null || WaysOut.teleports(tracker.getStep())
+			|| !WaysOut.leaving(from, to) && !(WaysOut.underground(from) && WaysOut.underground(to) && cutOff(from, to)
+				&& roundByOutside(distances(to), wayOut(from, null))))
 		{
 			return to;
 		}
-		final WaysOut.Way way = wayOut(from, WaysOut.wilderness(to));
+		// Keldagrim to the Blast Furnace, and the cart tunnels: one cave to the next, with no going outside.
+		if (WaysOut.underground(from) && WaysOut.underground(to))
+		{
+			// Not before the map has answered: the wrong exit would stay marked until the player moves.
+			if (distances(to) == null) { return null; }
+			if (leadsTo(from, to)) { return to; }
+		}
+		// The same upstairs: the nearest stairs would stay marked until the player moves.
+		if (WaysOut.outside(to) && distances(to) == null) { return null; }
+		WaysOut.Way way = wayOut(from, to);
+		boolean wayOutWalked = way != null && walkedOut.getOrDefault(way, false);
+		if (!wayOutWalked && WaysOut.underground(from) && from.getPlane() == 0)
+		{
+			final WaysOut.Way beyond = wayOutBeyond(from, WaysOut.wilderness(to));
+			if (toBeyond == null && !beyondWays.isEmpty()) { return null; }
+			if (beyond != null)
+			{
+				way = beyond;
+				wayOutWalked = true;
+			}
+		}
+		if (way != null && !wayOutWalked && from.getPlane() == 0 && way.getFrom().getPlane() == 0
+			&& distances(way.getFrom()) == null) { return null; }
+		// A way out seen from no loaded tile may be round the corner, or in another cave altogether.
+		if (way != null && !wayOutWalked && cutOff(from, way.getFrom())) { return to; }
 		final TileObject object = approachTracker.leaveBy(way, from);
 		if (object != null)
 		{
@@ -1548,17 +1629,117 @@ public class PathTracker
 		return way == null ? to : said("the way out", way.getFrom());
 	}
 
-	/** The nearest way out that can be walked to, doors or no doors. */
-	private WaysOut.Way wayOut(WorldPoint from, boolean toWilderness)
+	/**
+	 * Whether a place in what looks like the same dungeon is reached from outside it: the H.A.M. cave runs up to
+	 * the cellar of Lumbridge Castle with rock between. Behind a lever or a locked door it is not, and the line
+	 * goes on leading to that.
+	 */
+	static boolean roundByOutside(WalkMap.Distances known, WaysOut.Way way)
+	{
+		return known != null && way != null && WaysOut.outside(way.getTo())
+			&& known.from(way.getTo().getX(), way.getTo().getY()) >= 0;
+	}
+
+	/** The way out that makes the shortest walk to a place, doors or no doors; the nearest where no place is given. */
+	private WaysOut.Way wayOut(WorldPoint from, WorldPoint to)
 	{
 		if (WaysOut.outside(from))
 		{
 			return null;
 		}
-		if (from.equals(wayOutFor) && toWilderness == wayOutToWilderness)
+		final WalkMap.Distances known = to == null || !WaysOut.outside(to) ? null : distances(to);
+		if (!from.equals(wayOutFor))
 		{
-			return wayOut;
+			waysOut.clear();
+			wayOutFor = from;
 		}
+		final List<Object> asked = Arrays.asList(to, known);
+		if (!waysOut.containsKey(asked))
+		{
+			final ToIntFunction<WorldPoint> walk = stepsInScene();
+			if (walk == null) { return null; }
+			waysOut.put(asked, WaysOut.choose(from, walk, at -> known == null ? 0
+				: WaysOut.outside(at) ? known.from(at.getX(), at.getY()) : at.distanceTo2D(to), to != null && WaysOut.wilderness(to)));
+			walkedOut.put(waysOut.get(asked), waysOut.get(asked) != null && walk.applyAsInt(waysOut.get(asked).getFrom()) >= 0);
+		}
+		return waysOut.get(asked);
+	}
+
+	/**
+	 * The way out of a cave past what is loaded: by the walk to it, since the nearest by a straight line is as often
+	 * as not behind the rock. Null until that is worked out, and where none can be walked to.
+	 */
+	private WaysOut.Way wayOutBeyond(WorldPoint from, boolean toWilderness)
+	{
+		if (beyondFrom == null || beyondFrom.distanceTo2D(from) > SAME_CAVE || beyondToWilderness != toWilderness)
+		{
+			final List<WaysOut.Way> ways = WaysOut.outOfCave(from, toWilderness);
+			beyondFrom = from;
+			beyondToWilderness = toWilderness;
+			beyondWays = ways;
+			toBeyond = null;
+			if (ways.isEmpty()) { return null; }
+			final List<WorldPoint> feet = new ArrayList<>();
+			ways.forEach(way -> feet.add(way.getFrom()));
+			executor.execute(() ->
+			{
+				WalkMap map = walkMap;
+				if (map == null) { map = walkMap = WalkMap.load(); }
+				final WalkMap.Distances found = map.toNearest(feet);
+				clientThread.invoke(() ->
+				{
+					if (ways != beyondWays) { return; }
+					toBeyond = found;
+					lastFrom = null;
+				});
+			});
+		}
+		final int which = toBeyond == null ? -1 : toBeyond.nearest(from.getX(), from.getY());
+		return which < 0 ? null : beyondWays.get(which);
+	}
+
+	/** How far to go before the ways out of a cave are gathered again. */
+	private static final int SAME_CAVE = 64;
+	private WorldPoint beyondFrom;
+	private boolean beyondToWilderness;
+	private List<WaysOut.Way> beyondWays = Collections.emptyList();
+	private WalkMap.Distances toBeyond;
+
+	/** The ways out worked out for where the player stands, by the place they lead to. */
+	private final Map<List<Object>, WaysOut.Way> waysOut = new HashMap<>();
+	private final Map<WaysOut.Way, Boolean> walkedOut = new HashMap<>();
+
+	/**
+	 * What can be walked on. Upstairs the game marks walls but not the air between two buildings, so a line went
+	 * out through the side of one and on to the stairs of the next. Where nothing at all is drawn there is no floor.
+	 */
+	private static int[][] floor(WorldView view, int[][] flags)
+	{
+		final int plane = view.getPlane();
+		final Tile[][][] tiles = plane == 0 ? null : view.getScene().getTiles();
+		return tiles == null || plane >= tiles.length || tiles[plane] == null ? flags : withoutAir(flags, tiles[plane]);
+	}
+
+	static int[][] withoutAir(int[][] flags, Tile[][] tiles)
+	{
+		final int[][] solid = new int[flags.length][];
+		for (int x = 0; x < flags.length; x++)
+		{
+			solid[x] = flags[x].clone();
+			for (int y = 0; y < solid[x].length; y++)
+			{
+				if (x < tiles.length && tiles[x] != null && y < tiles[x].length && tiles[x][y] == null)
+				{
+					solid[x][y] |= CollisionDataFlag.BLOCK_MOVEMENT_FULL;
+				}
+			}
+		}
+		return solid;
+	}
+
+	/** Steps from the player to any tile of the loaded scene, negative where there is no walking; null before it is loaded. */
+	private ToIntFunction<WorldPoint> stepsInScene()
+	{
 		final WorldView view = client.getTopLevelWorldView();
 		final CollisionData[] maps = view == null ? null : view.getCollisionMaps();
 		final LocalPoint at = client.getLocalPlayer().getLocalLocation();
@@ -1567,9 +1748,9 @@ public class PathTracker
 		{
 			return null;
 		}
-		final int[] steps = PathFinder.flood(maps[view.getPlane()].getFlags(), doors(view),
+		final int[] steps = PathFinder.flood(floor(view, maps[view.getPlane()].getFlags()), doors(view),
 			at.getSceneX(), at.getSceneY());
-		wayOut = WaysOut.choose(from, point ->
+		return point ->
 		{
 			int best = -1;
 			for (WorldPoint mapped : WorldPoint.toLocalInstance(view, point))
@@ -1584,10 +1765,7 @@ public class PathTracker
 				}
 			}
 			return best;
-		}, toWilderness);
-		wayOutFor = from;
-		wayOutToWilderness = toWilderness;
-		return wayOut;
+		};
 	}
 
 	/**
@@ -1606,6 +1784,17 @@ public class PathTracker
 		}
 
 		final Target target = step.getTarget();
+		if (step.isDiaryRoute())
+		{
+			final WorldPoint place = nearestOf(target.getPoints(), from);
+			// Not known yet, or from a tile the map has no ground on, it stays as it is.
+			if (place != null && distances(place) != null && canSay(from, place)
+				&& tracker.followDiary(!leadsTo(from, place)))
+			{
+				routeTurned = true;
+				return null;
+			}
+		}
 
 		// On another floor there is no walkable route to the target itself, so
 		// the route that matters is the one to the stairs.
@@ -1624,8 +1813,11 @@ public class PathTracker
 		}
 		if (approach != null)
 		{
+			final WorldPoint foot = RealPoint.of(client, approach.getWorldLocation());
+			// The ladder in House on the Hill, seen from the foot of the hill: a line there ends at a cliff.
+			if (WaysOut.outside(from) && cutOff(from, foot)) { return null; }
 			destinationObject = approach;
-			return said("the way up or down", RealPoint.of(client, approach.getWorldLocation()));
+			return said("the way up or down", foot);
 		}
 
 		// Quest Helper's coordinate before the guide's anything, where it is
@@ -1633,10 +1825,24 @@ public class PathTracker
 		// tracker stops looking for the guide's target once an instruction is in
 		// force -- but the guide's destination further down is still the town
 		// the step mentions, and that is the vaguer answer on a quest step.
+		// Some rings stand where only a ring goes, and seeing one is not getting to it: the next nearest,
+		// from the next tick on.
+		if (tracker.getActiveTravel() != null && step.isByRing())
+		{
+			final WorldPoint ring = tracker.getActiveTravel().nearestOrigin(from);
+			final WalkMap.Distances known = ring == null ? null : distances(ring);
+			if (known != null && canSay(from, ring) && known.fencedOff(from.getX(), from.getY()))
+			{
+				step.shutRing(ring);
+				tracker.lookAgain();
+				return null;
+			}
+		}
+		final WorldPoint stop = tracker.getActiveTravel() == null ? step.getStop() : null;
 		final List<NPC> npcs = tracker.getNpcs();
 		if (!npcs.isEmpty())
 		{
-			destinationNpc = npcs.get(0);
+			destinationNpc = nearest(npcs, npc -> RealPoint.of(client, npc), from);
 			return said("an npc in the scene", RealPoint.of(client, destinationNpc));
 		}
 		final List<TileObject> objects = tracker.getObjects();
@@ -1646,11 +1852,20 @@ public class PathTracker
 		{
 			return said("a course whose obstacles are all marked", null);
 		}
-		if (!objects.isEmpty())
+		final TileObject near = nearestObject(step, objects, stop, from);
+		if (near != null)
 		{
-			destinationObject = objects.get(0);
+			destinationObject = near;
 			return said("scenery in the scene",
 				RealPoint.of(client, destinationObject.getWorldLocation()));
+		}
+		if (stop != null)
+		{
+			// Upstairs, it is the foot of the stairs that can be walked to.
+			final WorldPoint foot = WaysOut.outside(from) ? WaysOut.wayUp(stop) : null;
+			final WorldPoint to = foot == null ? stop : foot;
+			// No way the map knows, as up to House on the Hill: a line straight at it would end at a cliff.
+			return said("the next of its places", cutOff(from, to) ? null : to);
 		}
 
 		// Quest Helper's own coordinate for what the game is waiting on. Ahead
@@ -1667,7 +1882,7 @@ public class PathTracker
 		}
 
 		// Distances outdoors are measured from where the player comes out.
-		final WorldPoint surface = WaysOut.surface(from, wayOut(from, false));
+		final WorldPoint surface = WaysOut.surface(from, wayOut(from, null));
 
 		// Board the transport before aiming at its arrival town. Loaded actors
 		// above still win, but an unloaded captain must not erase the dock.
@@ -1701,8 +1916,8 @@ public class PathTracker
 		// rendered, which is exactly when a line stops being needed.
 		if (target != null)
 		{
-			final WorldPoint nearest = nearestOf(target.getPoints(), from, surface);
-			if (nearest != null)
+			final WorldPoint nearest = nearestByWalk(target.getPoints(), from, surface);
+			if (nearest != null || target.getPoints().size() > 1)
 			{
 				return said(target.isScattered()
 					? "the nearest of the target's coordinates"
@@ -1718,23 +1933,231 @@ public class PathTracker
 		if (place != null && !place.isAmbiguous())
 		{
 			// Several only where any will do: "bank anywhere" is every bank.
-			final WorldPoint nearest = nearestOf(place.getPoints(), from, surface);
-			if (nearest != null) { return said("the place the step names", nearest); }
+			final WorldPoint nearest = nearestToWalkTo(place.getPoints(), from, surface);
+			final TileObject stairs = nearest == null || place.getPoints().size() < 2 ? null : approachTracker.climbTo(nearest, from);
+			if (stairs != null)
+			{
+				destinationObject = stairs;
+				return said("the way up or down", RealPoint.of(client, stairs.getWorldLocation()));
+			}
+			if (nearest != null || place.getPoints().size() > 1) { return said("the place the step names", nearest); }
 		}
 
 		// Last: the nearest shop that sells what the step says to buy. Only when
 		// the guide named no place of its own -- "Buy 2x Bronze Med Helm in
 		// Barbarian Village" says where to go and must not be answered with a
 		// shop in Varrock because the player happens to be standing in it.
-		final WorldPoint seller = nearestSeller(step, surface);
-		if (seller != null)
+		final List<List<Integer>> selling = selling(step);
+		if (!selling.isEmpty())
 		{
-			return said("the nearest shop that sells it", seller);
+			return said("the nearest shop that sells it", nearestByWalk(selling, from, surface));
 		}
 
 		// Only into silence, like the world map marker: the nearest place the
 		// step's item lies on the ground.
-		return said("where the item lies", nearestSpawn(step, from, surface));
+		return said("where the item lies", nearestByWalk(lying(step), from, surface));
+	}
+
+	/** How much nearer another has to be before the line turns round to it. */
+	private static final int CLEARLY = 4;
+
+	/** The nearest of them, but the one already led to unless another is clearly nearer. */
+	static <T> T nearest(List<T> things, Function<T, WorldPoint> where, WorldPoint from, T led)
+	{
+		return nearest(things, where, at -> straight(from, at), led);
+	}
+
+	static <T> T nearest(List<T> things, Function<T, WorldPoint> where, ToIntFunction<WorldPoint> far, T led)
+	{
+		T best = null;
+		int closest = Integer.MAX_VALUE;
+		int still = Integer.MAX_VALUE;
+		for (T thing : things)
+		{
+			final WorldPoint at = where.apply(thing);
+			if (at == null) { continue; }
+			final int away = far.applyAsInt(at);
+			if (thing == led) { still = away; }
+			if (away < closest) { closest = away; best = thing; }
+		}
+		return still < Integer.MAX_VALUE && still <= closest + CLEARLY ? led : best;
+	}
+
+	private static int straight(WorldPoint from, WorldPoint at)
+	{
+		return at.distanceTo2D(from) + Math.abs(at.getPlane() - from.getPlane()) * PLANE_COST;
+	}
+
+	/** More than any walk within the loaded scene. */
+	private static final int NO_WALK = 20_000;
+
+	/**
+	 * How far it is to walk to beside something, doors or no doors. Clay rocks ten squares off behind the wall of
+	 * the Dwarven Mine are thirty-seven steps, and others are fifteen. What no walk leads to comes after all that do.
+	 *
+	 * @param steps the walk to a tile, or negative where there is none
+	 */
+	static int walkTo(WorldPoint from, WorldPoint at, ToIntFunction<WorldPoint> steps)
+	{
+		for (int ring = 0; ring <= ARMS_LENGTH; ring++)
+		{
+			int best = Integer.MAX_VALUE;
+			for (int dx = -ring; dx <= ring; dx++)
+			{
+				for (int dy = -ring; dy <= ring; dy++)
+				{
+					if (Math.max(Math.abs(dx), Math.abs(dy)) != ring) { continue; }
+					final int cost = steps.applyAsInt(at.dx(dx).dy(dy));
+					if (cost >= 0) { best = Math.min(best, cost); }
+				}
+			}
+			if (best < Integer.MAX_VALUE) { return best + ring; }
+		}
+		return NO_WALK + straight(from, at);
+	}
+
+	/** Behind a counter, or in the middle of a big tree. */
+	private static final int ARMS_LENGTH = 3;
+
+	private Object ledTo;
+
+	private <T> T nearest(List<T> things, Function<T, WorldPoint> where, WorldPoint from)
+	{
+		@SuppressWarnings("unchecked") final T led = things.contains(ledTo) ? (T) ledTo : null;
+		final ToIntFunction<WorldPoint> steps = things.size() < 2 ? null : stepsInScene();
+		final T best = steps == null ? nearest(things, where, from, led)
+			: nearest(things, where, at -> walkTo(from, at, steps), led);
+		ledTo = best;
+		return best == null && !things.isEmpty() ? things.get(0) : best;
+	}
+
+	/** Places found out to have no way to them, for the step they were found out on. */
+	private final Set<WorldPoint> noWay = new HashSet<>();
+	private Step noWayFor;
+
+	/**
+	 * The nearest of the step's things that can be got to, or null when none is here.
+	 *
+	 * <p>One at a time: working out a place takes the whole map, and only a few are kept.
+	 *
+	 * @param stop the place they have to be at, or null for any
+	 */
+	private TileObject nearestObject(Step step, List<TileObject> objects, WorldPoint stop, WorldPoint from)
+	{
+		if (step != noWayFor) { noWay.clear(); noWayFor = step; }
+		final Function<TileObject, WorldPoint> where = object -> RealPoint.of(client, object.getWorldLocation());
+		final List<TileObject> here = new ArrayList<>();
+		final List<TileObject> open = new ArrayList<>();
+		for (TileObject object : objects)
+		{
+			final WorldPoint at = where.apply(object);
+			if (stop != null && (at == null || at.getPlane() != stop.getPlane() || at.distanceTo2D(stop) > AT_STOP)) { continue; }
+			here.add(object);
+			if (!noWay.contains(at)) { open.add(object); }
+		}
+		if (here.isEmpty()) { return null; }
+		final TileObject best = nearest(open.isEmpty() ? here : open, where, from);
+		final WorldPoint at = where.apply(best);
+		if (open.size() > 1 && cutOff(from, at)) { noWay.add(at); }
+		return best;
+	}
+
+	/**
+	 * Whichever of several places is the shortest walk. By a straight line the nearest bank to Mort'ton is Shantay
+	 * Pass, over the river, where the one in Varrock is far less of a walk. Null until that is worked out, and
+	 * where no walk leads to any of them.
+	 */
+	private WorldPoint nearestToWalkTo(List<List<Integer>> places, WorldPoint from, WorldPoint surface)
+	{
+		// Upstairs it goes by the foot of the stairs, as an upper bank does: the one at the top of Lumbridge Castle
+		// is right there for somebody on the stairs to it, and not further than Shantay Pass.
+		final WorldPoint start = from == null || from.getPlane() == 0 || WaysOut.underground(from) ? from : surface;
+		if (places.size() < 2 || places.size() > MOST_PLACES || start == null || start.getPlane() != 0 || !WaysOut.outside(start) || WaysOut.wilderness(start))
+		{
+			return nearestOf(places, from, surface);
+		}
+		if (!places.equals(severalPlaces))
+		{
+			final List<WorldPoint> open = new ArrayList<>();
+			for (List<Integer> raw : places)
+			{
+				final WorldPoint one = pointOf(raw);
+				if (one != null && !WaysOut.underground(one) && !WaysOut.wilderness(one)) { open.add(one); }
+			}
+			severalPlaces = places;
+			severalOpen = open;
+			toSeveral = null;
+			nearestOfSeveral = null;
+			if (!open.isEmpty()) { workOutNearest(places, open); }
+		}
+		if (severalOpen.isEmpty()) { return nearestOf(places, from, surface); }
+		final WalkMap.Distances known = toSeveral;
+		// In a doorway or on a bridge the map has no ground: whatever it was a step ago.
+		if (known != null && walkMap.ground(start.getX(), start.getY()))
+		{
+			final int which = known.nearest(start.getX(), start.getY());
+			nearestOfSeveral = which < 0 ? null : severalOpen.get(which);
+		}
+		// Under the middle of a building there may be no floor to go by.
+		return nearestOfSeveral == null && known != null && from.getPlane() != 0 && !walkMap.ground(start.getX(), start.getY())
+			? nearestOf(places, from, surface) : nearestOfSeveral;
+	}
+
+	/** The same, but the nearest by a straight line where no walk leads to any: a boat or a teleport does. */
+	private WorldPoint nearestByWalk(List<List<Integer>> places, WorldPoint from, WorldPoint surface)
+	{
+		final WorldPoint nearest = nearestToWalkTo(places, from, surface);
+		return nearest == null && toSeveral != null ? nearestOf(places, from, surface) : nearest;
+	}
+
+	/** What a byte can tell apart. */
+	private static final int MOST_PLACES = 255;
+
+	private void workOutNearest(List<List<Integer>> places, List<WorldPoint> open)
+	{
+		final List<WorldPoint> feet = new ArrayList<>();
+		for (WorldPoint one : open)
+		{
+			final WorldPoint foot = one.getPlane() == 0 ? one : WaysOut.wayUp(one);
+			feet.add(foot == null ? one : foot);
+		}
+		executor.execute(() ->
+		{
+			WalkMap map = walkMap;
+			if (map == null) { map = walkMap = WalkMap.load(); }
+			final WalkMap.Distances found = map.toNearest(feet);
+			clientThread.invoke(() ->
+			{
+				if (places != severalPlaces) { return; }
+				toSeveral = found;
+				lastFrom = null;
+			});
+		});
+	}
+
+	private List<List<Integer>> severalPlaces;
+	private List<WorldPoint> severalOpen = Collections.emptyList();
+	private WalkMap.Distances toSeveral;
+	private WorldPoint nearestOfSeveral;
+
+	/** Something as big as a tree house is not at the very tile it is said to be at. */
+	private static final int AT_STOP = 5;
+
+	/** Whether the map can tell: not from a tile it has no ground on, nor out of the Wilderness, which it never crosses. */
+	private boolean canSay(WorldPoint from, WorldPoint to)
+	{
+		final WalkMap map = walkMap;
+		return map != null && map.ground(from.getX(), from.getY())
+			&& (WaysOut.wilderness(to) || !WaysOut.wilderness(from));
+	}
+
+	/** Whether the map is sure there is no walking there; not yet knowing is not being sure. */
+	private boolean cutOff(WorldPoint from, WorldPoint to)
+	{
+		if (to == null || from.getPlane() != 0 || to.getPlane() != 0) { return false; }
+		if (!canSay(from, to)) { return false; }
+		final WalkMap.Distances known = distances(to);
+		return known != null && known.from(from.getX(), from.getY()) < 0;
 	}
 
 	/**
@@ -1757,25 +2180,19 @@ public class PathTracker
 	/** The closest tile any of the step's ground items lies on, or null. */
 	static WorldPoint nearestSpawn(Step step, WorldPoint from)
 	{
-		return nearestSpawn(step, from, from);
+		return nearestOf(lying(step), from);
 	}
 
-	private static WorldPoint nearestSpawn(Step step, WorldPoint from, WorldPoint surface)
+	private static List<List<Integer>> lying(Step step)
 	{
 		final List<List<Integer>> lying = new ArrayList<>();
 		for (Step.Spawn spawn : step.getSpawns())
 		{
 			lying.addAll(spawn.getPoints());
 		}
-		return nearestOf(lying, from, surface);
+		return lying;
 	}
 
-	/**
-	 * Whichever shopkeeper is closest, or null when the step names none.
-	 *
-	 * <p>Straight-line distance, not walking distance: the point of this is to
-	 * choose between shops in different cities, and at that range the two agree.
-	 */
 	static QuestHelperSteps.Instruction routingInstruction(Step step,
 		QuestHelperSteps.Instruction instruction)
 	{
@@ -1786,28 +2203,16 @@ public class PathTracker
 		return step.navigationInstruction(instruction);
 	}
 
-	private static WorldPoint nearestSeller(Step step, WorldPoint from)
+	static WorldPoint nearestSeller(Step step, WorldPoint from, WorldPoint surface)
 	{
-		WorldPoint best = null;
-		int closest = Integer.MAX_VALUE;
-		for (Step.Seller seller : step.getSellers())
-		{
-			for (List<Integer> raw : seller.getPoints())
-			{
-				if (raw == null || raw.size() < 3)
-				{
-					continue;
-				}
-				final WorldPoint at = new WorldPoint(raw.get(0), raw.get(1), raw.get(2));
-				final int away = Math.abs(at.getX() - from.getX())
-					+ Math.abs(at.getY() - from.getY());
-				if (away < closest)
-				{
-					closest = away;
-					best = at;
-				}
-			}
-		}
-		return best;
+		return nearestOf(selling(step), from, surface);
 	}
+
+	private static List<List<Integer>> selling(Step step)
+	{
+		final List<List<Integer>> selling = new ArrayList<>();
+		for (Step.Seller seller : step.getSellers()) { selling.addAll(seller.getPoints()); }
+		return selling;
+	}
+
 }

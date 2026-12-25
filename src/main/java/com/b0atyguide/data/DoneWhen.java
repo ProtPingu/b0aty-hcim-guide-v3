@@ -186,6 +186,8 @@ public final class DoneWhen
 	/** Judged once the shop is closed, where how many to buy is the player's to say. */
 	private boolean shut;
 	private boolean house;
+	/** The bank is open: all that "Bank anywhere" asks. */
+	private boolean bank;
 
 	public boolean hasPlace() { return at != null && !at.isEmpty(); }
 
@@ -262,12 +264,14 @@ public final class DoneWhen
 	/** Inside the player's own house. */
 	public boolean isHouse() { return house; }
 
+	public boolean isBank() { return bank; }
+
 	public boolean isValid()
 	{
 		if (!hasPlace() && getTalk().isEmpty() && kill == null && getHave().isEmpty()
 			&& getWear().isEmpty() && getGone().isEmpty() && getVars().isEmpty() && getXps().isEmpty() && !house
 			&& getOwned().isEmpty() && getNoneLeft().isEmpty() && getOnly().isEmpty() && did == null && room == null
-			&& boost == null && left == null && !full && getAnyVars().isEmpty())
+			&& boost == null && left == null && !full && !bank && getAnyVars().isEmpty())
 		{
 			return false;
 		}

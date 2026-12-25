@@ -264,6 +264,37 @@ public class QuestHelperSteps
 		}
 
 		/**
+		 * The same, but trusting a choice all of whose branches are here and turn only on where the player is and
+		 * what the game keeps: "Go back to Sir Amik" varies by the floor of the castle and by nothing else. Only to
+		 * be asked once the quest's own number has moved on.
+		 */
+		public Integer plainPanel(WorldPoint at, Map<Integer, Integer> held, Vars vars)
+		{
+			return plainPanel(at, held, vars, 0);
+		}
+
+		private Integer plainPanel(WorldPoint at, Map<Integer, Integer> held, Vars vars, int depth)
+		{
+			if (depth > MAX_NESTING || !isPlain()) { return null; }
+			for (Instruction branch : getWhenIn())
+			{
+				// One without a number of its own is still inside this one.
+				if (branch.when.holds(at, held, vars))
+				{
+					final Integer inside = branch.plainPanel(at, held, vars, depth + 1);
+					return inside == null && branch.isPlain() && branch.panel == null ? panel : inside;
+				}
+			}
+			return panel;
+		}
+
+		private boolean isPlain()
+		{
+			return !conditional || getWhenIn().size() == branches
+				&& getWhenIn().stream().allMatch(branch -> branch.when != null && branch.when.isPlain());
+		}
+
+		/**
 		 * A chosen branch may be a conditional in its own right.
 		 *
 		 * <p>Quest Helper nests them freely -- a ConditionalStep handed to a
@@ -596,6 +627,16 @@ public class QuestHelperSteps
 		public boolean milestoneSatisfied(Vars vars)
 		{
 			return holds(null, Collections.emptyMap(), vars);
+		}
+
+		/** Whether it asks only about places and the game's own numbers. */
+		private boolean isPlain()
+		{
+			if (not != null) { return not.isPlain(); }
+			if (all != null) { return all.stream().allMatch(Requirement::isPlain); }
+			if (any != null) { return any.stream().allMatch(Requirement::isPlain); }
+			return memory == null && once == null && dialog == null && strongest == null && here == null
+				&& open == null && widget == null && item == null && (var != null || zone != null);
 		}
 
 		public boolean holds(WorldPoint at, Map<Integer, Integer> held, Vars vars)

@@ -22,6 +22,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -72,8 +73,12 @@ public final class WalkMap
 		/** What to use, or less than nothing for a boat. */
 		final int object;
 
-		Crossing(int fromX, int fromY, int toX, int toY, int object)
+		/** How long a walk it is: one, but up the stairs and over the upper floor of a building is more. */
+		final int steps;
+
+		Crossing(int fromX, int fromY, int toX, int toY, int object, int steps)
 		{
+			this.steps = steps;
 			this.fromX = fromX;
 			this.fromY = fromY;
 			this.toX = toX;
@@ -102,10 +107,12 @@ public final class WalkMap
 				in.readFully(cells);
 				map.squares.put(square(x * SIDE, y * SIDE), cells);
 			}
-			map.read(in, map.crossings);
-			map.read(in, map.needing);
-			map.read(in, map.down);
-			map.read(in, map.downNeeding);
+			map.read(in, map.crossings, false);
+			map.read(in, map.needing, false);
+			map.read(in, map.down, false);
+			map.read(in, map.downNeeding, false);
+			map.read(in, map.needing, true);
+			map.read(in, map.downNeeding, true);
 		}
 		catch (IOException ex)
 		{
@@ -114,11 +121,12 @@ public final class WalkMap
 		return map;
 	}
 
-	private void read(DataInputStream in, Map<Integer, List<Crossing>> into) throws IOException
+	private void read(DataInputStream in, Map<Integer, List<Crossing>> into, boolean steps) throws IOException
 	{
 		for (int left = in.readInt(); left > 0; left--)
 		{
-			cross(into, new Crossing(in.readShort(), in.readShort(), in.readShort(), in.readShort(), in.readInt()));
+			cross(into, new Crossing(in.readShort(), in.readShort(), in.readShort(), in.readShort(), in.readInt(),
+				steps ? in.readInt() : 1));
 		}
 	}
 
@@ -139,7 +147,7 @@ public final class WalkMap
 				{
 					if (one.fromX >= minX && one.fromY >= minY && one.fromX < minX + size && one.fromY < minY + size
 						&& to.from(one.toX, one.toY) >= 0
-						&& to.from(one.fromX, one.fromY) == to.from(one.toX, one.toY) + 1)
+						&& to.from(one.fromX, one.fromY) == to.from(one.toX, one.toY) + one.steps)
 					{
 						found.add(one);
 					}
@@ -166,7 +174,7 @@ public final class WalkMap
 	/** A way from one tile to another, for a test. */
 	void join(int fromX, int fromY, int toX, int toY, boolean needsSomething)
 	{
-		cross(needsSomething ? needing : crossings, new Crossing(fromX, fromY, toX, toY, 1));
+		cross(needsSomething ? needing : crossings, new Crossing(fromX, fromY, toX, toY, 1, 1));
 	}
 
 	private static int tile(int x, int y) { return x << 16 | y; }
@@ -194,7 +202,7 @@ public final class WalkMap
 		return ground(x, y) || below && (down.containsKey(tile(x, y)) || downNeeding.containsKey(tile(x, y)));
 	}
 
-	private boolean ground(int x, int y)
+	boolean ground(int x, int y)
 	{
 		return open(x, y, 3) || open(x, y - 1, 1) || open(x - 1, y, 2);
 	}
@@ -216,6 +224,28 @@ public final class WalkMap
 				@Override
 				public boolean beside(int x, int y) { return beside.contains(tile(baseX + x, baseY + y)); }
 			};
+		}
+
+		/** The few tiles that are all there is to walk on around the place, or null where it is not shut in. */
+		private Set<Integer> pen;
+
+		/** Whether the place is fenced off from there: {@link #from} then leads to the fence, as near as can be. */
+		boolean fencedOff(int x, int y) { return from(x, y) < 0 || pen != null && !pen.contains(tile(x, y)); }
+
+		/** Which of several places is the nearest to walk to, by square; null where there is only one. */
+		private Map<Integer, byte[]> whose;
+
+		/** Which of the places asked for is the shortest walk from there, or negative where none can be walked to. */
+		int nearest(int x, int y)
+		{
+			return from(x, y) < 0 ? -1 : whose == null ? 0 : whose.get(square(x, y))[at(x, y)] & 0xFF;
+		}
+
+		private boolean set(int x, int y, int distance, int place)
+		{
+			if (!set(x, y, distance)) { return false; }
+			if (whose != null) { whose.computeIfAbsent(square(x, y), any -> new byte[TILES])[at(x, y)] = (byte) place; }
+			return true;
 		}
 
 		/** Negative where there is no walking there. */
@@ -261,14 +291,31 @@ public final class WalkMap
 	{
 		final Distances found = new Distances();
 		final Queue queue = new Queue();
+		start(toX, toY, 0, found, queue);
+		return spread(toX, toY, found, queue);
+	}
+
+	/** Steps to whichever of several places outside is the shortest walk, and which one that is. */
+	Distances toNearest(List<WorldPoint> places)
+	{
+		final Distances found = new Distances();
+		found.whose = new HashMap<>();
+		final Queue queue = new Queue();
+		for (int i = 0; i < places.size(); i++) { start(places.get(i).getX(), places.get(i).getY(), i, found, queue); }
+		return spread(places.get(0).getX(), places.get(0).getY(), found, queue);
+	}
+
+	private void start(int toX, int toY, int place, Distances found, Queue queue)
+	{
+		final int before = queue.size;
 		// A counter, a tree, the middle of a building: whatever ground is nearest.
-		for (int ring = 0; ring <= NEAR && queue.size == 0; ring++)
+		for (int ring = 0; ring <= NEAR && queue.size == before; ring++)
 		{
 			for (int x = toX - ring; x <= toX + ring; x++)
 			{
 				for (int y = toY - ring; y <= toY + ring; y++)
 				{
-					if (Math.max(Math.abs(x - toX), Math.abs(y - toY)) == ring && ground(x, y) && found.set(x, y, ring))
+					if (Math.max(Math.abs(x - toX), Math.abs(y - toY)) == ring && ground(x, y) && found.set(x, y, ring, place))
 					{
 						found.beside.add(tile(x, y));
 						queue.add(tile(x, y));
@@ -276,43 +323,68 @@ public final class WalkMap
 				}
 			}
 		}
+	}
+
+	private Distances spread(int toX, int toY, Distances found, Queue queue)
+	{
 		final boolean wild = wilderness(toX, toY);
 		final boolean below = WaysOut.underground(new WorldPoint(toX, toY, 0));
 		int head = 0;
 		int needed = 0;
 		int around = 0;
+		// Where the ways that need something start, nearest first, each let in when the walk has come that far.
+		final List<int[]> waiting = new ArrayList<>();
+		int let = 0;
 		while (true)
 		{
-			while (head < queue.size)
+			while (head < queue.size || let < waiting.size())
 			{
+				final int far = head < queue.size ? found.from(queue.tiles[head] >> 16, queue.tiles[head] & 0xFFFF) + 1
+					: waiting.get(let)[0];
+				for (; let < waiting.size() && waiting.get(let)[0] <= far; let++)
+				{
+					final int[] start = waiting.get(let);
+					if (found.set(start[1] >> 16, start[1] & 0xFFFF, start[0], start[2])) { queue.add(start[1]); }
+				}
+				if (head == queue.size) { continue; }
 				final int here = queue.tiles[head++];
 				final int x = here >> 16;
 				final int y = here & 0xFFFF;
 				final int next = found.from(x, y) + 1;
+				final int place = found.nearest(x, y);
 				for (int dir = 0; dir < DX.length; dir++)
 				{
 					final int nx = x + DX[dir];
 					final int ny = y + DY[dir];
-					if (step(x, y, DX[dir], DY[dir]) && (wild || !wilderness(nx, ny)) && found.set(nx, ny, next))
+					if (step(x, y, DX[dir], DY[dir]) && (wild || !wilderness(nx, ny)) && found.set(nx, ny, next, place))
 					{
 						queue.add(tile(nx, ny));
 					}
 				}
-				follow(crossings.get(here), next, wild, found, queue);
-				if (below) { follow(down.get(here), next, wild, found, queue); }
+				follow(crossings.get(here), next, place, wild, found, queue);
+				if (below) { follow(down.get(here), next, place, wild, found, queue); }
 			}
-			while (needed < queue.size && head == queue.size)
+			waiting.clear();
+			let = 0;
+			while (needed < queue.size)
 			{
 				final int here = queue.tiles[needed++];
 				final int next = found.from(here >> 16, here & 0xFFFF) + 1;
-				follow(needing.get(here), next, wild, found, queue);
-				if (below) { follow(downNeeding.get(here), next, wild, found, queue); }
+				final int place = found.nearest(here >> 16, here & 0xFFFF);
+				await(needing.get(here), next, place, wild, found, waiting);
+				if (below) { await(downNeeding.get(here), next, place, wild, found, waiting); }
 			}
-			if (head < queue.size) { continue; }
+			waiting.sort(Comparator.comparingInt(start -> start[0]));
+			if (!waiting.isEmpty()) { continue; }
 			// The wiki's pin for the Agility Pyramid is inside it: lead to the ground nearest to it.
-			while (head == queue.size && queue.size < POCKET && around < AROUND)
+			while (found.whose == null && head == queue.size && queue.size < POCKET && around < AROUND)
 			{
 				around++;
+				if (found.pen == null)
+				{
+					found.pen = new HashSet<>();
+					for (int i = 0; i < queue.size; i++) { found.pen.add(queue.tiles[i]); }
+				}
 				for (int x = toX - around; x <= toX + around; x++)
 				{
 					for (int y = toY - around; y <= toY + around; y++)
@@ -330,14 +402,26 @@ public final class WalkMap
 		}
 	}
 
-	private static void follow(List<Crossing> starts, int distance, boolean wild, Distances found, Queue queue)
+	private static void follow(List<Crossing> starts, int distance, int place, boolean wild, Distances found, Queue queue)
 	{
 		if (starts == null) { return; }
 		for (Crossing start : starts)
 		{
 			final int x = start.fromX;
 			final int y = start.fromY;
-			if ((wild || !wilderness(x, y)) && found.set(x, y, distance)) { queue.add(tile(x, y)); }
+			if ((wild || !wilderness(x, y)) && found.set(x, y, distance - 1 + start.steps, place)) { queue.add(tile(x, y)); }
+		}
+	}
+
+	private static void await(List<Crossing> starts, int distance, int place, boolean wild, Distances found, List<int[]> waiting)
+	{
+		if (starts == null) { return; }
+		for (Crossing start : starts)
+		{
+			if ((wild || !wilderness(start.fromX, start.fromY)) && found.from(start.fromX, start.fromY) < 0)
+			{
+				waiting.add(new int[]{distance - 1 + start.steps, tile(start.fromX, start.fromY), place});
+			}
 		}
 	}
 

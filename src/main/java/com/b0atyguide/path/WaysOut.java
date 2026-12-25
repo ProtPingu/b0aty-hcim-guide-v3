@@ -23,6 +23,7 @@ import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.Collections;
 import java.util.List;
 import java.util.function.Predicate;
@@ -154,6 +155,16 @@ public final class WaysOut
 	 */
 	static Way choose(WorldPoint here, ToIntFunction<WorldPoint> walk, boolean toWilderness)
 	{
+		return choose(here, walk, at -> 0, toWilderness);
+	}
+
+	/**
+	 * The same, by the whole of the walk: down the nearest stairs again is no way to the courtyard behind them.
+	 *
+	 * @param onward steps from where a way comes out to the place, or a negative number when it cannot be reached
+	 */
+	static Way choose(WorldPoint here, ToIntFunction<WorldPoint> walk, ToIntFunction<WorldPoint> onward, boolean toWilderness)
+	{
 		final Predicate<Way> safe = way -> toWilderness || !wilderness(way.to);
 		Way best = null;
 		int closest = Integer.MAX_VALUE;
@@ -168,9 +179,11 @@ public final class WaysOut
 				continue;
 			}
 			final int steps = walk.applyAsInt(way.from);
-			if (steps >= 0 && steps < closest)
+			final int rest = steps < 0 ? 0 : onward.applyAsInt(way.to);
+			final int whole = steps + (rest < 0 ? NO_WAY_ON : rest);
+			if (steps >= 0 && whole < closest)
 			{
-				closest = steps;
+				closest = whole;
 				best = way;
 			}
 			if (away < furthest)
@@ -181,6 +194,41 @@ public final class WaysOut
 		}
 		// Upstairs, the building next door has stairs too; a cave goes on.
 		return best != null || !underground(here) ? best : far;
+	}
+
+	/** The ways from a cave to the open that are anywhere near, at most as many as a byte can tell apart. */
+	static List<Way> outOfCave(WorldPoint here, boolean toWilderness)
+	{
+		final List<Way> near = new ArrayList<>();
+		for (Way way : WAYS)
+		{
+			if (way.from.getPlane() == here.getPlane() && underground(way.from) && outside(way.to)
+				&& way.from.distanceTo2D(here) <= CAVE && (toWilderness || !wilderness(way.to))) { near.add(way); }
+		}
+		near.sort(Comparator.comparingInt(way -> way.from.distanceTo2D(here)));
+		return near.size() > 255 ? new ArrayList<>(near.subList(0, 255)) : near;
+	}
+
+	/** As far as a dungeon goes. */
+	private static final int CAVE = 250;
+
+	/** More than any walk: taken only when nothing else leads out. */
+	private static final int NO_WAY_ON = 100_000;
+
+	/** How far from where stairs come up a thing on that floor may be. */
+	private static final int SAME_FLOOR = 24;
+
+	/** Where the stairs up to a place start from outside: where the nearest way out of there ends. Or null. */
+	static WorldPoint wayUp(WorldPoint to)
+	{
+		Way best = null;
+		if (outside(to) || underground(to)) { return null; }
+		for (Way way : WAYS)
+		{
+			if (way.from.getPlane() == to.getPlane() && outside(way.to) && way.from.distanceTo2D(to) <= SAME_FLOOR
+				&& (best == null || way.from.distanceTo2D(to) < best.from.distanceTo2D(to))) { best = way; }
+		}
+		return best == null ? null : best.to;
 	}
 
 	/** Whether something to climb here comes up in the Wilderness. */
