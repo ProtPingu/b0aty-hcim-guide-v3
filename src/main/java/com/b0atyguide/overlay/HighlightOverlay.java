@@ -425,10 +425,13 @@ public class HighlightOverlay extends Overlay
 			}
 		}
 
-		if (config.highlightObjects())
+		final boolean course = step != null && step.getCourse() != null && config.highlightCourses();
+		if (config.highlightObjects() || course)
 		{
 			for (TileObject object : tracker.getObjects())
 			{
+				// A gap or a roof's edge is hard to see, so the box is filled in as well.
+				if (course) { drawBox(graphics, object); }
 				drawObject(graphics, object);
 				if (config.showTargetArrow())
 				{
@@ -484,6 +487,15 @@ public class HighlightOverlay extends Overlay
 			return;
 		}
 		graphics.drawImage(sprite, at.getX(), at.getY(), null);
+	}
+
+	private void drawBox(Graphics2D graphics, TileObject object)
+	{
+		final Shape box = object.getClickbox();
+		if (box == null) { return; }
+		final Color colour = config.highlightColor();
+		graphics.setColor(new Color(colour.getRed(), colour.getGreen(), colour.getBlue(), colour.getAlpha() * 90 / 255));
+		graphics.fill(box);
 	}
 
 	private void drawObject(Graphics2D graphics, TileObject object)

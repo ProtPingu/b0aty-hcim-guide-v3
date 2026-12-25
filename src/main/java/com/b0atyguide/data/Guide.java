@@ -51,6 +51,7 @@ public class Guide
 	private List<Section> sections;
 	private Map<String, QuestHelperSteps> questHelpers;
 	private Map<String, QuestHelperSteps.Instruction> diaryTasks;
+	private Map<String, QuestHelperSteps.Instruction> courses;
 	private Map<String, String> imageHashes;
 	private List<String> preamble;
 
@@ -97,6 +98,12 @@ public class Guide
 	public Map<String, QuestHelperSteps> getQuestHelpers()
 	{
 		return questHelpers == null ? Collections.emptyMap() : questHelpers;
+	}
+
+	/** Agility courses: the obstacle to click, by where the player stands. */
+	public Map<String, QuestHelperSteps.Instruction> getCourses()
+	{
+		return courses == null ? Collections.emptyMap() : courses;
 	}
 
 	/**

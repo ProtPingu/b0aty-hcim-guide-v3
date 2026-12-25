@@ -24,6 +24,7 @@
  */
 package com.b0atyguide.data;
 
+import java.util.Arrays;
 import java.util.List;
 import java.util.function.IntUnaryOperator;
 import java.util.function.ToIntFunction;
@@ -52,6 +53,17 @@ public class Completion
 	public String getKind()
 	{
 		return kind;
+	}
+
+	/**
+	 * Whether this waits on that kind of thing, on its own or among others.
+	 *
+	 * <p>"diary+skill" is both. Compared whole it was neither, so no pass ever
+	 * looked at the one step that needs a level and a diary task.
+	 */
+	public boolean hasKind(String wanted)
+	{
+		return kind != null && Arrays.asList(kind.split("\\+")).contains(wanted);
 	}
 
 	/**

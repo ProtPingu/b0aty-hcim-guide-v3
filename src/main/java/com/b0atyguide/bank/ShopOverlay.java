@@ -34,9 +34,13 @@ import com.b0atyguide.progress.HeldItems;
 import java.awt.Dimension;
 import java.awt.Graphics2D;
 import java.awt.Rectangle;
-import java.util.Map;
+import java.util.Arrays;
+import java.util.Collections;
 import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.function.Predicate;
 import javax.inject.Inject;
 import net.runelite.api.Client;
 import net.runelite.api.gameval.InterfaceID;
@@ -44,6 +48,7 @@ import net.runelite.api.widgets.Widget;
 import net.runelite.client.ui.overlay.Overlay;
 import net.runelite.client.ui.overlay.OverlayLayer;
 import net.runelite.client.ui.overlay.OverlayPosition;
+import net.runelite.client.util.Text;
 
 /**
  * Rings the thing to buy, in an open shop.
@@ -54,7 +59,8 @@ import net.runelite.client.ui.overlay.OverlayPosition;
  *
  * <p>Matched by item id, so it is the same list the bank and inventory already
  * ring, and a step whose items did not resolve marks nothing rather than
- * guessing at a name.
+ * guessing at one. The reward shops do not all put the id on the row; there the
+ * item's own name, in full, will do.
  */
 public class ShopOverlay extends Overlay
 {
@@ -62,6 +68,24 @@ public class ShopOverlay extends Overlay
 	private static final int PADDING = 1;
 	private static final int[] SHOP_WIDGETS = {
 		InterfaceID.Shopmain.ITEMS, InterfaceID.Shopmain.UNIVERSE
+	};
+
+	/** The shops that are not the ordinary one, by the part that lists what they sell. */
+	private static final int[] REWARD_SHOPS = {
+		// The Friendly Forester and most of the newer ones.
+		InterfaceID.OmnishopMain.LIST,
+		InterfaceID.GiantsFoundryRewardShop.LIST,
+		InterfaceID.MagictrainingShop.REWARDS,
+		InterfaceID.PestRewardshop.OPTIONS,
+		InterfaceID.BrRewardShop.OPTIONS,
+		InterfaceID.FossilVolcanicShop.ITEMS,
+		InterfaceID.SlayerRewards.BUY_ITEMS,
+	};
+
+	/** What buys the item picked in the Forester's kind of shop. */
+	private static final int[] BUY_BUTTONS = {
+		InterfaceID.OmnishopMain.BUTTON_1, InterfaceID.OmnishopMain.BUTTON_2,
+		InterfaceID.OmnishopMain.BUTTON_3, InterfaceID.OmnishopMain.BUTTON_4,
 	};
 
 	private final Client client;
@@ -104,12 +128,73 @@ public class ShopOverlay extends Overlay
 				final Set<Integer> wanted = wantedIds();
 				if (!wanted.isEmpty())
 				{
-					ring(graphics, root, wanted);
+					ring(graphics, root, wanted, Collections.emptySet(), null);
+				}
+				return null;
+			}
+		}
+		for (int component : REWARD_SHOPS)
+		{
+			final Widget root = client.getWidget(component);
+			if (root != null && !root.isHidden())
+			{
+				final Set<Integer> wanted = wantedIds();
+				if (!wanted.isEmpty())
+				{
+					renderRewards(graphics, root, wanted);
 				}
 				return null;
 			}
 		}
 		return null;
+	}
+
+	private void renderRewards(Graphics2D graphics, Widget root, Set<Integer> wanted)
+	{
+		final Set<String> names = new HashSet<>();
+		for (int id : wanted) { names.add(client.getItemDefinition(id).getName()); }
+		// Where nothing carries the id, go by the name written on the row.
+		if (!ring(graphics, root, wanted, Collections.emptySet(), null)
+			&& !ring(graphics, root, wanted, names, null))
+		{
+			ring(graphics, client.getWidget(InterfaceID.OmnishopMain.CONTENT), wanted, names, null);
+		}
+		// Picked from the list, it is shown beside it with the button that buys it.
+		if (shows(client.getWidget(InterfaceID.OmnishopMain.INFO_LAYER), wanted, names))
+		{
+			for (int component : BUY_BUTTONS)
+			{
+				final Widget button = client.getWidget(component);
+				if (says(button, "Buy"))
+				{
+					final Rectangle bounds = inView(button.getBounds(), null);
+					if (bounds != null) { Ring.draw(graphics, bounds, config.highlightColor(), PADDING); }
+				}
+			}
+		}
+	}
+
+	private static boolean shows(Widget widget, Set<Integer> wanted, Set<String> names)
+	{
+		return any(widget, part -> matches(part.getItemId(), part.getText(), wanted, names));
+	}
+
+	private static boolean says(Widget widget, String start)
+	{
+		return any(widget, part -> part.getText() != null && Text.removeTags(part.getText()).startsWith(start));
+	}
+
+	/** Whether a widget or anything inside it passes, leaving out what is hidden. */
+	private static boolean any(Widget widget, Predicate<Widget> test)
+	{
+		if (widget == null || widget.isHidden()) { return false; }
+		if (test.test(widget)) { return true; }
+		for (Widget[] children : Arrays.asList(
+			widget.getDynamicChildren(), widget.getStaticChildren(), widget.getNestedChildren()))
+		{
+			if (children != null && Arrays.stream(children).anyMatch(child -> any(child, test))) { return true; }
+		}
+		return false;
 	}
 
 	/**
@@ -131,25 +216,34 @@ public class ShopOverlay extends Overlay
 		}
 
 		final Set<Integer> ids = new HashSet<>();
-		for (ItemRef item : step.getItems())
-		{
-			// Only what is still owed. A ring that stays on after the item is
-			// bought reads as "buy another", and a step asking for three things
-			// kept marking all three until the player left the shop.
-			if (HeldItems.heldCount(item, held) < item.getCount())
-			{
-				ids.addAll(item.getIds());
-			}
-		}
+		addOwed(step.getItems(), held, ids);
+		// "Head to the Forester and buy the kit" is no list, so what it leaves
+		// the player carrying is written down as the step's goal instead.
+		final List<ItemRef> goal = step.getItemGoal() == null
+			? Collections.emptyList() : step.getItemGoal().getHave();
+		addOwed(goal, held, ids);
 
 		final Target target = step.getTarget();
 		// The parsed purchase list is authoritative. Re-adding its target here
 		// both rings goods already bought and can add a truncated name's item.
-		if (step.getItems().isEmpty() && target != null && Target.KIND_ITEM.equals(target.getKind()))
+		if (step.getItems().isEmpty() && goal.isEmpty() && target != null && Target.KIND_ITEM.equals(target.getKind()))
 		{
 			ids.addAll(target.getIds());
 		}
 		return ids;
+	}
+
+	/**
+	 * Only what is still owed. A ring that stays on after the item is bought
+	 * reads as "buy another", and a step asking for three things kept marking
+	 * all three until the player left the shop.
+	 */
+	private static void addOwed(List<ItemRef> items, Map<Integer, Integer> held, Set<Integer> ids)
+	{
+		for (ItemRef item : items)
+		{
+			if (HeldItems.heldCount(item, held) < item.getCount()) { ids.addAll(item.getIds()); }
+		}
 	}
 
 	/**
@@ -158,26 +252,49 @@ public class ShopOverlay extends Overlay
 	 * <p>Recursive because the stock grid is nested a few levels down and its
 	 * depth is not the same in every shop layout. Cheaper than it sounds: a
 	 * shop is a few dozen widgets, and this only runs while one is open.
+	 *
+	 * @param names item names that will do where there is no id
+	 * @param within the scrolling list this is part of, or null
+	 * @return whether anything matched, in view or scrolled out of it
 	 */
-	private void ring(Graphics2D graphics, Widget widget, Set<Integer> wanted)
+	private boolean ring(Graphics2D graphics, Widget widget, Set<Integer> wanted, Set<String> names,
+		Rectangle within)
 	{
 		if (widget == null || widget.isHidden())
 		{
-			return;
+			return false;
 		}
 
-		if (wanted.contains(widget.getItemId()))
+		boolean found = matches(widget.getItemId(), widget.getText(), wanted, names);
+		if (found)
 		{
-			final Rectangle bounds = widget.getBounds();
-			if (bounds != null && !bounds.isEmpty())
+			final Rectangle bounds = inView(widget.getBounds(), within);
+			if (bounds != null)
 			{
 				Ring.draw(graphics, bounds, config.highlightColor(), PADDING);
 			}
 		}
 
-		ringChildren(graphics, widget.getDynamicChildren(), wanted);
-		ringChildren(graphics, widget.getStaticChildren(), wanted);
-		ringChildren(graphics, widget.getNestedChildren(), wanted);
+		final Rectangle inner = widget.getScrollHeight() > widget.getHeight()
+			? inView(widget.getBounds(), within) : within;
+		found |= ringChildren(graphics, widget.getDynamicChildren(), wanted, names, inner);
+		found |= ringChildren(graphics, widget.getStaticChildren(), wanted, names, inner);
+		found |= ringChildren(graphics, widget.getNestedChildren(), wanted, names, inner);
+		return found;
+	}
+
+	static boolean matches(int itemId, String text, Set<Integer> wanted, Set<String> names)
+	{
+		return wanted.contains(itemId)
+			|| text != null && !text.isEmpty() && !names.isEmpty() && names.contains(Text.removeTags(text));
+	}
+
+	/** The part of a slot a scrolling list shows; null when it is scrolled away. */
+	static Rectangle inView(Rectangle bounds, Rectangle within)
+	{
+		if (bounds == null || bounds.isEmpty()) { return null; }
+		final Rectangle shown = within == null ? bounds : bounds.intersection(within);
+		return shown.isEmpty() ? null : shown;
 	}
 
 	/**
@@ -187,15 +304,14 @@ public class ShopOverlay extends Overlay
 	 * stock under a static parent that also holds dynamic children, so
 	 * stopping at one of them walked past the slots entirely.
 	 */
-	private void ringChildren(Graphics2D graphics, Widget[] children, Set<Integer> wanted)
+	private boolean ringChildren(Graphics2D graphics, Widget[] children, Set<Integer> wanted,
+		Set<String> names, Rectangle within)
 	{
-		if (children == null)
+		boolean found = false;
+		if (children != null)
 		{
-			return;
+			for (Widget child : children) { found |= ring(graphics, child, wanted, names, within); }
 		}
-		for (Widget child : children)
-		{
-			ring(graphics, child, wanted);
-		}
+		return found;
 	}
 }

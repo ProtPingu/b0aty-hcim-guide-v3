@@ -1397,6 +1397,12 @@ public class PathTracker
 			return said("an npc in the scene", RealPoint.of(client, destinationNpc));
 		}
 		final List<TileObject> objects = tracker.getObjects();
+		// On a course marked whole, the first of them is not the next of them.
+		if (!objects.isEmpty() && step.getCourse() != null
+			&& tracker.getNavigationInstruction() != null && tracker.getNavigationInstruction().isSpread())
+		{
+			return said("a course whose obstacles are all marked", null);
+		}
 		if (!objects.isEmpty())
 		{
 			destinationObject = objects.get(0);

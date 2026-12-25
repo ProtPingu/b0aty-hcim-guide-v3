@@ -39,8 +39,10 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.IntPredicate;
 import javax.inject.Inject;
 import javax.inject.Singleton;
+import net.runelite.api.ChatMessageType;
 import net.runelite.api.Client;
 import net.runelite.api.Item;
 import net.runelite.api.ItemComposition;
@@ -70,6 +72,9 @@ public class BankHelper
 	private static final List<Integer> FAIRY_RING_STAVES =
 		Arrays.asList(ItemID.DRAMEN_STAFF, ItemID.LUNAR_MOONCLAN_LIMINAL_STAFF);
 
+	/** What {@link VarbitID#BANK_CURRENTTAB} reads while the potion store is open. */
+	private static final int POTION_STORE = 15;
+
 	private static final int[] TABS = {
 		VarbitID.BANK_TAB_1, VarbitID.BANK_TAB_2, VarbitID.BANK_TAB_3,
 		VarbitID.BANK_TAB_4, VarbitID.BANK_TAB_5, VarbitID.BANK_TAB_6,
@@ -90,6 +95,9 @@ public class BankHelper
 
 	@Inject
 	private GuideBankView view;
+
+	@Inject
+	private BankFilterButton button;
 
 	/** Noted and placeholder ids to the item they stand for. */
 	private final Map<Integer, Integer> plain = new HashMap<>();
@@ -125,6 +133,7 @@ public class BankHelper
 		if (step == null)
 		{
 			view.close(bankOpen);
+			updateButton();
 			return;
 		}
 
@@ -149,15 +158,106 @@ public class BankHelper
 				carried, bank == null ? null : count(bank, 0), keep, this::isAnyKind);
 		}
 		updateView();
+		updateButton();
+	}
+
+	private void updateButton()
+	{
+		if (bankOpen && config.bankFilterButton() && step != null)
+		{
+			button.update(view.isShowing(), this::toggleView);
+		}
+		else
+		{
+			button.remove();
+		}
+	}
+
+	/** The player pressed the button in the bank. */
+	private void toggleView()
+	{
+		if (step == null || !isOpen(InterfaceID.Bankmain.ITEMS)) { return; }
+		if (view.isShowing())
+		{
+			view.hideAsked();
+		}
+		else if (!view.isAvailable())
+		{
+			say("Turn on RuneLite's Bank Tags plugin to use this button.");
+		}
+		else if (client.getVarbitValue(VarbitID.BANK_CURRENTTAB) == POTION_STORE)
+		{
+			say("Close the potion store first, then press this again.");
+		}
+		else
+		{
+			final IntPredicate wanted = wanted();
+			if (wanted == null)
+			{
+				say("You don't need anything from the bank for this step.");
+				return;
+			}
+			// The list comes from every tab, so no one tab is the open one.
+			client.setVarbit(VarbitID.BANK_CURRENTTAB, 0);
+			view.showAsked(step.getId(), wanted);
+			final BankPlan plan = step.getBankPlan();
+			if (plan != null && !plan.isTellable())
+			{
+				say("Your choice on this step: " + String.join(", ", plan.getOpen())
+					+ ". Press the button again to see your whole bank.");
+			}
+		}
+		updateButton();
+	}
+
+	private void say(String message)
+	{
+		client.addChatMessage(ChatMessageType.GAMEMESSAGE, "", "Pingu's guide: " + message, null);
+	}
+
+	/** What to show for this step, or null when it needs nothing from the bank. */
+	private IntPredicate wanted()
+	{
+		final BankAdvice shown = advice;
+		final Set<Integer> ids = neededIds(step, tracker.getQuestIds(), tracker.getMissingIds(),
+			tracker.getKeepIds());
+		if (ids.isEmpty() && (shown == null || step.getBankPlan().getOpen().isEmpty())) { return null; }
+		return id -> ids.contains(plain(id)) || shown != null && shown.isChoice(plain(id));
+	}
+
+	/**
+	 * A step with a list of its own needs that list. Any other, such as the
+	 * deposit before the list, needs what is still to come out at this bank.
+	 */
+	static Set<Integer> neededIds(Step step, Set<Integer> quest, Set<Integer> missing, Set<Integer> later)
+	{
+		final Set<Integer> ids = new HashSet<>(quest);
+		final BankPlan plan = step.getBankPlan();
+		if (plan != null && (!plan.getTake().isEmpty() || !plan.getOpen().isEmpty()))
+		{
+			for (ItemRef item : plan.getTake()) { ids.addAll(item.getIds()); }
+			return ids;
+		}
+		ids.addAll(missing);
+		ids.addAll(later);
+		return ids;
 	}
 
 	/** Show only this step's items, unless some of them are the player's to choose. */
 	private void updateView()
 	{
+		if (bankOpen && view.getAsked() != null)
+		{
+			final IntPredicate asked = view.getAsked() ? wanted() : null;
+			if (asked == null) { view.close(true); }
+			else { view.show(step.getId(), asked); }
+			return;
+		}
 		final BankPlan plan = step.getBankPlan();
 		if (!config.filterBank() || plan == null || plan.getTake().isEmpty() || !plan.isTellable())
 		{
 			view.close(bankOpen);
+			if (!bankOpen) { view.bankClosed(); }
 			return;
 		}
 		if (!bankOpen)
@@ -165,10 +265,7 @@ public class BankHelper
 			view.bankClosed();
 			return;
 		}
-		final Set<Integer> wanted = new HashSet<>(tracker.getQuestIds());
-		for (ItemRef item : plan.getTake()) { wanted.addAll(item.getIds()); }
-		final BankAdvice shown = advice;
-		view.show(step.getId(), id -> wanted.contains(plain(id)) || shown.isChoice(plain(id)));
+		view.show(step.getId(), wanted());
 	}
 
 	private void updateSetup(ItemContainer container, Set<Integer> carried)
@@ -215,6 +312,7 @@ public class BankHelper
 	public void shutDown()
 	{
 		view.shutDown(bankOpen);
+		button.shutDown();
 		bankOpen = false;
 		clear();
 		plain.clear();

@@ -319,6 +319,21 @@ public class Step
 		return advice;
 	}
 
+	/** Key into {@link Guide#getCourses()} for a step that is laps of one, or null. */
+	private String course;
+
+	public String getCourse() { return course; }
+
+	/** For a line with nothing to do, the step it is about: above, below, both or hidden. */
+	private String tip;
+
+	/** Whether there is nothing here to wait for, so that it ticks itself. */
+	public boolean isTip() { return tip != null; }
+
+	public boolean isTipAbove() { return "above".equals(tip) || "both".equals(tip); }
+
+	public boolean isTipBelow() { return "below".equals(tip) || "both".equals(tip); }
+
 	/**
 	 * The quest this step is being done <em>inside</em>, or null.
 	 *

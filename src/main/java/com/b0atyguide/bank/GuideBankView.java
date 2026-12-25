@@ -60,6 +60,37 @@ public class GuideBankView
 	/** The step shown since the bank was opened. */
 	private String shownFor;
 
+	/** What the player last asked for with the button in this bank, or null. */
+	private Boolean asked;
+
+	/** Whether the bank is showing only our list now. */
+	public boolean isShowing()
+	{
+		final BankTagsService service = service();
+		return service != null && TAG.equals(service.getActiveTag());
+	}
+
+	/** Without Bank Tags there is nothing to narrow the bank with. */
+	public boolean isAvailable() { return service() != null; }
+
+	/** True or false once the button has been pressed since the bank was opened, else null. */
+	public Boolean getAsked() { return asked; }
+
+	/** The button: the list wins over whatever tab is open now. */
+	public void showAsked(String stepId, IntPredicate wanted)
+	{
+		asked = true;
+		shownFor = null;
+		show(stepId, wanted);
+	}
+
+	/** The button again: the whole bank, and it stays that way until it is next opened. */
+	public void hideAsked()
+	{
+		asked = false;
+		close(true);
+	}
+
 	public void show(String stepId, IntPredicate wanted)
 	{
 		final BankTagsService service = service();
@@ -81,6 +112,7 @@ public class GuideBankView
 	public void bankClosed()
 	{
 		shownFor = null;
+		asked = null;
 	}
 
 	/** Give the whole bank back, if it is ours that is showing. */
@@ -94,6 +126,7 @@ public class GuideBankView
 	public void shutDown(boolean bankOpen)
 	{
 		close(bankOpen);
+		asked = null;
 		tags.unregisterTag(TAG);
 	}
 

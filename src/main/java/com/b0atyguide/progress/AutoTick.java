@@ -116,7 +116,7 @@ public final class AutoTick
 				}
 				final Completion completion = step.getCompletion();
 				if (completion == null || step.isAcquires() || step.isCompletionManual()
-					|| (onlyKind != null && !onlyKind.equals(completion.getKind())))
+					|| (onlyKind != null && !completion.hasKind(onlyKind)))
 				{
 					continue;
 				}

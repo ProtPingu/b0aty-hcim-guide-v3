@@ -33,6 +33,7 @@ import java.awt.Dimension;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
 import java.awt.Stroke;
+import java.awt.geom.Path2D;
 import java.util.List;
 import javax.inject.Inject;
 import net.runelite.api.Client;
@@ -57,7 +58,10 @@ public class PathOverlay extends Overlay
 	private static final int MAX_TILES_DRAWN = 60;
 	private static final Stroke PATH_STROKE =
 		new BasicStroke(WIDTH, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND);
-	private final FadePalette palette = new FadePalette();
+	private static final Stroke GLOW_STROKE =
+		new BasicStroke(WIDTH * 3, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND);
+	/** How strong the halo is, of 255. */
+	private static final int GLOW = 80;
 
 	@Inject
 	private Client client;
@@ -99,28 +103,37 @@ public class PathOverlay extends Overlay
 		final Object prior = graphics.getRenderingHint(RenderingHints.KEY_ANTIALIASING);
 		final Stroke priorStroke = graphics.getStroke();
 		graphics.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-		graphics.setStroke(PATH_STROKE);
 
 		final Color colour = config.highlightColor();
 		final int drawn = pathTracker.hasAuthoredRoute() ? path.size()
 			: Math.min(path.size(), MAX_TILES_DRAWN);
-		final Color[] colours = palette.forPath(colour, drawn);
+		// One shape, so that the see-through halo does not double up at the joints.
+		final Path2D line = new Path2D.Float();
 		Point previous = canvas(path.get(0));
+		boolean joined = false;
 
 		for (int i = 1; i < drawn; i++)
 		{
 			final Point current = canvas(path.get(i));
 			if (previous != null && current != null)
 			{
-				// Fade with distance so the near end, which is the bit being
-				// walked next, reads strongest.
-				graphics.setColor(colours[i]);
-				graphics.drawLine(previous.getX(), previous.getY(),
-					current.getX(), current.getY());
+				if (!joined) { line.moveTo(previous.getX(), previous.getY()); }
+				line.lineTo(current.getX(), current.getY());
+				joined = true;
+			}
+			else
+			{
+				joined = false;
 			}
 			previous = current;
 		}
 
+		graphics.setStroke(GLOW_STROKE);
+		graphics.setColor(glow(colour));
+		graphics.draw(line);
+		graphics.setStroke(PATH_STROKE);
+		graphics.setColor(colour);
+		graphics.draw(line);
 		graphics.setStroke(priorStroke);
 		if (prior != null)
 		{
@@ -138,35 +151,9 @@ public class PathOverlay extends Overlay
 		return local == null ? null : Perspective.localToCanvas(client, local, 0);
 	}
 
-	private static Color fade(Color colour, int index, int total)
+	/** The halo round the line; the picked colour's own see-through is kept. */
+	static Color glow(Color colour)
 	{
-		final float ratio = 1f - (index / (float) total) * 0.6f;
-		return new Color(colour.getRed(), colour.getGreen(), colour.getBlue(),
-			Math.max(40, Math.round(220 * ratio)));
-	}
-
-	/**
-	 * The gradient depends on path length and configured colour, not the camera.
-	 * Keeping only the current palette avoids up to 59 new Color objects per
-	 * frame without retaining old paths or caching stale screen projections.
-	 */
-	static final class FadePalette
-	{
-		private Color colour;
-		private Color[] colours = new Color[0];
-
-		Color[] forPath(Color requested, int length)
-		{
-			if (!requested.equals(colour) || colours.length != length)
-			{
-				colour = requested;
-				colours = new Color[length];
-				for (int i = 0; i < length; i++)
-				{
-					colours[i] = fade(requested, i, length);
-				}
-			}
-			return colours;
-		}
+		return new Color(colour.getRed(), colour.getGreen(), colour.getBlue(), colour.getAlpha() * GLOW / 255);
 	}
 }

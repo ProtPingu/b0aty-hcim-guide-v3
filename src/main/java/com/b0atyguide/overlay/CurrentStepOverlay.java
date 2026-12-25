@@ -38,6 +38,7 @@ import com.b0atyguide.data.Step;
 import com.b0atyguide.data.Teleport;
 import com.b0atyguide.data.Target;
 import com.b0atyguide.progress.SetupProgress;
+import com.b0atyguide.progress.Tips;
 import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.Font;
@@ -115,6 +116,9 @@ public class CurrentStepOverlay extends OverlayPanel
 	private String sideTasksFor;
 
 	private final WrappedText finishLines = new WrappedText();
+	private final WrappedText tipLines = new WrappedText();
+	private Step tipsFor;
+	private String tipText = "";
 	private final WrappedText setupLines = new WrappedText();
 	private final WrappedText verdictLines = new WrappedText();
 	private volatile String questStatusFor;
@@ -162,6 +166,24 @@ public class CurrentStepOverlay extends OverlayPanel
 			: ". The guide carries on by itself where this step stops.");
 	}
 
+	/** What the guide says about this step on lines of its own. */
+	private void renderTips(Graphics2D graphics, Step step)
+	{
+		if (step != tipsFor)
+		{
+			tipsFor = step;
+			tipText = String.join("\n", Tips.about(guide, step));
+		}
+		if (tipText.isEmpty()) { return; }
+		panelComponent.getChildren().add(LineComponent.builder().left("Good to know")
+			.leftColor(config.highlightColor()).build());
+		for (String line : wrapped(tipLines, tipText, graphics))
+		{
+			panelComponent.getChildren().add(LineComponent.builder().left(line)
+				.leftColor(Color.LIGHT_GRAY).build());
+		}
+	}
+
 	private void renderQuestStatus(Graphics2D graphics, Step step)
 	{
 		if (!step.getId().equals(questStatusFor) || questStatusText.isEmpty()) { return; }
@@ -204,6 +226,9 @@ public class CurrentStepOverlay extends OverlayPanel
 		this.guide = guide;
 		needsFor = null;
 		needsText = "";
+		tipsFor = null;
+		tipText = "";
+		tipLines.clear();
 		stepLines.clear();
 		questLines.clear();
 		finishLines.clear();
@@ -247,6 +272,7 @@ public class CurrentStepOverlay extends OverlayPanel
 				LineComponent.builder().left(line).build());
 		}
 
+		renderTips(graphics, step);
 		renderQuestStatus(graphics, step);
 
 		final Target target = step.getTarget();
@@ -560,7 +586,8 @@ public class CurrentStepOverlay extends OverlayPanel
 	 */
 	private void renderQuestStep(Graphics2D graphics, Step step)
 	{
-		if (!config.showQuestSteps() || guide == null)
+		final boolean course = step.getCourse() != null && config.highlightCourses();
+		if ((!config.showQuestSteps() && !course) || guide == null)
 		{
 			return;
 		}
@@ -579,7 +606,7 @@ public class CurrentStepOverlay extends OverlayPanel
 		}
 
 		panelComponent.getChildren().add(LineComponent.builder()
-			.left("Quest step")
+			.left(course ? "Agility course" : "Quest step")
 			.right(instruction.isConditional() ? "(varies)" : "")
 			.leftColor(Color.GRAY)
 			.rightColor(Color.GRAY)
@@ -691,6 +718,13 @@ public class CurrentStepOverlay extends OverlayPanel
 	private static List<String> wrap(String text, FontMetrics metrics, int width)
 	{
 		final List<String> lines = new ArrayList<>();
+		// Each side task and tip starts on a line of its own.
+		for (String paragraph : text.split("\n")) { wrap(paragraph, metrics, width, lines); }
+		return lines;
+	}
+
+	private static void wrap(String text, FontMetrics metrics, int width, List<String> lines)
+	{
 		final StringBuilder line = new StringBuilder();
 		for (String word : text.split("\\s+"))
 		{
@@ -715,6 +749,5 @@ public class CurrentStepOverlay extends OverlayPanel
 		{
 			lines.add(line.toString());
 		}
-		return lines;
 	}
 }

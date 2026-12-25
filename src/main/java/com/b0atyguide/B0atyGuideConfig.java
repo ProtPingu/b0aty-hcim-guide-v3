@@ -188,6 +188,34 @@ public interface B0atyGuideConfig extends Config
 	}
 
 	@ConfigItem(
+		keyName = "highlightCourses",
+		name = "Highlight agility courses",
+		description =
+			"On a step that is laps of an agility course, mark the obstacle to click next. "
+				+ "Courses without a known order have all their obstacles marked.",
+		section = highlightSection,
+		position = 11
+	)
+	default boolean highlightCourses()
+	{
+		return true;
+	}
+
+	@ConfigItem(
+		keyName = "colourShortestPath",
+		name = "Colour Shortest Path's line too",
+		description =
+			"Draw the Shortest Path plugin's line in the highlight colour below, on quests as well. "
+				+ "Its own settings are not changed.",
+		section = highlightSection,
+		position = 10
+	)
+	default boolean colourShortestPath()
+	{
+		return true;
+	}
+
+	@ConfigItem(
 		keyName = "showMinimapArrow",
 		name = "Arrow on the minimap",
 		description =
@@ -396,6 +424,21 @@ public interface B0atyGuideConfig extends Config
 	}
 
 	@ConfigItem(
+		keyName = "bankFilterButton",
+		name = "Button to show only what you need",
+		description =
+			"Add a button at the top of the bank, beside Quest Helper's, that switches between "
+				+ "this step's items and your whole bank. Needs RuneLite's Bank Tags plugin "
+				+ "switched on.",
+		section = bankSection,
+		position = 8
+	)
+	default boolean bankFilterButton()
+	{
+		return true;
+	}
+
+	@ConfigItem(
 		keyName = "registerBankTags",
 		name = "Bank-number search",
 		description =
@@ -497,6 +540,20 @@ public interface B0atyGuideConfig extends Config
 		return true;
 	}
 
+
+	@ConfigItem(
+		keyName = "autoTickTips",
+		name = "Auto-tick tips",
+		description =
+			"Tick lines of the guide that only tell you something. The step box shows them with "
+				+ "the step they are about. Optional things are still yours to tick.",
+		section = panelSection,
+		position = 18
+	)
+	default boolean autoTickTips()
+	{
+		return true;
+	}
 
 	@ConfigItem(
 		keyName = "autoTickDone",

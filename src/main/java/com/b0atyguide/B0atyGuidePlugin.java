@@ -26,6 +26,7 @@ package com.b0atyguide;
 
 import net.runelite.client.plugins.PluginManager;
 import com.b0atyguide.path.RouteWatch;
+import com.b0atyguide.path.RouteColour;
 import com.b0atyguide.path.ShortestPathBridge;
 import com.b0atyguide.path.AutomaticShortestPath;
 
@@ -85,6 +86,7 @@ import com.b0atyguide.overlay.WorldMapMarker;
 import com.b0atyguide.path.PathTracker;
 import com.b0atyguide.path.RealPoint;
 import com.b0atyguide.progress.AutoTick;
+import com.b0atyguide.progress.CourseProgress;
 import com.b0atyguide.progress.DoneProgress;
 import com.b0atyguide.quest.QuestGuide;
 import com.b0atyguide.data.DoneWhen;
@@ -93,6 +95,7 @@ import com.b0atyguide.progress.ItemGoalProgress;
 import com.b0atyguide.progress.Progress;
 import com.b0atyguide.progress.SetupProgress;
 import com.b0atyguide.progress.QuestProgress;
+import com.b0atyguide.progress.Tips;
 import com.b0atyguide.ui.GuidePanel;
 import com.b0atyguide.ui.SectionImages;
 import com.google.gson.Gson;
@@ -339,6 +342,12 @@ public class B0atyGuidePlugin extends Plugin
 
 	@Inject
 	private RouteWatch routeWatch;
+
+	@Inject
+	private RouteColour routeColour;
+
+	@Inject
+	private CourseProgress courseProgress;
 
 	@Inject
 	private PluginManager pluginManager;
@@ -723,6 +732,26 @@ public class B0atyGuidePlugin extends Plugin
 	public void onPluginMessage(PluginMessage message)
 	{
 		routeWatch.onMessage(message);
+		routeColour.onMessage(message);
+	}
+
+	/** Shortest Path's line in the guide's colour, for as long as this plugin runs. */
+	private void colourRoutes()
+	{
+		final boolean wanted = config.colourShortestPath() && shortestPathOn();
+		final PluginMessage message = routeColour.tick(wanted ? config.highlightColor() : null, ownRouteColours());
+		if (message != null) { eventBus.post(message); }
+	}
+
+	private Map<String, Color> ownRouteColours()
+	{
+		final Map<String, Color> own = new HashMap<>();
+		for (String key : new String[]{"colourPath", "colourPathCalculating"})
+		{
+			final Color colour = configManager.getConfiguration("shortestpath", key, Color.class);
+			if (colour != null) { own.put(key, colour); }
+		}
+		return own;
 	}
 
 	/** One route at a time: see {@link RouteWatch}. */
@@ -819,6 +848,13 @@ public class B0atyGuidePlugin extends Plugin
 	 */
 	private QuestHelperSteps.Instruction instructionFor(Step step)
 	{
+		final QuestHelperSteps.Instruction obstacle = config.highlightCourses()
+			? courseProgress.next(guide, step, playerAt) : null;
+		if (obstacle != null)
+		{
+			resolvedPanel = null;
+			return obstacle;
+		}
 		return config.showQuestSteps() && !questGuide.isGuiding() ? resolveInstruction(step) : null;
 	}
 
@@ -1337,6 +1373,11 @@ public class B0atyGuidePlugin extends Plugin
 		// First of all: everything below decides using where the player is, and
 		// the panel's thread reads this same snapshot rather than the client.
 		playerAt = RealPoint.of(client, client.getLocalPlayer());
+		if (config.autoTickTips() && Tips.tick(progress, guide))
+		{
+			saveProgress();
+			selectCurrentStep();
+		}
 
 		// Order matters. Before the trackers, because a quest that moved
 		// changes what they are looking for and doing it after would leave them
@@ -1377,6 +1418,7 @@ public class B0atyGuidePlugin extends Plugin
 		refreshQuestStatus();
 		updateAutomaticRoute();
 		watchRoutes();
+		colourRoutes();
 	}
 
 	/**
@@ -1935,6 +1977,8 @@ public class B0atyGuidePlugin extends Plugin
 	private void releaseTrackers()
 	{
 		automaticRoutes.reset();
+		final PluginMessage ownColours = routeColour.restore(ownRouteColours());
+		if (ownColours != null) { eventBus.post(ownColours); }
 		clientThread.invokeLater(questGuide::close);
 		sceneTracker.setQuiet(false);
 		doneProgress.clear();
@@ -1971,6 +2015,10 @@ public class B0atyGuidePlugin extends Plugin
 			|| "legacyProgressAccount".equals(event.getKey()))
 		{
 			return;
+		}
+		if ("highlightColor".equals(event.getKey()))
+		{
+			clientThread.invokeLater(routeColour::changed);
 		}
 		if ("alwaysUseShortestPath".equals(event.getKey()))
 		{

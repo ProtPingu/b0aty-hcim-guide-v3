@@ -1,8 +1,9 @@
-# 1.4.0 - Pingu's B0aty HCIM Guide v3
+# 0.1 - Pingu's B0aty HCIM Guide v3
 
-The first release by Dev Pingu, built on Previn's B0aty HCIM Guide v3 (1.3.4).
-Everything below is what changed from Previn's version. The guide's own words are
-never edited.
+The first version of Dev Pingu's own plugin, built on Previn's B0aty HCIM Guide v3
+(1.3.4). Version numbers start again here and go up with every update. This is
+everything that changed from Previn's plugin, including what first came out as
+1.4.0. The guide's own words are never edited.
 
 ## New
 
@@ -10,12 +11,19 @@ never edited.
 
 - On a quest step, the guide opens that quest in Quest Helper by itself. Where the guide says to stop, it ticks the step, closes the quest and carries on. Quest Helper has to be installed and turned on. Setting: *Let Quest Helper guide quests*.
 - Steps that finish a quest wait until the game says the quest is complete, and the step box says so. Steps that only do part of a quest say that too.
+- Recipe for Disaster opens the right part for each guest.
+
+**Agility courses**
+
+- Draynor, Al Kharid, Varrock, Canifis, Seers and Pollnivneach rooftops: the next obstacle to click is marked, one after another.
+- Gnome, Barbarian, Shayzien and Ape Atoll courses and the Agility Pyramid: every obstacle is marked. In the Brimhaven arena the floor spikes are.
+- Setting: *Highlight agility courses*.
 
 **Bank helper**
 
 - Marks what to deposit, and how many of each item to take out. You make every click yourself.
 - Rings the deposit inventory button when nothing you carry is needed.
-- Opens the bank on just the step's items. Click any bank tab to see the rest.
+- Opens the bank on just the step's items. A button at the top of the bank, like Quest Helper's, switches between only what you need and your whole bank. Needs RuneLite's Bank Tags plugin. Setting: *Button to show only what you need*.
 - Says when you have everything and can close the bank.
 - Nothing is marked for deposit when the guide leaves part of a list up to you, such as "combat gear".
 
@@ -34,21 +42,61 @@ never edited.
 - 711 steps have a rule for when they are done: arriving, climbing stairs, talking, killing, making, filling or wearing something.
 - 216 steps tick from what you carry: bought, sold, dropped, collected or deposited. Banking something does not count as selling or dropping it.
 - Withdraw lists tick once you have everything and close the bank.
+- About a hundred lines that only tell you something, such as "Max hit 8", tick themselves. The step box shows them under *Good to know* with the step they are about. Optional things are still yours to tick. Setting: *Auto-tick tips*.
 
 **Look**
 
 - Highlights are neon blue, like Quest Helper's, and one colour setting changes all of them.
+- The route on the ground is a bright, glowing line that no longer fades out. Shortest Path's line is drawn in the same colour, also on quests, without changing its saved settings. Setting: *Colour Shortest Path's line too*.
 - The step box widens for long text and moves off the chat, inventory and minimap.
 - New name, with credits for Dev Pingu and Previn in the sidebar.
 
-## Fixed
+## Quests fixed
+
+**Steps that waited too long.** These asked for one conversation or errand, but did not tick until much later in the quest. They now tick after the part they ask for:
+
+- A Tail of Two Cats, At First Light, Below Ice Mountain, Black Knights' Fortress, Contact!, Death Plateau, Desert Treasure I, Dragon Slayer I, Eagles' Peak, Ghosts Ahoy, Grim Tales, Holy Grail, In Aid of the Myreque, Lunar Diplomacy, Meat and Greet, One Small Favour, Prince Ali Rescue, Ratcatchers, Romeo & Juliet, Shadows of Custodia, Shield of Arrav, Tale of the Righteous, Temple of the Eye, The Ascent of Arceuus, The Dig Site, The Final Dawn, The Forsaken Tower, The Golem, The Hand in the Sand, The Ides of Milk, The Lost Tribe, The Restless Ghost, Tribal Totem, Wanted! and Watchtower.
+
+**Steps mistaken for the end of a quest**
+
+- Vampyre Slayer: talking to Dr Harlow is done once you have the stake.
+- Alfred Grimhand's Barcrawl: talking to the bartender in the Jolly Boar Inn is one stop, not the whole crawl.
+- Recipe for Disaster: killing the Evil Chicken is only part of Sir Amik Varze's section.
+
+**Wrong or missing places and highlights**
+
+- Druidic Ritual: "Kill a giant rat" leads to the rats near Lumbridge.
+- The Restless Ghost: the right coffin is highlighted. Father Urhney and the coffin now follow the quest.
+- Scorpion Catcher: two steps lead to the Kharid Scorpions, not to ordinary scorpions.
+- Merlin's Crystal and Watchtower: the bats are the giant bats near where the guide has you. The bucket of wax step highlights the beehives.
+- Garden of Tranquillity: the plant pots, the Edgeville well, the White Tree, the grapevines and both statues.
+- Roving Elves: Islwyn is the one in Isafdar.
+- Holy Grail and Desert Treasure I: the High Priest on Entrana. Contact!: the High Priest in Sophanem.
+- Recipe for Disaster: the rotten tomatoes, the hopper for the cornflour and the chicken shrine.
+- Mourning's End Part I and II: the rotten apple, the cow, the cooked meat, the cheese, the flax, the baby blue dragon and the archery target.
+- Monkey Madness I and The Grand Tree: the teak and mahogany trees, the monkey and the gold rocks.
+- Shilo Village: Hajedy for the cart, and the landing lights.
+- Between a Rock...: Dondakan the Dwarf, and the crucible.
+- Also one step each in Animal Magnetism, At First Light, Bear Your Soul, Below Ice Mountain, Demon Slayer, Doric's Quest, Dragon Slayer I, Enlightened Journey, Family Crest, King's Ransom, Monk's Friend, Mudfoot's Big Adventure, One Small Favour, Ratcatchers, Temple of Ikov, Temple of the Eye, The Eyes of Glouphrie, The Knight's Sword, Underground Pass and Wanted!
+
+<details>
+<summary><b>Quests that now wait for "quest complete" before moving on (160, with miniquests and Recipe for Disaster parts)</b></summary>
+
+A Kingdom Divided, A Porcine of Interest, A Soul's Bane, A Tail of Two Cats, Alfred Grimhand's Barcrawl, Animal Magnetism, At First Light, Bear Your Soul, Below Ice Mountain, Between a Rock..., Big Chompy Bird Hunting, Biohazard, Black Knights' Fortress, Bone Voyage, Cabin Fever, Children of the Sun, Client of Kourend, Contact!, Cook's Assistant, Creature of Fenkenstrain, Daddy's Home, Death Plateau, Death on the Isle, Defender of Varrock, Demon Slayer, Desert Treasure I, Doric's Quest, Dragon Slayer I, Dream Mentor, Druidic Ritual, Dwarf Cannon, Eadgar's Ruse, Eagles' Peak, Elemental Workshop I, Elemental Workshop II, Enakhra's Lament, Enlightened Journey, Enter the Abyss, Ernest the Chicken, Ethically Acquired Antiquities, Fairytale I - Growing Pains, Family Crest, Fight Arena, Fishing Contest, Garden of Tranquillity, Gertrude's Cat, Getting Ahead, Ghosts Ahoy, Goblin Diplomacy, Grim Tales, Haunted Mine, Hazeel Cult, Heroes' Quest, His Faithful Servants, Holy Grail, Horror from the Deep, Icthlarin's Little Helper, In Aid of the Myreque, In Search of the Myreque, Jungle Potion, King's Ransom, Lair of Tarn Razorlor, Legends' Quest, Lost City, Lunar Diplomacy, Making History, Meat and Greet, Merlin's Crystal, Monk's Friend, Monkey Madness I, Monkey Madness II, Mourning's End Part I, Mourning's End Part II, Mudfoot's Big Adventure, Murder Mystery, My Arm's Big Adventure, Nature Spirit, Observatory Quest, One Small Favour, Pandemonium, Pirate's Treasure, Plague City, Priest in Peril, Prince Ali Rescue, Ratcatchers, Recipe for Disaster, Recipe for Disaster - Evil Dave, Recipe for Disaster - Lumbridge Guide, Recipe for Disaster - Mountain Dwarf, Recipe for Disaster - Pirate Pete, Recipe for Disaster - Sir Amik Varze, Recipe for Disaster - Skrach Uglogwee, Recipe for Disaster - Wartface & Bentnoze, Recruitment Drive, Regicide, Romeo & Juliet, Roving Elves, Royal Trouble, Rum Deal, Rune Mysteries, Scorpion Catcher, Scrambled!, Sea Slug, Shades of Mort'ton, Shadow of the Storm, Shadows of Custodia, Sheep Herder, Sheep Shearer, Shield of Arrav, Shilo Village, Skippy and the Mogres, Sleeping Giants, Song of the Elves, Spirits of the Elid, Tai Bwo Wannai Trio, Tale of the Righteous, Tears of Guthix, Temple of Ikov, Temple of the Eye, The Ascent of Arceuus, The Birds and the Wasps, The Depths of Despair, The Dig Site, The Eyes of Glouphrie, The Feud, The Final Dawn, The Forsaken Tower, The Fremennik Trials, The Garden of Death, The Golem, The Grand Tree, The Hand in the Sand, The Heart of Darkness, The Ides of Milk, The Knight's Sword, The Lost Tribe, The Path of Glouphrie, The Queen of Thieves, The Restless Ghost, The Ribbiting Tale of a Lily Pad Labour Dispute, The Tourist Trap, The Writing's on the Wall, Throne of Miscellania, Tower of Life, Tree Gnome Village, Tribal Totem, Troll Stronghold, Twilight's Promise, Underground Pass, Vale Totems, Vampyre Slayer, Wanted!, Watchtower, Waterfall Quest, What Lies Below, While Guthix Sleeps, Witch's House, Witch's Potion, X Marks the Spot, Zogre Flesh Eaters.
+
+</details>
+
+## Other fixes
 
 - **Guide updated** to the wiki revision of 19 December 2026.
-- **Nowhere to go:** 1,383 steps now have a place to lead you to, up from 1,109.
-- **Wrong places:** "Kill a giant rat" led to Darkmeyer instead of Lumbridge. That is fixed, along with about 35 other steps that went to the wrong place, one of them deep in the Wilderness.
+- **Nowhere to go:** more than 1,380 steps now have a place to lead you to, up from 1,109.
+- **Wrong places:** about 35 steps went to the wrong place, one of them deep in the Wilderness. "Kill a giant rat" led to Darkmeyer.
 - **Cut-off names:** about 25 steps had only part of a name, so nothing was highlighted.
 - **Dialogue not highlighted:** it now matches when the game's punctuation differs, as with Father Aereck, and no longer loses its place in long conversations. Hans's playtime option is highlighted too.
-- **Quest steps not ticking:** steps such as "Talk to Father Aereck" waited for most of the quest instead of the part they ask for.
+- **Draynor agility:** "Train Draynor Agility to 5 Agility" ticks once you have the level and the diary lap. It was never checked before.
+- **Shops:** the Forestry kit is highlighted in the Friendly Forester's shop, and so is the Buy button once it is picked. The same goes for other reward shops, and for about a dozen "go there and buy it" steps that highlighted nothing in an ordinary shop.
+- **Garlic:** "Collect 4x Garlic" highlights the cupboard upstairs, not just the staircase.
+- **Things to use:** Seth's shelves, the beehives, the Rellekka well, the Hemenster chest, the railing over the Salve and three bank chests are highlighted.
 - **Basements and dungeons:** the way down was never pointed out. It is now, and the route leads to the entrance when it is known.
 - **Leaving a basement, dungeon or upper floor:** when the next step is somewhere else, the ladder or stairs that lead outside are highlighted, with a route to them. Exits into the Wilderness are avoided unless the step is there.
 - **Items on the ground:** the route leads to the nearest one, and only when it is near where the guide already has you.
@@ -58,9 +106,11 @@ never edited.
 
 ## Known limits
 
-- About 205 steps that send you somewhere still have no exact spot, mostly later in the guide. Some, such as "Teleport anywhere", do not need one.
+- About 200 steps that send you somewhere still have no exact spot, mostly later in the guide. Some, such as "Teleport anywhere", do not need one.
 - A few quest steps, and steps the game cannot prove, still have to be ticked by hand.
 - The automated tests pass, but most of the guide has not been played through with this version. On a hardcore, check where an arrow leads before you follow it.
+
+Everything below is from Previn's original plugin.
 
 # 1.3.4 - Quest routes, diary completion and automatic navigation
 

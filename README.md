@@ -31,8 +31,13 @@ plugin; highlights are now neon blue, and you can change the colour.*
 - Opens the right quest in Quest Helper when the guide reaches it, closes it
   where the guide says to stop, then carries on with the next step.
 
+**Lights up agility courses**
+- Marks the next obstacle on the rooftop courses, and every obstacle on the
+  others the guide uses.
+
 **Helps at the bank**
 - Marks what to deposit, what to take out and how many.
+- Has a button that switches between only what you need and your whole bank.
 - Tells you when you have everything.
 - Search `bank150` in your bank to see everything bank 150 needs.
 
@@ -43,7 +48,7 @@ plugin; highlights are now neon blue, and you can change the colour.*
 
 **Ticks steps off for you**
 - Hundreds of steps tick themselves once the game shows they are done. Steps
-  the game cannot prove, such as advice, are ticked by hand.
+  the game cannot prove are ticked by hand.
 
 It never clicks, moves or banks for you. You do everything yourself.
 
@@ -102,6 +107,10 @@ Handy settings:
 | Let Quest Helper guide quests | Opens and closes quests for you |
 | Mark what to deposit | Marks items a bank step does not need |
 | Show only what you need | Opens the bank on just the step's items |
+| Button to show only what you need | Adds the button at the top of the bank |
+| Highlight agility courses | Marks the obstacles on agility steps |
+| Colour Shortest Path's line too | Draws its route in your highlight colour |
+| Auto-tick tips | Ticks lines that only tell you something |
 | Say what to do with ringed items | Shows the Use, Drop, Sell and Wear labels |
 
 ## Found a bug?
