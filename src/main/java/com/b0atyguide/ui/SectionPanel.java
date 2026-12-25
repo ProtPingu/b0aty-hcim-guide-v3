@@ -26,21 +26,18 @@ package com.b0atyguide.ui;
 
 import com.b0atyguide.data.Section;
 import com.b0atyguide.data.Step;
+import com.b0atyguide.look.Look;
 import com.b0atyguide.progress.Progress;
 import java.awt.BorderLayout;
-import java.awt.Color;
 import java.awt.Cursor;
-import java.awt.Font;
 import java.awt.Insets;
 import java.awt.image.BufferedImage;
 import java.awt.Image;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 import java.util.function.BiConsumer;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
@@ -51,8 +48,6 @@ import javax.swing.BoxLayout;
 import javax.swing.JCheckBox;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
-import javax.swing.border.Border;
-import net.runelite.client.ui.ColorScheme;
 
 /**
  * One bank: a clickable header, and its steps once opened.
@@ -66,9 +61,8 @@ import net.runelite.client.ui.ColorScheme;
  */
 public class SectionPanel extends JPanel
 {
-	// Cached: updateHeader() runs on all 236 sections whenever any step is
-	// ticked, and allocating a fresh compound border each time is pure churn.
-	private static final Map<Color, Border> HEADER_BORDERS = new HashMap<>();
+	private static final LineIcon OPEN = new LineIcon(LineIcon.Kind.DOWN, 10, Look.MIST);
+	private static final LineIcon SHUT = new LineIcon(LineIcon.Kind.RIGHT, 10, Look.MIST);
 
 	private final Section section;
 	private final Progress progress;
@@ -80,7 +74,8 @@ public class SectionPanel extends JPanel
 	/** Lowercased title plus every step, built once. The search scans this. */
 	private final String haystack;
 
-	private final JPanel header = new JPanel(new BorderLayout(6, 0));
+	private final Slab header = new Slab(new BorderLayout(8, 0), Look.FLOE);
+	private final BankRing ring = new BankRing();
 	private final JCheckBox bankBox = new JCheckBox();
 	private final JLabel titleLabel = new JLabel();
 	private final JLabel countLabel = new JLabel();
@@ -90,6 +85,8 @@ public class SectionPanel extends JPanel
 	private String filter = "";
 	private boolean expanded;
 	private boolean built;
+	private boolean holdsCurrent;
+	private Runnable onRoute;
 
 	/** Null in tests, which have no injector and no business fetching images. */
 	private final SectionImages images;
@@ -127,17 +124,17 @@ public class SectionPanel extends JPanel
 		haystack = builder.toString();
 
 		setLayout(new BorderLayout());
-		setBackground(ColorScheme.DARK_GRAY_COLOR);
-		setBorder(BorderFactory.createEmptyBorder(0, 0, 4, 0));
+		setOpaque(false);
+		setBorder(BorderFactory.createEmptyBorder(0, 0, 5, 0));
 
-		header.setBackground(ColorScheme.DARKER_GRAY_COLOR);
-		header.setBorder(BorderFactory.createEmptyBorder(6, 8, 6, 8));
+		header.setBorder(BorderFactory.createEmptyBorder(7, 8, 7, 9));
 		header.setCursor(new Cursor(Cursor.HAND_CURSOR));
 
-		titleLabel.setForeground(Color.WHITE);
-		countLabel.setForeground(ColorScheme.LIGHT_GRAY_COLOR);
+		countLabel.setIconTextGap(8);
+		countLabel.setHorizontalTextPosition(JLabel.LEFT);
 		applyFonts();
 
+		bankBox.setIcon(ring);
 		bankBox.setOpaque(false);
 		bankBox.setBorderPainted(false);
 		bankBox.setFocusPainted(false);
@@ -165,18 +162,19 @@ public class SectionPanel extends JPanel
 			@Override
 			public void mouseEntered(MouseEvent e)
 			{
-				header.setBackground(ColorScheme.DARKER_GRAY_HOVER_COLOR);
+				header.setFill(Look.FLOE_HOVER);
 			}
 
 			@Override
 			public void mouseExited(MouseEvent e)
 			{
-				header.setBackground(ColorScheme.DARKER_GRAY_COLOR);
+				header.setFill(Look.FLOE);
 			}
 		});
 
 		stepsPanel.setLayout(new BoxLayout(stepsPanel, BoxLayout.Y_AXIS));
-		stepsPanel.setBackground(ColorScheme.DARK_GRAY_COLOR);
+		stepsPanel.setOpaque(false);
+		stepsPanel.setBorder(BorderFactory.createEmptyBorder(3, 0, 6, 0));
 		stepsPanel.setVisible(false);
 
 		add(header, BorderLayout.NORTH);
@@ -340,9 +338,14 @@ public class SectionPanel extends JPanel
 			}
 			final StepRow row =
 				new StepRow(step, progress, onToggle, onSelect, filter, fontSize.getAsInt());
+			row.setRouteAction(onRoute);
 			rows.add(row);
 			stepsPanel.add(row);
 			matchedSteps++;
+		}
+		if (!rows.isEmpty())
+		{
+			for (StepRow row : rows) { row.setEnds(row == rows.get(0), row == rows.get(rows.size() - 1)); }
 		}
 	}
 
@@ -351,77 +354,64 @@ public class SectionPanel extends JPanel
 		final int done = progress.completedIn(section);
 		final int total = section.getSteps().size();
 
-		titleLabel.setText((expanded ? "- " : "+ ") + section.getDisplayLabel());
+		titleLabel.setText(section.getDisplayLabel());
+		countLabel.setIcon(expanded ? OPEN : SHUT);
 		applyFonts();
 
-		if (bankBox.isSelected() != (total > 0 && done == total))
+		final boolean finished = total > 0 && done == total;
+		if (bankBox.isSelected() != finished)
 		{
-			bankBox.setSelected(total > 0 && done == total);
+			bankBox.setSelected(finished);
 		}
-
-		// Progress is readable from the header alone: red for untouched, yellow
-		// for started, green for finished. The stripe carries it too, so the
-		// state survives at a glance while scrolling past collapsed banks.
-		final Color status = statusColour(done, total);
-		titleLabel.setForeground(status);
-		header.setBorder(headerBorder(status));
+		if (ring.set(done, total, holdsCurrent)) { bankBox.repaint(); }
+		// Bright where you are, quiet where you have been.
+		titleLabel.setForeground(finished && !holdsCurrent ? Look.PAST : Look.SNOW);
+		header.setEdge(holdsCurrent && !expanded ? Look.ICE : null);
 
 		if (filter.isEmpty())
 		{
 			countLabel.setText(done + "/" + total);
-			countLabel.setForeground(ColorScheme.LIGHT_GRAY_COLOR);
+			countLabel.setForeground(Look.MIST);
 		}
 		else
 		{
 			// Under a search the header is a jump target, so it says so rather
 			// than showing a completion count the search has nothing to do with.
-			countLabel.setText(matchedSteps + " hits  >");
-			countLabel.setForeground(ColorScheme.BRAND_ORANGE);
+			countLabel.setText(matchedSteps + (matchedSteps == 1 ? " hit" : " hits"));
+			countLabel.setIcon(SHUT);
+			countLabel.setForeground(Look.ICE);
 		}
 	}
 
-	/**
-	 * Header type follows the body size so the panel scales as one thing.
-	 * Deriving the pixel RuneScape face to an arbitrary size produced uneven
-	 * glyph heights, which is what threw the header alignment out.
-	 */
+	/** Header type follows the body size so the panel scales as one thing. */
 	private void applyFonts()
 	{
 		final int size = fontSize.getAsInt();
-		titleLabel.setFont(new Font(Font.SANS_SERIF, Font.BOLD, Math.max(size, 9)));
-		countLabel.setFont(
-			new Font(Font.SANS_SERIF, Font.PLAIN, Math.max(size - 2, 9)));
+		titleLabel.setFont(Look.bold(size));
+		countLabel.setFont(Look.font(size - 2));
 	}
 
-	private static Border headerBorder(Color status)
+	void setRouteAction(Runnable action)
 	{
-		return HEADER_BORDERS.computeIfAbsent(status, colour ->
-			BorderFactory.createCompoundBorder(
-				BorderFactory.createMatteBorder(0, 3, 0, 0, colour),
-				BorderFactory.createEmptyBorder(6, 6, 6, 8)));
+		onRoute = action;
 	}
 
-	private static Color statusColour(int done, int total)
+	/** The row of this step, or null while the bank is folded away. */
+	StepRow rowOf(Step step)
 	{
-		if (total == 0)
+		if (!expanded) { return null; }
+		for (StepRow row : rows)
 		{
-			// A section with no steps is neither done nor undone.
-			return ColorScheme.LIGHT_GRAY_COLOR;
+			if (row.isFor(step)) { return row; }
 		}
-		if (done == 0)
-		{
-			return ColorScheme.PROGRESS_ERROR_COLOR;
-		}
-		return done == total
-			? ColorScheme.PROGRESS_COMPLETE_COLOR
-			: ColorScheme.PROGRESS_INPROGRESS_COLOR;
+		return null;
 	}
 
 	void onProgressChanged(Step current)
 	{
+		holdsCurrent = current != null && containsStep(current);
 		updateHeader();
 
-		final boolean holdsCurrent = current != null && containsStep(current);
 		if (filter.isEmpty())
 		{
 			if (holdsCurrent && !expanded)

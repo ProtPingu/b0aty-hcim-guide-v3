@@ -24,21 +24,22 @@
  */
 package com.b0atyguide.ui;
 
-import com.b0atyguide.data.ItemRef;
 import com.b0atyguide.data.Step;
 import com.b0atyguide.data.Tag;
 import com.b0atyguide.data.Target;
+import com.b0atyguide.look.Look;
+import com.b0atyguide.look.Penguin;
 import com.b0atyguide.progress.Progress;
 import java.awt.BasicStroke;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Component;
 import java.awt.Cursor;
+import java.awt.FlowLayout;
 import java.awt.Font;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.Insets;
-import java.awt.RenderingHints;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.util.ArrayList;
@@ -52,7 +53,6 @@ import javax.swing.JCheckBox;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.SwingUtilities;
-import net.runelite.client.ui.ColorScheme;
 
 /**
  * One step: a checkbox, the guide's text verbatim, and whatever the pipeline
@@ -62,14 +62,19 @@ import net.runelite.client.ui.ColorScheme;
  */
 class StepRow extends JPanel
 {
-	private static final Color CURRENT_BORDER = ColorScheme.BRAND_ORANGE;
-	private static final Icon CHECKED_ICON = new CheckIcon(true);
-	private static final Icon UNCHECKED_ICON = new CheckIcon(false);
-	private static final Icon BULK_ICON = new CheckIcon(true, true);
+	private static final Icon CHECKED_ICON = new StopIcon(Stop.DONE);
+	private static final Icon UNCHECKED_ICON = new StopIcon(Stop.AHEAD);
+	private static final Icon BULK_ICON = new StopIcon(Stop.BULK);
+	private static final Icon HERE_ICON = new StopIcon(Stop.HERE);
 
-	private static final int LEFT_PAD = 4;
+	/** Puts the first stop under the ring of the bank's header. */
+	private static final int LEFT_PAD = 8;
 	private static final int RIGHT_PAD = 8;
 	private static final int DEPTH_INDENT = 12;
+	private static final int ROUTE_X = LEFT_PAD + StopIcon.SIZE / 2;
+	private static final int ARC = 12;
+	/** Larger, and the two buttons no longer fit next to each other. */
+	private static final int MOST_BUTTON_FONT = 12;
 
 	private final Step step;
 	private final Progress progress;
@@ -78,6 +83,19 @@ class StepRow extends JPanel
 	private final WrappedText textArea;
 	private WrappedText detailArea;
 	private boolean hovered;
+	private boolean current;
+	private boolean first;
+	private boolean last;
+	/** Off in a search, where the rows are not one after another. */
+	private final boolean onRoute;
+	/** The middle of this row's stop. */
+	private final int stopY;
+	private final int fontSize;
+	private final Runnable onDone;
+	private Runnable onRouteAsked;
+	/** The buttons, and what came of the last one. */
+	private JPanel foot;
+	private WrappedText status;
 
 	StepRow(
 		Step step,
@@ -90,11 +108,15 @@ class StepRow extends JPanel
 		this.step = step;
 		this.progress = progress;
 
-		final Font font = bodyFont(fontSize);
+		this.fontSize = fontSize;
+		this.onRoute = filter.isEmpty();
+		this.onDone = () -> onToggle.accept(step, true);
+		final Font font = Look.font(fontSize);
+		stopY = 6 + firstLineOffset(font) + StopIcon.SIZE / 2;
 
 		setLayout(new BorderLayout(6, 0));
-		setBackground(ColorScheme.DARK_GRAY_COLOR);
-		setBorder(BorderFactory.createEmptyBorder(4, indentFor(step), 4, RIGHT_PAD));
+		setOpaque(false);
+		setBorder(BorderFactory.createEmptyBorder(6, indentFor(step), 6, RIGHT_PAD));
 
 		checkBox.setOpaque(false);
 		checkBox.setBorderPainted(false);
@@ -109,7 +131,7 @@ class StepRow extends JPanel
 		checkBox.setSelected(progress.isComplete(step.getId()));
 		checkBox.addActionListener(e -> onToggle.accept(step, checkBox.isSelected()));
 
-		textArea = new WrappedText(step.getText(), Color.WHITE);
+		textArea = new WrappedText(step.getText(), Look.SNOW);
 		textArea.setFont(font);
 		textArea.highlightMatches(filter);
 
@@ -125,15 +147,15 @@ class StepRow extends JPanel
 
 		final JPanel body = new JPanel();
 		body.setLayout(new BoxLayout(body, BoxLayout.Y_AXIS));
-		body.setBackground(ColorScheme.DARK_GRAY_COLOR);
+		body.setOpaque(false);
 		textArea.setAlignmentX(Component.LEFT_ALIGNMENT);
 		body.add(textArea);
 
 		final String detail = buildDetail();
 		if (!detail.isEmpty())
 		{
-			detailArea = new WrappedText(detail, ColorScheme.LIGHT_GRAY_COLOR);
-			detailArea.setFont(bodyFont(fontSize - 2));
+			detailArea = new WrappedText(detail, Look.MIST);
+			detailArea.setFont(Look.font(fontSize - 2));
 			detailArea.setAlignmentX(Component.LEFT_ALIGNMENT);
 			body.add(detailArea);
 		}
@@ -217,7 +239,7 @@ class StepRow extends JPanel
 			final JLabel link = GuideLinks.link("Open link", url, url);
 			if (link != null)
 			{
-				link.setFont(bodyFont(fontSize - 2));
+				link.setFont(Look.font(fontSize - 2));
 				links.add(link);
 			}
 		}
@@ -227,21 +249,11 @@ class StepRow extends JPanel
 			final JLabel link = GuideLinks.link("Watch this step", url, url);
 			if (link != null)
 			{
-				link.setFont(bodyFont(fontSize - 2));
+				link.setFont(Look.font(fontSize - 2));
 				links.add(link);
 			}
 		}
 		return links;
-	}
-
-	/**
-	 * Body text uses the platform's sans face rather than the pixel RuneScape
-	 * one, which is designed for a single size and gets muddy when scaled up.
-	 * This panel is read at a glance mid-task, so legibility wins over theme.
-	 */
-	private static Font bodyFont(int size)
-	{
-		return new Font(Font.SANS_SERIF, Font.PLAIN, Math.max(size, 9));
 	}
 
 	private void setHovered(boolean hovered)
@@ -251,21 +263,14 @@ class StepRow extends JPanel
 			return;
 		}
 		this.hovered = hovered;
-		final Color background = hovered
-			? ColorScheme.DARK_GRAY_HOVER_COLOR
-			: ColorScheme.DARK_GRAY_COLOR;
-		setBackground(background);
-		if (textArea.getParent() != null)
-		{
-			textArea.getParent().setBackground(background);
-		}
+		repaint();
 	}
 
 	/** Vertical offset that centres the check icon on the first line of text. */
 	private int firstLineOffset(Font font)
 	{
 		final int lineHeight = getFontMetrics(font).getHeight();
-		return Math.max(0, (lineHeight - CheckIcon.SIZE) / 2);
+		return Math.max(0, (lineHeight - StopIcon.SIZE) / 2);
 	}
 
 	private static int indentFor(Step step)
@@ -301,7 +306,8 @@ class StepRow extends JPanel
 
 		if (!step.getItems().isEmpty())
 		{
-			parts.add(describeItems());
+			final int items = step.getItems().size();
+			parts.add(items + (items == 1 ? " item" : " items"));
 		}
 
 		for (Tag tag : step.getTags())
@@ -342,31 +348,13 @@ class StepRow extends JPanel
 		return chat.toString();
 	}
 
-	/**
-	 * How many items the step lists, and how many of those the plugin can
-	 * actually ring in a bank. The gap is the honest part: an unresolved item
-	 * still reads fine in the step text, it just cannot be highlighted.
-	 */
-	private String describeItems()
-	{
-		int resolved = 0;
-		for (ItemRef item : step.getItems())
-		{
-			if (item.isResolved())
-			{
-				resolved++;
-			}
-		}
-		return step.getItems().size() + " items"
-			+ (resolved > 0 ? " (" + resolved + " known)" : "");
-	}
-
 	private void applyCompletionStyle()
 	{
 		final boolean complete = progress.isComplete(step.getId());
 		final boolean manual = progress.isManual(step.getId());
 
-		textArea.setForeground(complete ? ColorScheme.LIGHT_GRAY_COLOR : Color.WHITE);
+		textArea.setForeground(complete ? Look.PAST : Look.SNOW);
+		if (detailArea != null) { detailArea.setForeground(complete ? Look.PAST : Look.MIST); }
 
 		// A step ticked by "complete bank" is drawn hollow, so an accidental
 		// bulk tick stays visibly different from work the player ticked off
@@ -378,7 +366,24 @@ class StepRow extends JPanel
 			: "Mark this step complete");
 	}
 
-	void onProgressChanged(Step current)
+	/** Where this row is on the bank's stretch of the route. */
+	void setEnds(boolean first, boolean last)
+	{
+		this.first = first;
+		this.last = last;
+	}
+
+	void setRouteAction(Runnable action)
+	{
+		onRouteAsked = action;
+	}
+
+	boolean isFor(Step other)
+	{
+		return other != null && other.getId().equals(step.getId());
+	}
+
+	void onProgressChanged(Step now)
 	{
 		final boolean complete = progress.isComplete(step.getId());
 		if (checkBox.isSelected() != complete)
@@ -387,91 +392,150 @@ class StepRow extends JPanel
 		}
 		applyCompletionStyle();
 
-		final boolean isCurrent = current != null && current.getId().equals(step.getId());
-		setBorder(BorderFactory.createCompoundBorder(
-			isCurrent
-				? BorderFactory.createMatteBorder(0, 2, 0, 0, CURRENT_BORDER)
-				: BorderFactory.createEmptyBorder(0, 2, 0, 0),
-			BorderFactory.createEmptyBorder(4, indentFor(step) - 2, 4, RIGHT_PAD)));
+		current = isFor(now);
+		checkBox.setIcon(current ? HERE_ICON : UNCHECKED_ICON);
+		checkBox.setRolloverIcon(current ? HERE_ICON : UNCHECKED_ICON);
+		if (current && !complete)
+		{
+			showActions();
+		}
+		else if (foot != null)
+		{
+			remove(foot);
+			foot = null;
+			status = null;
+			revalidate();
+		}
+		repaint();
 	}
 
-	/**
-	 * A checkbox that shows completion, not just state.
-	 *
-	 * <p>Drawn rather than themed so it looks the same on every look and feel,
-	 * and so "done" is a solid green block that is obvious while scrolling a
-	 * list of 2,900 steps. The hollow variant marks a step completed in bulk.
-	 */
-	private static final class CheckIcon implements Icon
+	/** The step you are on opens up, so its buttons are where you are reading. */
+	private void showActions()
 	{
-		private static final int SIZE = 13;
-
-		private final boolean checked;
-		private final boolean hollow;
-
-		CheckIcon(boolean checked)
+		if (foot != null) { return; }
+		final JPanel actions = new JPanel(new FlowLayout(FlowLayout.LEFT, 5, 0));
+		actions.setOpaque(false);
+		actions.setAlignmentX(Component.LEFT_ALIGNMENT);
+		actions.setBorder(BorderFactory.createEmptyBorder(6, -5, 2, 0));
+		foot = new JPanel();
+		foot.setLayout(new BoxLayout(foot, BoxLayout.Y_AXIS));
+		foot.setOpaque(false);
+		// Under the text, except on an indented step, which has no width to spare.
+		foot.setBorder(BorderFactory.createEmptyBorder(0,
+			step.getDepth() > 1 ? 0 : StopIcon.SIZE + ((BorderLayout) getLayout()).getHgap(), 0, 0));
+		final int size = Math.min(fontSize - 2, MOST_BUTTON_FONT);
+		final PillButton done = new PillButton("Done", true, Look.bold(size));
+		done.setToolTipText("Tick this step and go on to the next");
+		done.addActionListener(event -> onDone.run());
+		actions.add(done);
+		if (onRouteAsked != null)
 		{
-			this(checked, false);
+			final PillButton route = new PillButton("Show the way", false, Look.font(size));
+			route.setToolTipText("Draw the path to this step with the Shortest Path plugin");
+			route.addActionListener(event -> onRouteAsked.run());
+			actions.add(route);
 		}
+		foot.add(actions);
+		add(foot, BorderLayout.SOUTH);
+		revalidate();
+	}
 
-		CheckIcon(boolean checked, boolean hollow)
+	/** What came of the last button pressed, or nothing. */
+	void setStatus(String message)
+	{
+		if (foot == null) { return; }
+		if (status != null)
 		{
-			this.checked = checked;
-			this.hollow = hollow;
+			foot.remove(status);
+			status = null;
+		}
+		if (!message.isEmpty())
+		{
+			status = new WrappedText(message, Look.MIST);
+			status.setFont(Look.font(fontSize - 2));
+			status.setAlignmentX(Component.LEFT_ALIGNMENT);
+			foot.add(status);
+		}
+		revalidate();
+	}
+
+	@Override
+	protected void paintComponent(Graphics graphics)
+	{
+		final Graphics2D g = Look.smooth(graphics);
+		if (current || hovered)
+		{
+			g.setColor(current ? Look.FLOE_HOVER : Look.FLOE);
+			g.fillRoundRect(0, 1, getWidth(), getHeight() - 2, ARC, ARC);
+		}
+		if (onRoute)
+		{
+			g.setStroke(new BasicStroke(2f));
+			final boolean behind = progress.isComplete(step.getId());
+			// Behind you the line is walked, ahead of you it is not.
+			g.setColor(behind || current ? Look.DONE : Look.LINE);
+			if (!first) { g.drawLine(ROUTE_X, 0, ROUTE_X, stopY); }
+			g.setColor(behind ? Look.DONE : Look.LINE);
+			if (!last) { g.drawLine(ROUTE_X, stopY, ROUTE_X, getHeight()); }
+			if (step.getDepth() > 1) { g.drawLine(ROUTE_X, stopY, indentFor(step) + 2, stopY); }
+		}
+		if (current)
+		{
+			g.setStroke(new BasicStroke(1.4f));
+			g.setColor(Look.ICE);
+			g.drawRoundRect(0, 1, getWidth() - 1, getHeight() - 3, ARC, ARC);
+		}
+		g.dispose();
+	}
+
+	private enum Stop { AHEAD, HERE, DONE, BULK }
+
+	/**
+	 * A stop on the route: open ahead of you, the penguin where you are, and
+	 * filled behind you. One ticked with its whole bank is only outlined.
+	 */
+	private static final class StopIcon implements Icon
+	{
+		private static final int SIZE = 18;
+		private static final int INSET = 3;
+		private static final int ROUND = SIZE - 2 * INSET;
+
+		private final Stop stop;
+
+		StopIcon(Stop stop)
+		{
+			this.stop = stop;
 		}
 
 		@Override
-		public void paintIcon(Component c, Graphics g, int x, int y)
+		public void paintIcon(Component c, Graphics graphics, int x, int y)
 		{
-			final Graphics2D g2 = (Graphics2D) g.create();
-			try
+			final Graphics2D g = Look.smooth(graphics);
+			g.translate(x, y);
+			if (stop == Stop.HERE)
 			{
-				g2.setRenderingHint(
-					RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-
-				if (!checked)
-				{
-					g2.setColor(ColorScheme.DARKER_GRAY_COLOR);
-					g2.fillRoundRect(x, y, SIZE, SIZE, 4, 4);
-					g2.setColor(ColorScheme.MEDIUM_GRAY_COLOR);
-					g2.drawRoundRect(x, y, SIZE, SIZE, 4, 4);
-					return;
-				}
-
-				if (hollow)
-				{
-					g2.setColor(ColorScheme.DARKER_GRAY_COLOR);
-					g2.fillRoundRect(x, y, SIZE, SIZE, 4, 4);
-					g2.setColor(ColorScheme.PROGRESS_COMPLETE_COLOR);
-					g2.drawRoundRect(x, y, SIZE, SIZE, 4, 4);
-					g2.setStroke(new BasicStroke(2f));
-				}
-				else
-				{
-					g2.setColor(ColorScheme.PROGRESS_COMPLETE_COLOR);
-					g2.fillRoundRect(x, y, SIZE, SIZE, 4, 4);
-					g2.setColor(ColorScheme.DARKER_GRAY_COLOR);
-					g2.setStroke(new BasicStroke(2f));
-				}
-				g2.drawLine(x + 3, y + 6, x + 5, y + 9);
-				g2.drawLine(x + 5, y + 9, x + 10, y + 3);
+				Penguin.face(g, 0, 0, SIZE);
 			}
-			finally
+			else
 			{
-				g2.dispose();
+				// The route runs behind the stop, not through it.
+				g.setColor(stop == Stop.DONE ? Look.DONE : Look.NIGHT);
+				g.fillOval(INSET, INSET, ROUND, ROUND);
+				g.setStroke(new BasicStroke(1.6f));
+				g.setColor(stop == Stop.AHEAD ? Look.MIST : Look.DONE);
+				g.drawOval(INSET, INSET, ROUND, ROUND);
+				if (stop != Stop.AHEAD)
+				{
+					BankRing.tick(g, SIZE / 2.0, SIZE / 2.0, stop == Stop.DONE ? Look.NIGHT : Look.DONE);
+				}
 			}
+			g.dispose();
 		}
 
 		@Override
-		public int getIconWidth()
-		{
-			return SIZE + 1;
-		}
+		public int getIconWidth() { return SIZE; }
 
 		@Override
-		public int getIconHeight()
-		{
-			return SIZE + 1;
-		}
+		public int getIconHeight() { return SIZE; }
 	}
 }

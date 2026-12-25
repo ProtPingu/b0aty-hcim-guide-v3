@@ -24,7 +24,7 @@
  */
 package com.b0atyguide.ui;
 
-import java.awt.Color;
+import com.b0atyguide.look.Look;
 import java.awt.Cursor;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
@@ -46,10 +46,6 @@ import okhttp3.HttpUrl;
  */
 public final class GuideLinks
 {
-	/** Reads as a link on the panel's dark background, unlike the body grey. */
-	static final Color BLUE = new Color(110, 175, 255);
-	static final Color BLUE_HOVER = new Color(165, 205, 255);
-
 	/**
 	 * Hosts the guide legitimately links to: the video the episode is, and the
 	 * wiki it comes from. Everything else is shown as plain text.
@@ -85,7 +81,7 @@ public final class GuideLinks
 	}
 
 	/**
-	 * A blue, clickable label. Returns null when the URL is not one the panel
+	 * A clickable label. Returns null when the URL is not one the panel
 	 * will open, so callers render nothing rather than a dead link.
 	 */
 	public static JLabel link(String text, String url, String tooltip)
@@ -96,7 +92,7 @@ public final class GuideLinks
 		}
 
 		final JLabel label = new JLabel(text);
-		label.setForeground(BLUE);
+		label.setForeground(Look.ICE);
 		label.setCursor(new Cursor(Cursor.HAND_CURSOR));
 		label.setToolTipText(tooltip == null ? url : tooltip);
 		label.setBorder(BorderFactory.createEmptyBorder(2, 0, 2, 0));
@@ -113,13 +109,13 @@ public final class GuideLinks
 			@Override
 			public void mouseEntered(MouseEvent e)
 			{
-				label.setForeground(BLUE_HOVER);
+				label.setForeground(Look.SNOW);
 			}
 
 			@Override
 			public void mouseExited(MouseEvent e)
 			{
-				label.setForeground(BLUE);
+				label.setForeground(Look.ICE);
 			}
 		});
 		return label;

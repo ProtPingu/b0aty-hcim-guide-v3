@@ -149,7 +149,10 @@ import net.runelite.client.events.PluginChanged;
 import net.runelite.client.events.ProfileChanged;
 import javax.swing.SwingUtilities;
 import net.runelite.client.plugins.Plugin;
+import net.runelite.client.plugins.PluginDependency;
 import net.runelite.client.plugins.PluginDescriptor;
+import net.runelite.client.plugins.banktags.BankTagsPlugin;
+import net.runelite.client.plugins.slayer.SlayerPlugin;
 import net.runelite.client.ui.ClientToolbar;
 import net.runelite.client.ui.NavigationButton;
 import net.runelite.client.ui.overlay.OverlayManager;
@@ -174,8 +177,14 @@ import net.runelite.client.util.ImageUtil;
  *   <li>{@code Client.getItemContainer} requires the client thread, and
  *       {@code startUp()} runs on the event thread. Reads of it are deferred.
  * </ul>
+ *
+ * <p>The dependency is what makes Bank Tags and this plugin share one
+ * {@code TagManager}. Without it each gets its own, so a tag registered here is
+ * unknown to the bank and its view comes up empty. It works with Bank Tags off.
  */
 @Slf4j
+@PluginDependency(BankTagsPlugin.class)
+@PluginDependency(SlayerPlugin.class)
 @PluginDescriptor(
 	name = "Pingu's B0aty HCIM Guide v3",
 	description = "Follow the B0aty HCIM Guide V3 in game, synced from the OSRS Wiki. "

@@ -10,6 +10,9 @@ Step text, section structure and screenshot URLs originate from
 on the Old School RuneScape Wiki, © B0aty and the wiki's contributors, licensed
 under [CC BY-NC-SA 3.0](https://creativecommons.org/licenses/by-nc-sa/3.0/).
 
+The museum quiz questions and answers in `guide.json` are from
+[Natural history quiz](https://oldschool.runescape.wiki/w/Natural_history_quiz), under the same licence.
+
 Step text is reproduced verbatim and never rewritten. Screenshots are loaded
 from their original host (i.ibb.co) and are not re-hosted.
 

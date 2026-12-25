@@ -317,6 +317,18 @@ public interface B0atyGuideConfig extends Config
 	}
 
 	@ConfigItem(
+		keyName = "stepBoxSize",
+		name = "Step box size",
+		description = "How big the current step overlay is. Large has bigger text.",
+		section = highlightSection,
+		position = 0
+	)
+	default StepBoxSize stepBoxSize()
+	{
+		return StepBoxSize.SMALL;
+	}
+
+	@ConfigItem(
 		keyName = "showWorldMapPoint",
 		name = "Show world map marker",
 		description = "Mark the current step's destination on the world map",
@@ -412,10 +424,8 @@ public interface B0atyGuideConfig extends Config
 		keyName = "highlightInterfaces",
 		name = "Ring what to click in a menu",
 		description =
-			"With a quest interface open, ring the part of it the step is about -- the right "
-				+ "tool on the cannon, the line of the multi-skill menu, the slot in a shop. "
-				+ "Taken from Quest Helper's own marks, so a step it does not mark rings "
-				+ "nothing rather than guessing.",
+			"With a menu open, ring the part of it the step is about -- what to make, "
+				+ "the right tool on the cannon, the slot in a shop.",
 		section = bankSection,
 		position = 4
 	)

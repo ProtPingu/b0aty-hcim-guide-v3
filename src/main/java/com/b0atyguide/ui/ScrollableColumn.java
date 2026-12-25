@@ -31,6 +31,7 @@ import java.awt.Dimension;
 import java.awt.Insets;
 import java.awt.Rectangle;
 import javax.swing.JPanel;
+import javax.swing.JScrollPane;
 import javax.swing.JViewport;
 import javax.swing.Scrollable;
 import javax.swing.SwingConstants;
@@ -49,6 +50,14 @@ import javax.swing.SwingConstants;
  */
 class ScrollableColumn extends JPanel implements Scrollable
 {
+	/** A thin bar in the plugin's own colours. */
+	static void slim(JScrollPane pane)
+	{
+		pane.getVerticalScrollBar().putClientProperty("FlatLaf.style",
+			"track: #0D141C; thumb: #34495A; hoverThumbColor: #5CE1F0; pressedThumbColor: #5CE1F0; "
+				+ "hoverTrackColor: #0D141C; width: 7; thumbArc: 999; showButtons: false");
+	}
+
 	/** The text inside is told its width first, so the heights added up here are the real ones. */
 	@Override
 	public Dimension getPreferredSize()

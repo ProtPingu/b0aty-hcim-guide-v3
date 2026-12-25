@@ -24,10 +24,9 @@
  */
 package com.b0atyguide.ui;
 
+import com.b0atyguide.look.Look;
 import java.awt.BorderLayout;
-import java.awt.Color;
 import java.awt.Cursor;
-import java.awt.Font;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.util.function.Consumer;
@@ -36,7 +35,6 @@ import javax.swing.BorderFactory;
 import javax.swing.BoxLayout;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
-import net.runelite.client.ui.ColorScheme;
 
 /**
  * A short list of the things this plugin does that a player would not find on
@@ -51,7 +49,7 @@ import net.runelite.client.ui.ColorScheme;
  * <p>Sits at the top of the step list rather than in the header, so it scrolls
  * away instead of costing height forever, and it can be dismissed for good.
  */
-class FeaturesPanel extends JPanel
+class FeaturesPanel extends Slab
 {
 	/**
 	 * Kept deliberately short. A list nobody finishes reading teaches nothing,
@@ -68,15 +66,14 @@ class FeaturesPanel extends JPanel
 			"Highlights it in the world without ticking it, so you can look "
 				+ "ahead. Left-click anywhere on a step to tick it."},
 		{"Tick a whole bank",
-			"The checkbox on a bank header ticks all of it. Steps you ticked "
+			"The ring on a bank header ticks all of it. Steps you ticked "
 				+ "by hand are remembered, so pressing it by accident costs "
 				+ "nothing."},
 		{"Some steps tick themselves",
 			"Supported quest, diary, skill, travel, acquisition and recipe steps "
 				+ "can complete automatically. Other steps are yours to tick."},
 		{"Watch the episode",
-			"The link under the search box opens the video for the bank you "
-				+ "are on."},
+			"The link at the bottom opens the video for the bank you are on."},
 	};
 
 	private final JPanel body = new JPanel();
@@ -89,14 +86,16 @@ class FeaturesPanel extends JPanel
 	 */
 	FeaturesPanel(IntSupplier fontSize, Consumer<Boolean> onDismiss, boolean startExpanded)
 	{
+		super(new BorderLayout(), Look.FLOE);
 		this.expanded = startExpanded;
 
-		setLayout(new BorderLayout());
-		setBackground(ColorScheme.DARKER_GRAY_COLOR);
-		setBorder(BorderFactory.createEmptyBorder(6, 6, 6, 6));
+		setBorder(BorderFactory.createEmptyBorder(8, 10, 8, 10));
 
-		header.setForeground(GuideLinks.BLUE);
-		header.setFont(new Font(Font.SANS_SERIF, Font.BOLD, Math.max(fontSize.getAsInt(), 9)));
+		header.setText("What this plugin can do");
+		header.setHorizontalTextPosition(JLabel.LEFT);
+		header.setIconTextGap(8);
+		header.setForeground(Look.SNOW);
+		header.setFont(Look.bold(fontSize.getAsInt()));
 		header.setCursor(new Cursor(Cursor.HAND_CURSOR));
 		header.setToolTipText("Things you would not find on your own");
 		header.addMouseListener(new MouseAdapter()
@@ -110,7 +109,7 @@ class FeaturesPanel extends JPanel
 		add(header, BorderLayout.NORTH);
 
 		body.setLayout(new BoxLayout(body, BoxLayout.Y_AXIS));
-		body.setBackground(ColorScheme.DARKER_GRAY_COLOR);
+		body.setOpaque(false);
 		body.setBorder(BorderFactory.createEmptyBorder(4, 0, 0, 0));
 
 		for (String[] feature : FEATURES)
@@ -119,9 +118,8 @@ class FeaturesPanel extends JPanel
 		}
 
 		final JLabel dismiss = new JLabel("Hide this");
-		dismiss.setForeground(ColorScheme.LIGHT_GRAY_COLOR);
-		dismiss.setFont(new Font(Font.SANS_SERIF, Font.PLAIN,
-			Math.max(fontSize.getAsInt() - 2, 9)));
+		dismiss.setForeground(Look.ICE);
+		dismiss.setFont(Look.font(fontSize.getAsInt() - 2));
 		dismiss.setCursor(new Cursor(Cursor.HAND_CURSOR));
 		dismiss.setBorder(BorderFactory.createEmptyBorder(6, 0, 0, 0));
 		dismiss.setToolTipText("Turn it back on under Panel in the plugin settings");
@@ -142,7 +140,7 @@ class FeaturesPanel extends JPanel
 	private void setExpanded(boolean expand)
 	{
 		this.expanded = expand;
-		header.setText((expand ? "▼ " : "▶ ") + "What this plugin can do");
+		header.setIcon(new LineIcon(expand ? LineIcon.Kind.DOWN : LineIcon.Kind.RIGHT, 10, Look.MIST));
 		body.setVisible(expand);
 		revalidate();
 		repaint();
@@ -152,18 +150,18 @@ class FeaturesPanel extends JPanel
 	private static JPanel row(String title, String detail, int fontSize)
 	{
 		final JPanel panel = new JPanel(new BorderLayout());
-		panel.setBackground(ColorScheme.DARKER_GRAY_COLOR);
-		panel.setBorder(BorderFactory.createEmptyBorder(3, 0, 3, 0));
+		panel.setOpaque(false);
+		panel.setBorder(BorderFactory.createEmptyBorder(4, 0, 4, 0));
 
 		final JLabel name = new JLabel(title);
-		name.setForeground(Color.WHITE);
-		name.setFont(new Font(Font.SANS_SERIF, Font.BOLD, Math.max(fontSize - 1, 9)));
+		name.setForeground(Look.SNOW);
+		name.setFont(Look.bold(fontSize - 1));
 
 		// A wrapping text area rather than an HTML label: the sidebar is
 		// resizable, and an HTML label needs its wrap width baked into the
 		// markup, which is what clipped the step rows.
-		final WrappedText text = new WrappedText(detail, ColorScheme.LIGHT_GRAY_COLOR);
-		text.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, Math.max(fontSize - 2, 9)));
+		final WrappedText text = new WrappedText(detail, Look.MIST);
+		text.setFont(Look.font(fontSize - 2));
 
 		panel.add(name, BorderLayout.NORTH);
 		panel.add(text, BorderLayout.CENTER);

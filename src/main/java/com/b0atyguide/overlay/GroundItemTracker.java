@@ -144,7 +144,10 @@ public class GroundItemTracker
 				questWanted.addAll(need.getIds());
 			}
 		}
-		if (step != null)
+		// "Collect 11 logs & make planks", told part by part: only the part that collects wants them.
+		final boolean byPart = step != null && step.getJourney() != null
+			&& step.getJourney().getWhenIn().stream().anyMatch(part -> !part.getItems().isEmpty());
+		if (step != null && !byPart)
 		{
 			// A step told to acquire things wants its whole list watched --
 			// "Kill a Chicken. Take Everything" covers the bones and feather.

@@ -26,10 +26,7 @@ package com.b0atyguide.overlay;
 
 import com.b0atyguide.B0atyGuideConfig;
 import com.b0atyguide.path.QuickRoute;
-import java.awt.Color;
 import java.awt.Dimension;
-import java.awt.Font;
-import java.awt.FontMetrics;
 import java.awt.Graphics2D;
 import java.awt.Rectangle;
 import java.awt.Shape;
@@ -70,7 +67,12 @@ public class FairyRingOverlay extends Overlay
 		final String code = config.quickestRoute() ? route.ringFor(tracker.getStep()) : null;
 		if (code == null) { return null; }
 		final Widget confirm = client.getWidget(InterfaceID.Fairyrings.CONFIRM);
-		if (shown(confirm)) { write(graphics, "Dial " + code, confirm.getBounds()); }
+		if (shown(confirm))
+		{
+			final Rectangle over = confirm.getBounds();
+			Ring.tag(graphics, "Dial " + code, over.x + over.width / 2, over.y - GAP,
+				config.highlightColor(), FontManager.getRunescapeBoldFont());
+		}
 		final Widget contents = client.getWidget(InterfaceID.FairyringsLog.CONTENTS);
 		if (!shown(contents)) { return null; }
 		final Widget row = row(contents, code);
@@ -118,20 +120,6 @@ public class FairyRingOverlay extends Overlay
 	static boolean isCode(String text, String code)
 	{
 		return text != null && text.replaceAll("<[^>]*>", "").trim().endsWith(code);
-	}
-
-	private void write(Graphics2D graphics, String text, Rectangle over)
-	{
-		final Font previous = graphics.getFont();
-		graphics.setFont(FontManager.getRunescapeBoldFont());
-		final FontMetrics metrics = graphics.getFontMetrics();
-		final int x = over.x + (over.width - metrics.stringWidth(text)) / 2;
-		final int y = over.y - GAP;
-		graphics.setColor(Color.BLACK);
-		graphics.drawString(text, x + 1, y + 1);
-		graphics.setColor(config.highlightColor());
-		graphics.drawString(text, x, y);
-		graphics.setFont(previous);
 	}
 
 	private static boolean shown(Widget widget)

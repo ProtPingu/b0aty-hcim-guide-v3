@@ -29,6 +29,7 @@ import com.b0atyguide.data.ItemRef;
 import com.b0atyguide.progress.HeldItems;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -160,12 +161,25 @@ public final class BankAdvice
 	/** What is still to be taken out, "10 x Jug of wine". */
 	public List<String> getOutstanding()
 	{
-		final List<String> names = new ArrayList<>();
+		return new ArrayList<>(getStillNeeded().values());
+	}
+
+	/** The same by the item's own name, in the order of the list. */
+	public Map<String, String> getStillNeeded()
+	{
+		final Map<String, String> names = new LinkedHashMap<>();
 		for (BankPlan.Take item : plan.getTake())
 		{
-			if (!item.isOptional() && !satisfied(item)) { names.add(describe(item)); }
+			if (!item.isOptional() && !satisfied(item)) { names.merge(item.getName(), describe(item), (a, b) -> a + ", " + b); }
 		}
 		return names;
+	}
+
+	/** Whether some of it has been taken out, so that the guide's number is not what is left. */
+	public boolean isStarted(String name)
+	{
+		return plan.getTake().stream().anyMatch(item -> item.getName().equals(name) && item.isCounted()
+			&& HeldItems.heldCount(item, carried) > 0);
 	}
 
 	public List<String> getOpen()

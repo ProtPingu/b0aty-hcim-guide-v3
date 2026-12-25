@@ -24,6 +24,7 @@
  */
 package com.b0atyguide.ui;
 
+import com.b0atyguide.look.Look;
 import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.Insets;
@@ -57,7 +58,7 @@ class WrappedText extends JTextArea
 	 * highlight would need the foreground swapped too.
 	 */
 	private static final Highlighter.HighlightPainter MATCH_PAINTER =
-		new DefaultHighlighter.DefaultHighlightPainter(new Color(255, 152, 31, 110));
+		new DefaultHighlighter.DefaultHighlightPainter(Look.fade(Look.BEAK, 120));
 
 	WrappedText(String text, Color foreground)
 	{

@@ -480,6 +480,10 @@ public class Step
 	private String minigame;
 	private String fairyRing;
 	private QuestHelperSteps.Instruction journey;
+	private List<Quiz> quiz;
+	private List<Make> makes;
+	private List<Integer> buttons;
+	private boolean slayerTask;
 	private DoneWhen doneWhen;
 	private String questRun;
 	private List<SetupPart> setup;
@@ -698,6 +702,18 @@ public class Step
 
 	/** What to do next by where the player stands, on a step that is several journeys in one; or null. */
 	public QuestHelperSteps.Instruction getJourney() { return journey; }
+
+	/** The questions this step will be asked, with their answers. */
+	public List<Quiz> getQuiz() { return quiz == null ? Collections.emptyList() : quiz; }
+
+	/** What to pick in a make menu, besides what finishes the step. */
+	public List<Make> getMakes() { return makes == null ? Collections.emptyList() : makes; }
+
+	/** Buttons of the game's own menus the step is about, by component: a room to build, a setting. */
+	public List<Integer> getButtons() { return buttons == null ? Collections.emptyList() : buttons; }
+
+	/** Whether the step is to work on whatever Slayer task the player has. */
+	public boolean isSlayerTask() { return slayerTask; }
 
 	/** What the game shows once this step is done, or null when nothing else says. */
 	public DoneWhen getDoneWhen() { return doneWhen; }

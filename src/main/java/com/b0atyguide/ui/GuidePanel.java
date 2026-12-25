@@ -28,14 +28,14 @@ import com.b0atyguide.data.Episode;
 import com.b0atyguide.data.Guide;
 import com.b0atyguide.data.Section;
 import com.b0atyguide.data.Step;
+import com.b0atyguide.look.Look;
 import com.b0atyguide.progress.Progress;
 import java.awt.BorderLayout;
 import java.awt.Dimension;
-import java.awt.Color;
 import java.awt.Cursor;
-import java.awt.Font;
 import java.awt.Component;
 import java.awt.Point;
+import java.awt.Rectangle;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
@@ -48,13 +48,9 @@ import java.util.function.BiConsumer;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.IntSupplier;
-import javax.swing.JButton;
 import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
-import javax.swing.DefaultComboBoxModel;
-import javax.swing.JComboBox;
-import javax.swing.ImageIcon;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
@@ -63,7 +59,6 @@ import javax.swing.JTextField;
 import javax.swing.ScrollPaneConstants;
 import java.awt.event.ComponentAdapter;
 import java.awt.event.MouseAdapter;
-import java.awt.image.BufferedImage;
 import java.awt.event.MouseEvent;
 import java.awt.event.ComponentEvent;
 import javax.swing.SwingUtilities;
@@ -71,14 +66,12 @@ import javax.swing.Timer;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
 import lombok.extern.slf4j.Slf4j;
-import net.runelite.client.ui.ColorScheme;
-import net.runelite.client.util.ImageUtil;
 import net.runelite.client.util.LinkBrowser;
 import net.runelite.client.ui.PluginPanel;
 
 /**
- * The side panel: a bank jump list, a search box, and every bank as a
- * collapsible section.
+ * The side panel: where you are, a search box, and every bank as a stretch of
+ * route that folds open into its steps.
  *
  * <p>All 236 sections are built, because a header is three components and
  * hiding the tail behind "176 more banks" made the guide unusable past bank 54.
@@ -95,40 +88,55 @@ public class GuidePanel extends PluginPanel
 	 */
 	private static final int SEARCH_DEBOUNCE_MS = 250;
 
+	private static final int FOOTER_SIZE = 12;
+	private static final LineIcon PICK = new LineIcon(LineIcon.Kind.DOWN, 14, Look.ICE);
+	private static final LineIcon PICKING = new LineIcon(LineIcon.Kind.UP, 14, Look.ICE);
+
 	/** Below this, a search narrows nothing and only costs a rebuild. */
 	private static final int MIN_SEARCH_LENGTH = 2;
 
 	private final JPanel listPanel = new ScrollableColumn();
 	private final JTextField searchField = new JTextField();
-	private final JLabel statusLabel = new JLabel();
+	/** The bank you are in, which opens the list of all of them. */
+	private final Slab where = new Slab(new BorderLayout(8, 0), null);
+	private final JLabel bankLabel = new JLabel();
+	private final JLabel stepLabel = new JLabel();
+	private final JLabel countLabel = new JLabel();
+	private final JLabel percentLabel = new JLabel();
+	private final SlideBar slideBar = new SlideBar();
+	private final JLabel whereIcon = new JLabel(PICK);
+
+	/** The steps, or the list of banks while one is being picked. */
+	private final JPanel middle = new JPanel(new BorderLayout());
+	private BankPicker picker;
 
 	/**
-	 * "Watch Episode 4", pointing at the video the current bank appears in.
+	 * "Watch episode 4", pointing at the video the current bank appears in.
 	 * Hidden until a step is current, since it has nothing to point at.
 	 */
 	private final JLabel episodeLink = new JLabel();
-	private final JButton shortestPathButton = new JButton("Route with Shortest Path");
 	private Runnable onShortestPath;
 
 	public void setShortestPathAction(Runnable action)
 	{
 		onShortestPath = action;
-		shortestPathButton.setEnabled(action != null);
 	}
 
+	/** Said under the step's own buttons, where the player just pressed. */
 	public void showRouteStatus(String message)
 	{
-		SwingUtilities.invokeLater(() -> shortestPathButton.setToolTipText(message));
+		SwingUtilities.invokeLater(() ->
+		{
+			final StepRow row = rowOf(currentStep);
+			if (row != null) { row.setStatus(message); }
+		});
 	}
 
 	/**
-	 * "Wiki guide updated 31 Aug 2026". The guide ships with the plugin, so
-	 * this is the one honest signal of how current the content is.
+	 * "Guide updated 31 Aug 2026". The guide ships with the plugin, so this is
+	 * the one honest signal of how current the content is.
 	 */
 	private final JLabel updatedLabel = new JLabel();
-	/** Reads as a link on the panel's dark background, unlike the body grey. */
-	private static final Color LINK_BLUE = new Color(110, 175, 255);
-	private static final Color LINK_BLUE_HOVER = new Color(165, 205, 255);
 
 	private static final DateTimeFormatter REVISION_FORMAT =
 		DateTimeFormatter.ofPattern("d MMM yyyy", Locale.ENGLISH);
@@ -136,7 +144,6 @@ public class GuidePanel extends PluginPanel
 	private static final String WIKI_URL =
 		"https://oldschool.runescape.wiki/w/Guide:B0aty_HCIM_Guide_V3";
 
-	private final JComboBox<String> jumpBox = new JComboBox<>();
 	private final JScrollPane scrollPane;
 	private final JLabel emptyLabel = new JLabel("Nothing matches that search");
 
@@ -162,22 +169,22 @@ public class GuidePanel extends PluginPanel
 	private BooleanSupplier showFeatures;
 	private Consumer<Boolean> onFeaturesDismissed;
 	private final Timer searchTimer;
-	private boolean suppressJumpEvents;
 
 	public GuidePanel()
 	{
 		super(false);
 		setLayout(new BorderLayout());
-		setBorder(BorderFactory.createEmptyBorder(8, 8, 8, 8));
-		setBackground(ColorScheme.DARK_GRAY_COLOR);
+		setBorder(BorderFactory.createEmptyBorder(8, 8, 6, 4));
+		setBackground(Look.NIGHT);
 
 		searchTimer = new Timer(SEARCH_DEBOUNCE_MS, e -> applyFilter());
 		searchTimer.setRepeats(false);
 
 		add(buildHeader(), BorderLayout.NORTH);
+		add(buildFooter(), BorderLayout.SOUTH);
 
 		listPanel.setLayout(new BoxLayout(listPanel, BoxLayout.Y_AXIS));
-		listPanel.setBackground(ColorScheme.DARK_GRAY_COLOR);
+		listPanel.setBackground(Look.NIGHT);
 
 		// The scroll pane's view has to be the Scrollable one, or
 		// getScrollableTracksViewportWidth() is never consulted and the viewport
@@ -185,7 +192,8 @@ public class GuidePanel extends PluginPanel
 		// what pushed rows past the sidebar and clipped them.
 		final ScrollableColumn wrapper = new ScrollableColumn();
 		wrapper.setLayout(new BorderLayout());
-		wrapper.setBackground(ColorScheme.DARK_GRAY_COLOR);
+		wrapper.setBackground(Look.NIGHT);
+		wrapper.setBorder(BorderFactory.createEmptyBorder(0, 0, 0, 4));
 		wrapper.add(listPanel, BorderLayout.NORTH);
 
 		scrollPane = new JScrollPane(
@@ -193,7 +201,9 @@ public class GuidePanel extends PluginPanel
 			ScrollPaneConstants.VERTICAL_SCROLLBAR_ALWAYS,
 			ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
 		scrollPane.setBorder(BorderFactory.createEmptyBorder());
+		scrollPane.getViewport().setBackground(Look.NIGHT);
 		scrollPane.getVerticalScrollBar().setUnitIncrement(16);
+		ScrollableColumn.slim(scrollPane);
 
 		// Step text wraps, so every row's height is derived from the width it
 		// is given. Rows are built the first time a bank is expanded, and on a
@@ -224,9 +234,11 @@ public class GuidePanel extends PluginPanel
 			}
 		});
 
-		emptyLabel.setForeground(ColorScheme.LIGHT_GRAY_COLOR);
+		emptyLabel.setForeground(Look.MIST);
 		emptyLabel.setBorder(BorderFactory.createEmptyBorder(8, 4, 8, 4));
-		add(scrollPane, BorderLayout.CENTER);
+		middle.setOpaque(false);
+		middle.add(scrollPane, BorderLayout.CENTER);
+		add(middle, BorderLayout.CENTER);
 	}
 
 	/**
@@ -238,66 +250,7 @@ public class GuidePanel extends PluginPanel
 	 */
 	private JLabel buildWikiLink()
 	{
-		final JLabel link = new JLabel("Open the guide on the wiki");
-		link.setForeground(LINK_BLUE);
-		link.setAlignmentX(LEFT_ALIGNMENT);
-		link.setCursor(new Cursor(Cursor.HAND_CURSOR));
-		link.setToolTipText(WIKI_URL);
-		link.setIconTextGap(6);
-		link.setBorder(BorderFactory.createEmptyBorder(2, 0, 2, 0));
-
-		final BufferedImage icon = wikiIcon();
-		if (icon != null)
-		{
-			link.setIcon(new ImageIcon(icon));
-		}
-
-		link.addMouseListener(new MouseAdapter()
-		{
-			@Override
-			public void mousePressed(MouseEvent e)
-			{
-				// LinkBrowser asks the player before opening a browser the
-				// first time, so this cannot surprise anyone.
-				LinkBrowser.browse(WIKI_URL);
-			}
-
-			@Override
-			public void mouseEntered(MouseEvent e)
-			{
-				link.setForeground(LINK_BLUE_HOVER);
-			}
-
-			@Override
-			public void mouseExited(MouseEvent e)
-			{
-				link.setForeground(LINK_BLUE);
-			}
-		});
-		return link;
-	}
-
-	/**
-	 * RuneLite's own wiki icon, borrowed from the classpath.
-	 *
-	 * <p>Better than bundling the wiki's logo ourselves: it is the icon the
-	 * client already uses for wiki links, so it looks native and carries no
-	 * question about whose artwork it is. It lives in another plugin's
-	 * resources though, so a null means it moved and the link simply goes
-	 * without -- never a missing-resource failure in front of a player.
-	 */
-	private static BufferedImage wikiIcon()
-	{
-		try
-		{
-			return ImageUtil.loadImageResource(
-				GuidePanel.class, "/net/runelite/client/plugins/info/wiki_icon.png");
-		}
-		catch (RuntimeException e)
-		{
-			log.debug("no wiki icon on the classpath", e);
-			return null;
-		}
+		return GuideLinks.link("Wiki guide", WIKI_URL, WIKI_URL);
 	}
 
 	/**
@@ -332,7 +285,7 @@ public class GuidePanel extends PluginPanel
 		}
 
 		episodeUrl = url;
-		episodeLink.setText("Watch Episode " + episode.getOrdinal());
+		episodeLink.setText("Watch episode " + episode.getOrdinal());
 		episodeLink.setToolTipText(episode.getTitle());
 		episodeLink.setVisible(true);
 	}
@@ -357,7 +310,7 @@ public class GuidePanel extends PluginPanel
 		{
 			final LocalDate date = Instant.parse(iso).atZone(ZoneId.systemDefault())
 				.toLocalDate();
-			updatedLabel.setText("Wiki guide updated " + REVISION_FORMAT.format(date));
+			updatedLabel.setText("Guide updated " + REVISION_FORMAT.format(date));
 			updatedLabel.setToolTipText("Revision " + guide.getSourceRevid()
 				+ ", built into this version of the plugin");
 			updatedLabel.setVisible(true);
@@ -375,67 +328,102 @@ public class GuidePanel extends PluginPanel
 	{
 		final JPanel header = new JPanel();
 		header.setLayout(new BoxLayout(header, BoxLayout.Y_AXIS));
-		header.setBackground(ColorScheme.DARK_GRAY_COLOR);
-		header.setBorder(BorderFactory.createEmptyBorder(0, 0, 8, 0));
+		header.setOpaque(false);
+		header.setBorder(BorderFactory.createEmptyBorder(0, 0, 10, 4));
 
-		configureJumpBox();
 		configureSearchField();
 		configureLabels();
 
-		header.add(buildWikiLink());
+		final JPanel counts = new JPanel(new BorderLayout());
+		counts.setOpaque(false);
+		counts.setAlignmentX(LEFT_ALIGNMENT);
+		counts.add(countLabel, BorderLayout.WEST);
+		counts.add(percentLabel, BorderLayout.EAST);
+
+		header.add(buildWhere());
 		header.add(Box.createVerticalStrut(4));
-		header.add(jumpBox);
+		header.add(slideBar);
 		header.add(Box.createVerticalStrut(4));
+		header.add(counts);
+		header.add(Box.createVerticalStrut(10));
 		header.add(searchField);
-		header.add(Box.createVerticalStrut(4));
-		header.add(statusLabel);
-		header.add(Box.createVerticalStrut(2));
-		header.add(episodeLink);
-		header.add(Box.createVerticalStrut(2));
-		header.add(updatedLabel);
-		header.add(Box.createVerticalStrut(2));
-		header.add(creditLabel("This version by Dev Pingu"));
-		header.add(creditLabel("Original plugin by Previn"));
-		header.add(Box.createVerticalStrut(4));
-		shortestPathButton.setAlignmentX(LEFT_ALIGNMENT);
-		shortestPathButton.setEnabled(false);
-		shortestPathButton.setToolTipText("Route to the selected step. Requires the Shortest Path plugin to be enabled.");
-		shortestPathButton.addActionListener(event ->
-		{
-			if (onShortestPath != null) { onShortestPath.run(); }
-		});
-		header.add(shortestPathButton);
 		return header;
+	}
+
+	/** The bank and the step in it, which is also the button for going somewhere else. */
+	private JPanel buildWhere()
+	{
+		where.setAlignmentX(LEFT_ALIGNMENT);
+		where.setBorder(BorderFactory.createEmptyBorder(2, 6, 4, 6));
+		where.setCursor(new Cursor(Cursor.HAND_CURSOR));
+		where.setToolTipText("Pick a bank to look at");
+		final JPanel words = new JPanel();
+		words.setLayout(new BoxLayout(words, BoxLayout.Y_AXIS));
+		words.setOpaque(false);
+		words.add(bankLabel);
+		words.add(stepLabel);
+		where.add(words, BorderLayout.CENTER);
+		where.add(whereIcon, BorderLayout.EAST);
+		where.addMouseListener(new MouseAdapter()
+		{
+			@Override
+			public void mousePressed(MouseEvent e)
+			{
+				if (picker != null) { closePicker(); }
+				else { openPicker(); }
+			}
+
+			@Override
+			public void mouseEntered(MouseEvent e) { where.setFill(Look.FLOE); }
+
+			@Override
+			public void mouseExited(MouseEvent e) { where.setFill(null); }
+		});
+		return where;
+	}
+
+	/** Links and credits: wanted now and then, so out of the way of the route. */
+	private JPanel buildFooter()
+	{
+		final JPanel footer = new JPanel();
+		footer.setLayout(new BoxLayout(footer, BoxLayout.Y_AXIS));
+		footer.setOpaque(false);
+		footer.setBorder(BorderFactory.createCompoundBorder(
+			BorderFactory.createMatteBorder(1, 0, 0, 0, Look.LINE),
+			BorderFactory.createEmptyBorder(6, 2, 0, 4)));
+		final JPanel links = new JPanel(new BorderLayout());
+		links.setOpaque(false);
+		links.setAlignmentX(LEFT_ALIGNMENT);
+		final JLabel wiki = buildWikiLink();
+		wiki.setFont(Look.font(FOOTER_SIZE));
+		episodeLink.setFont(Look.font(FOOTER_SIZE));
+		links.add(wiki, BorderLayout.WEST);
+		links.add(episodeLink, BorderLayout.EAST);
+		footer.add(links);
+		footer.add(updatedLabel);
+		footer.add(creditLabel("This version by Dev Pingu"));
+		footer.add(creditLabel("Original plugin by Previn"));
+		return footer;
 	}
 
 	private static JLabel creditLabel(String text)
 	{
 		final JLabel label = new JLabel(text);
-		label.setForeground(ColorScheme.LIGHT_GRAY_COLOR);
+		label.setForeground(Look.MIST);
+		label.setFont(Look.font(FOOTER_SIZE));
 		label.setAlignmentX(LEFT_ALIGNMENT);
 		return label;
-	}
-
-	private void configureJumpBox()
-	{
-		jumpBox.setToolTipText("Jump to a bank");
-		jumpBox.setMaximumRowCount(20);
-		jumpBox.setAlignmentX(LEFT_ALIGNMENT);
-		jumpBox.setMaximumSize(new Dimension(Integer.MAX_VALUE, jumpBox.getPreferredSize().height));
-		jumpBox.addActionListener(e ->
-		{
-			// Rebuilding the model fires this, and acting on it would jump the
-			// player somewhere they did not ask to go.
-			if (!suppressJumpEvents)
-			{
-				jumpToSelected();
-			}
-		});
 	}
 
 	private void configureSearchField()
 	{
 		searchField.setToolTipText("Filter banks and steps");
+		searchField.putClientProperty("JTextField.placeholderText", "Search banks and steps");
+		searchField.putClientProperty("JTextField.leadingIcon", new LineIcon(LineIcon.Kind.SEARCH, 12, Look.MIST));
+		searchField.putClientProperty("JTextField.showClearButton", true);
+		searchField.putClientProperty("FlatLaf.style", "arc: 12; background: #17222D; foreground: #EAF2F7; "
+			+ "borderColor: #34495A; focusedBorderColor: #5CE1F0; "
+			+ "placeholderForeground: #93A7B6; margin: 4,6,4,6");
 		searchField.setAlignmentX(LEFT_ALIGNMENT);
 		searchField.setMaximumSize(
 			new Dimension(Integer.MAX_VALUE, searchField.getPreferredSize().height));
@@ -466,14 +454,16 @@ public class GuidePanel extends PluginPanel
 
 	private void configureLabels()
 	{
-		statusLabel.setForeground(ColorScheme.LIGHT_GRAY_COLOR);
-		statusLabel.setAlignmentX(LEFT_ALIGNMENT);
+		bankLabel.setForeground(Look.SNOW);
+		stepLabel.setForeground(Look.MIST);
+		countLabel.setForeground(Look.MIST);
+		percentLabel.setForeground(Look.ICE);
 
-		updatedLabel.setForeground(ColorScheme.LIGHT_GRAY_COLOR);
+		updatedLabel.setForeground(Look.MIST);
+		updatedLabel.setFont(Look.font(FOOTER_SIZE));
 		updatedLabel.setAlignmentX(LEFT_ALIGNMENT);
 
-		episodeLink.setForeground(GuideLinks.BLUE);
-		episodeLink.setAlignmentX(LEFT_ALIGNMENT);
+		episodeLink.setForeground(Look.ICE);
 		episodeLink.setCursor(new Cursor(Cursor.HAND_CURSOR));
 		episodeLink.setVisible(false);
 		episodeLink.addMouseListener(new MouseAdapter()
@@ -490,13 +480,13 @@ public class GuidePanel extends PluginPanel
 			@Override
 			public void mouseEntered(MouseEvent e)
 			{
-				episodeLink.setForeground(GuideLinks.BLUE_HOVER);
+				episodeLink.setForeground(Look.SNOW);
 			}
 
 			@Override
 			public void mouseExited(MouseEvent e)
 			{
-				episodeLink.setForeground(GuideLinks.BLUE);
+				episodeLink.setForeground(Look.ICE);
 			}
 		});
 	}
@@ -529,24 +519,22 @@ public class GuidePanel extends PluginPanel
 
 		applyHeaderFonts();
 		buildSections();
-		buildJumpList();
 	}
 
 	/** Keep the controls at the top in step with the configured body size. */
 	private void applyHeaderFonts()
 	{
-		final int size = Math.max(fontSize.getAsInt(), 9);
-		final Font control = new Font(Font.SANS_SERIF, Font.PLAIN, size);
-		searchField.setFont(control);
-		jumpBox.setFont(control);
-		statusLabel.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, Math.max(size - 2, 9)));
+		final int size = fontSize.getAsInt();
+		bankLabel.setFont(Look.bold(size + 6));
+		stepLabel.setFont(Look.font(size - 1));
+		countLabel.setFont(Look.font(size - 2));
+		percentLabel.setFont(Look.bold(size - 2));
+		searchField.setFont(Look.font(size - 1));
 
-		// The controls are fixed-height, so their maximum has to be recomputed
-		// whenever the font changes or BoxLayout stretches them.
+		// Fixed height, so its maximum has to be recomputed whenever the font
+		// changes or BoxLayout stretches it.
 		searchField.setMaximumSize(
 			new Dimension(Integer.MAX_VALUE, searchField.getPreferredSize().height));
-		jumpBox.setMaximumSize(
-			new Dimension(Integer.MAX_VALUE, jumpBox.getPreferredSize().height));
 	}
 
 	/**
@@ -570,6 +558,7 @@ public class GuidePanel extends PluginPanel
 			final SectionPanel panel = new SectionPanel(
 				section, progress, onToggle, onSelect, this::onHeaderClicked,
 				onSectionToggle, fontSize, collapseCompleted, images, showImages);
+			panel.setRouteAction(() -> { if (onShortestPath != null) { onShortestPath.run(); } });
 			sectionPanels.add(panel);
 			listPanel.add(panel);
 		}
@@ -633,6 +622,7 @@ public class GuidePanel extends PluginPanel
 	public void deinit()
 	{
 		searchTimer.stop();
+		closePicker();
 		sectionPanels.clear();
 		listPanel.removeAll();
 		guide = null;
@@ -654,53 +644,91 @@ public class GuidePanel extends PluginPanel
 		refilter();
 	}
 
-	private void buildJumpList()
+	/** Exposed for the layout tests; nothing else should need it. */
+	Component whereForTest() { return where; }
+
+	private void openPicker()
 	{
-		final DefaultComboBoxModel<String> model = new DefaultComboBoxModel<>();
-		model.addElement("Jump to bank...");
-		Integer episode = null;
-		for (Section section : guide.getSections())
-		{
-			if (section.getEpisodeOrdinal() != null
-				&& !section.getEpisodeOrdinal().equals(episode))
-			{
-				episode = section.getEpisodeOrdinal();
-				model.addElement("-- Episode " + episode + " --");
-			}
-			model.addElement("   " + section.getDisplayLabel());
-		}
-		suppressJumpEvents = true;
-		jumpBox.setModel(model);
-		jumpBox.setSelectedIndex(0);
-		suppressJumpEvents = false;
+		if (guide == null || progress == null) { return; }
+		picker = new BankPicker(guide, progress, progress.sectionOf(guide, currentStep),
+			fontSize.getAsInt(), this::jumpTo, this::closePicker);
+		whereIcon.setIcon(PICKING);
+		showInMiddle(picker);
+		picker.shown();
 	}
 
-	private void jumpToSelected()
+	private void closePicker()
 	{
-		final Object selected = jumpBox.getSelectedItem();
-		if (!(selected instanceof String))
-		{
-			return;
-		}
-		final String label = ((String) selected).trim();
-		if (label.startsWith("--") || label.startsWith("Jump to"))
-		{
-			return;
-		}
+		if (picker == null) { return; }
+		// Before the list goes: going makes it lose the focus, which asks for this again.
+		picker = null;
+		whereIcon.setIcon(PICK);
+		showInMiddle(scrollPane);
+	}
 
+	private void showInMiddle(Component shown)
+	{
+		middle.removeAll();
+		middle.add(shown, BorderLayout.CENTER);
+		middle.validate();
+		middle.repaint();
+	}
+
+	private void jumpTo(Section section)
+	{
+		closePicker();
 		for (SectionPanel panel : sectionPanels)
 		{
-			if (panel.getSection().getDisplayLabel().equals(label))
+			if (panel.getSection() == section)
 			{
-				if (!filter.isEmpty())
-				{
-					clearSearch();
-				}
+				if (!filter.isEmpty()) { clearSearch(); }
 				panel.setExpanded(true);
 				scrollTo(panel);
 				return;
 			}
 		}
+	}
+
+	private StepRow rowOf(Step step)
+	{
+		if (step == null) { return null; }
+		for (SectionPanel panel : sectionPanels)
+		{
+			final StepRow row = panel.rowOf(step);
+			if (row != null) { return row; }
+		}
+		return null;
+	}
+
+	/** Where a row is in the list, or null when it is folded away or filtered out. */
+	private Rectangle placeOf(StepRow row)
+	{
+		final Component view = scrollPane.getViewport().getView();
+		if (row == null || !SwingUtilities.isDescendingFrom(row, view)) { return null; }
+		return SwingUtilities.convertRectangle(row.getParent(), row.getBounds(), view);
+	}
+
+	private boolean inView(StepRow row)
+	{
+		final Rectangle place = placeOf(row);
+		return place != null && scrollPane.getViewport().getViewRect().intersects(place);
+	}
+
+	/** Bring the step you are on into view, with what comes after it, if it is not all there. */
+	private void showRow(Step step)
+	{
+		SwingUtilities.invokeLater(() ->
+		{
+			scrollPane.validate();
+			final Rectangle place = placeOf(rowOf(step));
+			final JViewport viewport = scrollPane.getViewport();
+			if (place == null || viewport.getViewRect().contains(place)) { return; }
+			final int furthest = Math.max(0, viewport.getView().getHeight() - viewport.getHeight());
+			final int tall = viewport.getHeight();
+			// A little of what came before above it, unless its own end needs the room.
+			final int y = Math.min(place.y, Math.max(place.y - tall / 4, place.y + place.height - tall));
+			viewport.setViewPosition(new Point(0, Math.max(0, Math.min(y, furthest))));
+		});
 	}
 
 	/**
@@ -739,6 +767,10 @@ public class GuidePanel extends PluginPanel
 		SwingUtilities.invokeLater(() ->
 		{
 			if (guide == null || progress == null) { return; }
+			final boolean moved = current != null
+				&& (currentStep == null || !current.getId().equals(currentStep.getId()));
+			// Someone reading further down the guide is left where they are.
+			final boolean following = moved && filter.isEmpty() && inView(rowOf(currentStep));
 			this.currentStep = current;
 			updateEpisodeLink(current);
 			updateStatus();
@@ -747,7 +779,7 @@ public class GuidePanel extends PluginPanel
 				section.onProgressChanged(current);
 			}
 
-			followCurrentSection(current);
+			if (followCurrentSection(current) || following) { showRow(current); }
 		});
 	}
 
@@ -769,20 +801,22 @@ public class GuidePanel extends PluginPanel
 	 * from under someone working through a bank by hand, and the completed bank
 	 * collapsing shifts everything below it anyway -- which is what made the
 	 * scroll position look random.
+	 *
+	 * @return whether it did
 	 */
-	private void followCurrentSection(Step current)
+	private boolean followCurrentSection(Step current)
 	{
 		if (!filter.isEmpty())
 		{
 			// During a search the list is a result set, not the route.
-			return;
+			return false;
 		}
 
 		final Section section = progress.sectionOf(guide, current);
 		final String sectionId = section == null ? null : section.getId();
 		if (sectionId == null || sectionId.equals(currentSectionId))
 		{
-			return;
+			return false;
 		}
 		currentSectionId = sectionId;
 
@@ -791,9 +825,10 @@ public class GuidePanel extends PluginPanel
 			if (panel.getSection().getId().equals(sectionId))
 			{
 				scrollTo(panel);
-				return;
+				return true;
 			}
 		}
+		return false;
 	}
 
 	private void applyFilter()
@@ -824,21 +859,25 @@ public class GuidePanel extends PluginPanel
 		final int total = guide.getStepCount();
 		final int percent = total == 0 ? 0 : (int) Math.round(100.0 * done / total);
 
-		final StringBuilder text = new StringBuilder("<html>");
-		text.append(done).append(" / ").append(total).append(" steps (").append(percent).append("%)");
+		countLabel.setText(String.format(Locale.ENGLISH, "%,d of %,d steps", done, total));
+		percentLabel.setText(percent + "%");
+		slideBar.setPart(total == 0 ? 0 : (double) done / total);
 
 		final Section section = progress.sectionOf(guide, currentStep);
-		if (section != null)
+		if (section == null)
 		{
-			text.append("<br>now: ").append(escape(section.getDisplayLabel()));
+			bankLabel.setText(currentStep == null && done == total ? "Guide finished" : "Pick a bank");
+			stepLabel.setText(" ");
+			return;
 		}
-		text.append("</html>");
-		statusLabel.setText(text.toString());
-	}
-
-	private static String escape(String value)
-	{
-		return value.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
+		int at = 0;
+		for (Step step : section.getSteps())
+		{
+			at++;
+			if (step.getId().equals(currentStep.getId())) { break; }
+		}
+		bankLabel.setText(section.getDisplayLabel());
+		stepLabel.setText("Step " + at + " of " + section.getSteps().size());
 	}
 
 	/**

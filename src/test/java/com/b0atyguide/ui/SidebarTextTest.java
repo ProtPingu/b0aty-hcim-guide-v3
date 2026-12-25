@@ -1,5 +1,6 @@
 package com.b0atyguide.ui;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
 import com.b0atyguide.data.Guide;
@@ -12,10 +13,14 @@ import java.awt.BorderLayout;
 import java.awt.Component;
 import java.awt.Container;
 import java.awt.Point;
+import java.awt.event.KeyEvent;
+import java.awt.event.KeyListener;
+import java.awt.event.MouseEvent;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import javax.swing.BoxLayout;
+import javax.swing.JList;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.ScrollPaneConstants;
@@ -67,6 +72,16 @@ public class SidebarTextTest
 		for (Component child : at.getComponents())
 		{
 			if (child instanceof Container) { deep((Container) child); }
+		}
+	}
+
+	/** Without a window nothing counts as laid out, so news of a change stops at the first parent. */
+	private static void forget(Container at)
+	{
+		at.invalidate();
+		for (Component child : at.getComponents())
+		{
+			if (child instanceof Container) { forget((Container) child); }
 		}
 	}
 
@@ -150,6 +165,70 @@ public class SidebarTextTest
 			assertRoom("made wider");
 			layOut(WIDTH - 20);
 			assertRoom("made narrower");
+		});
+	}
+
+	@Test
+	public void theStepYouAreOnHasTheButtonsAndNoOther() throws Exception
+	{
+		SwingUtilities.invokeAndWait(() ->
+		{
+			build(18);
+			final List<Step> steps = guide.getSections().get(3).getSteps();
+			for (Step current : steps.subList(0, 3))
+			{
+				banks.forEach(bank -> bank.onProgressChanged(current));
+				forget(window);
+				layOut(WIDTH);
+				final List<PillButton> buttons = new ArrayList<>();
+				collect(window, PillButton.class, buttons);
+				assertEquals(1, buttons.size());
+				assertTrue(SwingUtilities.isDescendingFrom(buttons.get(0), banks.get(3).rowOf(current)));
+				assertRoom("with buttons");
+			}
+		});
+	}
+
+	private static void press(Component on)
+	{
+		on.dispatchEvent(new MouseEvent(on, MouseEvent.MOUSE_PRESSED, 0, 0, 5, 5, 1, false, MouseEvent.BUTTON1));
+	}
+
+	private static <T> int shown(Container in, Class<T> kind)
+	{
+		final List<T> found = new ArrayList<>();
+		collect(in, kind, found);
+		return found.size();
+	}
+
+	@Test
+	public void theBanksNameOpensTheListAndClosesItAgain() throws Exception
+	{
+		SwingUtilities.invokeAndWait(() ->
+		{
+			final GuidePanel panel = new GuidePanel();
+			panel.init(guide, progress, (a, b) -> { }, a -> { }, (a, b) -> { }, () -> 14, () -> true,
+				null, () -> false, () -> false, a -> { });
+			final Component name = panel.whereForTest();
+			for (int i = 0; i < 3; i++)
+			{
+				press(name);
+				assertEquals(1, shown(panel, BankPicker.class));
+				assertEquals(0, shown(panel, SectionPanel.class));
+				press(name);
+				assertEquals(0, shown(panel, BankPicker.class));
+				assertTrue(shown(panel, SectionPanel.class) > 200);
+			}
+
+			// Escape in the list closes it too.
+			press(name);
+			final List<JList> lists = new ArrayList<>();
+			collect(panel, JList.class, lists);
+			for (KeyListener listener : lists.get(0).getKeyListeners())
+			{
+				listener.keyPressed(new KeyEvent(lists.get(0), KeyEvent.KEY_PRESSED, 0, 0, KeyEvent.VK_ESCAPE, '\u001b'));
+			}
+			assertEquals(0, shown(panel, BankPicker.class));
 		});
 	}
 }

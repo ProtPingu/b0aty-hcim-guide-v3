@@ -130,7 +130,7 @@ public class BankTracker
 	 */
 	public void update(Step current)
 	{
-		if (current == null || !current.isBanking()
+		if (current == null || !(current.isBanking() || current.getItemGoal() != null && current.getItemGoal().isDeposit())
 			|| client.getGameState() != GameState.LOGGED_IN)
 		{
 			clear();

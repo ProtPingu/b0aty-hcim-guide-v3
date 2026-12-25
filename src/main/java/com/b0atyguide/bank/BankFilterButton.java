@@ -68,7 +68,7 @@ public class BankFilterButton
 		public int getSpriteId() { return ICON; }
 
 		@Override
-		public String getFileName() { return GuideIcon.RESOURCE; }
+		public String getFileName() { return GuideIcon.BANK_RESOURCE; }
 	}
 
 	private final SpriteOverride[] icons = {new Icon()};

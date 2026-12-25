@@ -91,6 +91,9 @@ public class GuideBankView
 		close(true);
 	}
 
+	/** Whether this step's list has been put up since the bank was opened. */
+	public boolean isFor(String stepId) { return stepId.equals(shownFor); }
+
 	public void show(String stepId, IntPredicate wanted)
 	{
 		final BankTagsService service = service();

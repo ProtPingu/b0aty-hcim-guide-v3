@@ -6,6 +6,7 @@ import static org.junit.Assert.assertTrue;
 
 import com.b0atyguide.data.Guide;
 import com.b0atyguide.data.GuideLoader;
+import com.b0atyguide.data.QuestHelperSteps;
 import com.b0atyguide.data.Section;
 import com.b0atyguide.data.Step;
 import com.google.gson.Gson;
@@ -20,6 +21,7 @@ import net.runelite.api.Scene;
 import net.runelite.api.Tile;
 import net.runelite.api.TileItem;
 import net.runelite.api.WorldView;
+import net.runelite.api.coords.WorldPoint;
 import net.runelite.api.events.ItemDespawned;
 import net.runelite.api.events.ItemSpawned;
 import org.junit.Before;
@@ -89,6 +91,32 @@ public class GroundItemTrackerTest
 	{
 		return tracker.getPiles().isEmpty() ? Collections.emptyList()
 			: new ArrayList<>(tracker.getPiles().get(0).getItems().keySet());
+	}
+
+	/** Bank 4: eleven logs, then the sawmill. The logs go quiet and the operator is next. */
+	@Test
+	public void enoughLogsLeadsToTheSawmill() throws Exception
+	{
+		final int logs = 1511;
+		final Step planks = step("5cfa279c9b");
+		final WorldPoint yard = new WorldPoint(3302, 3503, 0);
+		drop(item(logs, TileItem.OWNERSHIP_SELF));
+		for (int carried : new int[]{0, 10})
+		{
+			final Map<Integer, Integer> held = Collections.singletonMap(logs, carried);
+			tracker.setStep(planks, planks.getJourney().now(yard, held, null));
+			tracker.onTick(held);
+			assertEquals(carried + " logs", Collections.singletonList(logs), marked());
+		}
+		for (Map<Integer, Integer> held : Arrays.asList(Map.of(logs, 11), Map.of(logs, 1, 960, 10)))
+		{
+			final QuestHelperSteps.Instruction now = planks.getJourney().now(yard, held, null);
+			tracker.setStep(planks, now);
+			tracker.onTick(held);
+			assertTrue("enough logs carried", marked().isEmpty());
+			assertEquals("the operator", Collections.singletonList(3101), now.getIds());
+			assertEquals(now, planks.navigationInstruction(now));
+		}
 	}
 
 	@Test

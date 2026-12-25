@@ -1548,14 +1548,9 @@ public class PathTracker
 		final Destination place = step.getDestination();
 		if (place != null && !place.isAmbiguous())
 		{
-			for (List<Integer> raw : place.getPoints())
-			{
-				if (raw != null && raw.size() >= 3)
-				{
-					return said("the place the step names",
-						new WorldPoint(raw.get(0), raw.get(1), raw.get(2)));
-				}
-			}
+			// Several only where any will do: "bank anywhere" is every bank.
+			final WorldPoint nearest = nearestOf(place.getPoints(), from, surface);
+			if (nearest != null) { return said("the place the step names", nearest); }
 		}
 
 		// Last: the nearest shop that sells what the step says to buy. Only when

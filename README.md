@@ -15,8 +15,8 @@ This is Dev Pingu's version of [Previn's B0aty HCIM Guide v3][original].
 
 ![A route drawn to the target, with the step box and the sidebar](docs/path.webp)
 
-*The current step, its target and a route to it. The pictures show the new look
-coming in the next version. You can change the highlight colour.*
+*The current step, its target and a route to it. You can change the highlight
+colour.*
 
 ## What it does
 
@@ -95,9 +95,9 @@ with the one you are on highlighted.
 
 <img src="docs/panel.png" alt="The step list in the sidebar" width="235">
 
-- **Already started the guide?** Use **Jump to bank** at the top of the sidebar.
+- **Already started the guide?** Click the bank's name at the top of the sidebar and pick yours.
 - **Tick a step yourself** by clicking it.
-- **Long trips:** click **Route with Shortest Path**, or turn on **Always use
+- **Long trips:** click **Show the way** on the step you are on, or turn on **Always use
   Shortest Path** in the settings.
 
 Handy settings:

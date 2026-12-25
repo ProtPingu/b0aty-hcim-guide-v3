@@ -262,8 +262,10 @@ public final class QuickRoute
 		if (step.getFairyRing() != null) { return true; }
 		return step.getTravel() == null && step.getTeleport() == null && step.getSpell() == null
 			&& step.getMinigame() == null && step.getJourney() == null && step.getCourse() == null
-			&& !OWN_WAY.matcher(step.getText()).find();
+			&& (ANY_WAY.matcher(step.getText()).find() || !OWN_WAY.matcher(step.getText()).find());
 	}
+
+	private static final Pattern ANY_WAY = Pattern.compile("(?i)\\bteleport (?:anywhere|to a bank)\\b");
 
 	private static final Pattern OWN_WAY = Pattern.compile("(?i)\\b(?:teleport|teletab|boat|ship|ferry|charter|"
 		+ "canoe|glider|balloon|mine ?cart|carpet|spirit tree|fairy ring|lever|portal|obelisk|shortcut|waves|quetzal|"

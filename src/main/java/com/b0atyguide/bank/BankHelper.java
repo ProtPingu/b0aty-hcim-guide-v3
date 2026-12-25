@@ -223,6 +223,11 @@ public class BankHelper
 				say("You don't need anything from the bank for this step.");
 				return;
 			}
+			if (!inBank(wanted))
+			{
+				say("Nothing this step needs is in your bank.");
+				return;
+			}
 			// The list comes from every tab, so no one tab is the open one.
 			client.setVarbit(VarbitID.BANK_CURRENTTAB, 0);
 			view.showAsked(step.getId(), wanted);
@@ -277,7 +282,7 @@ public class BankHelper
 		{
 			final IntPredicate asked = view.getAsked() ? wanted() : null;
 			if (asked == null) { view.close(true); }
-			else { view.show(step.getId(), asked); }
+			else { showList(asked); }
 			return;
 		}
 		final BankPlan plan = step.getBankPlan();
@@ -292,7 +297,23 @@ public class BankHelper
 			view.bankClosed();
 			return;
 		}
-		view.show(step.getId(), wanted());
+		showList(wanted());
+	}
+
+	/** Never an empty bank: with nothing of the list in it, the whole bank stays up. */
+	private void showList(IntPredicate wanted)
+	{
+		if (view.isFor(step.getId())) { return; }
+		if (wanted != null && inBank(wanted)) { view.show(step.getId(), wanted); }
+		else { view.close(true); }
+	}
+
+	private boolean inBank(IntPredicate wanted)
+	{
+		final ItemContainer bank = client.getItemContainer(InventoryID.BANK);
+		// Not told yet what is in it, so there is nothing to say no with.
+		return bank == null || Arrays.stream(bank.getItems())
+			.anyMatch(item -> item != null && item.getId() >= 0 && wanted.test(item.getId()));
 	}
 
 	private void updateSetup(ItemContainer container, Set<Integer> carried)

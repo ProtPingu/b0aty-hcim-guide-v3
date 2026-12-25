@@ -158,6 +158,7 @@ public class QuickRouteTest
 		assertFalse(QuickRoute.mayChoose(step("Head West & take the Lady of the Waves to Port Khazard", null)));
 		assertFalse(QuickRoute.mayChoose(step("Take boat back to Port Sarim", null)));
 		assertTrue(QuickRoute.mayChoose(step("Talk to Father Aereck", null)));
+		assertTrue(QuickRoute.mayChoose(step("Teleport Anywhere to bank", null)));
 		final Step ring = step("Ardy Cloak -> CKS", "CKS");
 		assertTrue(QuickRoute.mayChoose(ring));
 		assertEquals("C K S", route.ringFor(ring));

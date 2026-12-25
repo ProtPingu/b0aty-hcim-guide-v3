@@ -98,6 +98,9 @@ public class HighlightOverlay extends Overlay
 	private BankTracker bankTracker;
 
 	@Inject
+	private SlayerTask slayerTask;
+
+	@Inject
 	private QuickRoute quickRoute;
 
 	@Inject
@@ -134,6 +137,7 @@ public class HighlightOverlay extends Overlay
 		final boolean somewhereToMark = instruction != null
 			&& (!instruction.getTiles().isEmpty() || instruction.getPoint().size() >= 3);
 		if (!tracker.isTracking() && !bankTracker.isTracking() && !somewhereToMark
+			&& slayerTask.targets(tracker.getStep()).isEmpty()
 			&& groundItems.getPiles().isEmpty() && approachTracker.getApproach() == null
 			&& pathTracker.getEntrance() == null)
 		{
@@ -148,6 +152,10 @@ public class HighlightOverlay extends Overlay
 		// On the quickest route the next thing to click is Shortest Path's to show: a teleport, not these stairs.
 		if (!quickRoute.isLeading()) { drawApproach(graphics); }
 		drawBanks(graphics);
+		for (NPC npc : slayerTask.targets(tracker.getStep()))
+		{
+			outlineRenderer.drawOutline(npc, OUTLINE_WIDTH, config.highlightColor(), OUTLINE_FEATHER);
+		}
 		drawGroundItems(graphics);
 		drawTarget(graphics);
 		if (!quickRoute.isLeading()) { drawEntrance(graphics); }

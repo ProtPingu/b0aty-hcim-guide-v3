@@ -26,8 +26,10 @@
 package com.b0atyguide.overlay;
 
 import com.b0atyguide.B0atyGuideConfig;
+import com.b0atyguide.bank.WithdrawTracker;
 import com.b0atyguide.data.InventoryAction;
 import com.b0atyguide.data.QuestHelperSteps;
+import com.b0atyguide.data.Quiz;
 import com.b0atyguide.data.Step;
 import java.awt.Color;
 import java.awt.Dimension;
@@ -35,14 +37,18 @@ import java.awt.Font;
 import java.awt.FontMetrics;
 import java.awt.Graphics2D;
 import java.awt.Rectangle;
+import java.util.ArrayList;
+import java.util.List;
 import javax.inject.Inject;
 import net.runelite.api.Client;
+import net.runelite.api.Skill;
 import net.runelite.api.gameval.InterfaceID;
 import net.runelite.api.widgets.Widget;
 import net.runelite.client.ui.FontManager;
 import net.runelite.client.ui.overlay.Overlay;
 import net.runelite.client.ui.overlay.OverlayLayer;
 import net.runelite.client.ui.overlay.OverlayPosition;
+import net.runelite.client.util.Text;
 
 /**
  * Marks the part of an open interface the quest step is about.
@@ -76,14 +82,16 @@ public class InterfaceOverlay extends Overlay
 	private final Client client;
 	private final B0atyGuideConfig config;
 	private final SceneTracker tracker;
-
+	private final WithdrawTracker withdrawTracker;
 
 	@Inject
-	InterfaceOverlay(Client client, B0atyGuideConfig config, SceneTracker tracker)
+	InterfaceOverlay(Client client, B0atyGuideConfig config, SceneTracker tracker,
+		WithdrawTracker withdrawTracker)
 	{
 		this.client = client;
 		this.config = config;
 		this.tracker = tracker;
+		this.withdrawTracker = withdrawTracker;
 		setPosition(OverlayPosition.DYNAMIC);
 		setLayer(OverlayLayer.ABOVE_WIDGETS);
 	}
@@ -96,6 +104,9 @@ public class InterfaceOverlay extends Overlay
 			return null;
 		}
 		markDestroyPrompt(graphics);
+		markQuizAnswer(graphics);
+		markWhatToMake(graphics);
+		markButtons(graphics);
 		final QuestHelperSteps.Instruction instruction = tracker.getInstruction();
 		if (instruction == null)
 		{
@@ -131,6 +142,106 @@ public class InterfaceOverlay extends Overlay
 			markLeaf(graphics, client.getWidget(InterfaceID.Confirmdestroy.YES));
 		}
 	}
+
+	/** The Natural History Quiz: whichever display is asking, not only the one the step has got to. */
+	private void markQuizAnswer(Graphics2D graphics)
+	{
+		final Step step = tracker.getStep();
+		if (step == null || step.getQuiz().isEmpty()) { return; }
+		final Widget question = client.getWidget(InterfaceID.VmNaturalHistory.VM_NATHIS_QUESTION);
+		if (question == null || question.isHidden()) { return; }
+		final List<Widget> answers = new ArrayList<>();
+		final List<String> shown = new ArrayList<>();
+		for (int id : QUIZ_ANSWERS)
+		{
+			final Widget answer = client.getWidget(id);
+			if (answer == null || answer.isHidden()) { continue; }
+			answers.add(answer);
+			shown.add(answer.getText());
+		}
+		final int right = Quiz.right(step.getQuiz(), question.getText(), shown);
+		if (right >= 0) { markLeaf(graphics, answers.get(right)); }
+	}
+
+	/** First and last button of every menu that asks what to make. */
+	private static final int[][] MAKE_BUTTONS = {
+		{InterfaceID.Skillmulti.A, InterfaceID.Skillmulti.R},
+		{InterfaceID.Smithing.DAGGER, InterfaceID.Smithing.OTHER_6},
+		{InterfaceID.CraftingGold.GOLD_RING, InterfaceID.CraftingGold.ZENYTE_BRACELET},
+		{InterfaceID.SilverCrafting.OPAL_RING, InterfaceID.SilverCrafting.AGRITH_SIGIL},
+		{InterfaceID.PohFurnitureCreation._01, InterfaceID.PohFurnitureCreation._31},
+	};
+
+	/** Room, setting or switch the step names, while the menu it is in is open. */
+	private void markButtons(Graphics2D graphics)
+	{
+		final Step step = tracker.getStep();
+		if (step == null) { return; }
+		for (int id : step.getButtons())
+		{
+			final Widget button = client.getWidget(id);
+			if (button != null && !button.isHidden()) { markLeaf(graphics, button); }
+		}
+	}
+
+	/** Its name, or where it has none what is written on it: the building menu's rows. */
+	private static String wordsOn(Widget button)
+	{
+		final String name = Text.removeTags(button.getName() == null ? "" : button.getName());
+		if (!name.isEmpty() || button.getChildren() == null) { return name; }
+		final StringBuilder words = new StringBuilder();
+		for (Widget part : button.getChildren())
+		{
+			if (part != null && part.getText() != null) { words.append(Text.removeTags(part.getText())).append('\n'); }
+		}
+		return words.toString();
+	}
+
+	private void markWhatToMake(Graphics2D graphics)
+	{
+		for (int[] menu : MAKE_BUTTONS)
+		{
+			final Widget first = client.getWidget(menu[0]);
+			if (first == null) { continue; }
+			final MakeMenu.Wanted wanted = MakeMenu.wanted(tracker.getStep(), withdrawTracker.carried(),
+				client.getBoostedSkillLevel(Skill.CRAFTING));
+			if (wanted.isEmpty()) { return; }
+			final List<Widget> buttons = new ArrayList<>();
+			final List<String> names = new ArrayList<>();
+			boolean found = false;
+			for (int id = menu[0]; id <= menu[1]; id++)
+			{
+				final Widget button = client.getWidget(id);
+				if (button == null || button.isHidden()) { continue; }
+				buttons.add(button);
+				names.add(wordsOn(button));
+				if (shows(button, wanted))
+				{
+					markLeaf(graphics, button);
+					found = true;
+				}
+			}
+			final int named = found ? -1 : wanted.only(names);
+			if (named >= 0) { markLeaf(graphics, buttons.get(named)); }
+		}
+	}
+
+	/** The item is on the button itself or on a part a script put in it. */
+	private static boolean shows(Widget button, MakeMenu.Wanted wanted)
+	{
+		if (wanted.has(button.getItemId())) { return true; }
+		// Not its fixed children: at the furnace those are other buttons, under a heading.
+		final Widget[] parts = button.getChildren();
+		if (parts == null) { return false; }
+		for (Widget part : parts)
+		{
+			if (part != null && wanted.has(part.getItemId())) { return true; }
+		}
+		return false;
+	}
+
+	private static final int[] QUIZ_ANSWERS = {InterfaceID.VmNaturalHistory.VM_NATHIS_ANSWER_01,
+		InterfaceID.VmNaturalHistory.VM_NATHIS_ANSWER_02, InterfaceID.VmNaturalHistory.VM_NATHIS_ANSWER_03};
 
 	static boolean isToBeDestroyed(Step step, int itemId)
 	{

@@ -27,6 +27,7 @@ package com.b0atyguide.overlay;
 import java.util.Map;
 import com.b0atyguide.progress.HeldItems;
 import com.b0atyguide.B0atyGuideConfig;
+import com.b0atyguide.StepBoxSize;
 import com.b0atyguide.bank.BankAdvice;
 import com.b0atyguide.bank.BankHelper;
 import com.b0atyguide.bank.Fetch;
@@ -34,33 +35,34 @@ import com.b0atyguide.bank.WithdrawTracker;
 import com.b0atyguide.data.Guide;
 import com.b0atyguide.data.ItemRef;
 import com.b0atyguide.data.QuestHelperSteps;
+import com.b0atyguide.data.Section;
 import com.b0atyguide.data.SetupPart;
 import com.b0atyguide.data.Step;
 import com.b0atyguide.data.Teleport;
 import com.b0atyguide.data.Target;
+import com.b0atyguide.look.Look;
 import com.b0atyguide.path.PathTracker;
 import com.b0atyguide.path.QuickRoute;
 import com.b0atyguide.progress.SetupProgress;
 import com.b0atyguide.progress.Tips;
 import java.awt.Color;
 import java.awt.Dimension;
-import java.awt.Font;
-import java.awt.FontMetrics;
 import java.awt.Graphics2D;
 import java.awt.Point;
 import java.awt.Rectangle;
-import java.awt.font.FontRenderContext;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Set;
 import javax.inject.Inject;
 import net.runelite.api.Client;
 import net.runelite.api.gameval.InterfaceID;
 import net.runelite.api.widgets.Widget;
+import net.runelite.client.ui.FontManager;
 import net.runelite.client.ui.overlay.OverlayPanel;
 import net.runelite.client.ui.overlay.OverlayPosition;
-import net.runelite.client.ui.overlay.components.LineComponent;
-import net.runelite.client.ui.overlay.components.TitleComponent;
 
 /**
  * Shows the current step over the game, so the guide can be followed without
@@ -71,9 +73,6 @@ import net.runelite.client.ui.overlay.components.TitleComponent;
  */
 public class CurrentStepOverlay extends OverlayPanel
 {
-	private static final int LEAST_WIDTH = 220;
-	private static final int MOST_WIDTH = 340;
-	private static final int BORDER = 14;
 
 	/** What the box should not grow over: the chat, the side panel and the minimap. */
 	private static final int[] TAKEN = {
@@ -88,10 +87,12 @@ public class CurrentStepOverlay extends OverlayPanel
 	private static final int MAX_UNIDENTIFIED_SHOWN = 3;
 
 	/** A quest can want a dozen things; the overlay is a hint, not a list. */
-	private static final int MAX_QUEST_ITEMS_SHOWN = 4;
+	private static final int MAX_QUEST_ITEMS_SHOWN = 6;
 
 	/** A bank not yet visited is missing everything; the list has to stop somewhere. */
-	private static final int MAX_MISSING_SHOWN = 5;
+	private static final int MAX_MISSING_SHOWN = 8;
+
+	private static final int LEAST_DRAGGED = 120;
 
 	private final SceneTracker tracker;
 	private final B0atyGuideConfig config;
@@ -102,32 +103,29 @@ public class CurrentStepOverlay extends OverlayPanel
 	private final ApproachTracker approachTracker;
 	private final PathTracker pathTracker;
 	private final QuickRoute quickRoute;
+	private final SlayerTask slayerTask;
 
-	/** How wide this frame's box is, from how much the last one had to say. */
-	private int width = LEAST_WIDTH;
-	private long textPixels;
+	private final StepCard card = new StepCard();
 	private Dimension drawn;
+	/** The items last looked for in the step's text, and where they were. */
+	private Step namesFor;
+	private Set<String> namesLooked = Collections.emptySet();
+	private Map<String, int[]> namesAt = Collections.emptyMap();
+	/** Where the step is in its bank, from 1, and how many there are. */
+	private Step placed;
+	private int at;
+	private int of;
 
 	/** Set once the guide is loaded; null before that and after shutdown. */
 	private Guide guide;
-	private final WrappedText stepLines = new WrappedText();
-	private final WrappedText questLines = new WrappedText();
-	private final WrappedText needsLines = new WrappedText();
 	private QuestHelperSteps.Instruction needsFor;
 	private String needsText = "";
 	private List<Step> sideTasks = Collections.emptyList();
-	private final WrappedText sideTaskLines = new WrappedText();
 	private String sideTaskText = "";
 	private String sideTasksFor;
 
-	private final WrappedText finishLines = new WrappedText();
-	private final WrappedText tipLines = new WrappedText();
 	private Step tipsFor;
 	private String tipText = "";
-	private final WrappedText setupLines = new WrappedText();
-	private final WrappedText routeLines = new WrappedText();
-	private final WrappedText fetchLines = new WrappedText();
-	private final WrappedText verdictLines = new WrappedText();
 	private volatile String questStatusFor;
 	private volatile String questStatusText = "";
 	private volatile boolean questMustFinish;
@@ -174,7 +172,7 @@ public class CurrentStepOverlay extends OverlayPanel
 	}
 
 	/** What the guide says about this step on lines of its own. */
-	private void renderTips(Graphics2D graphics, Step step)
+	private void renderTips(Step step)
 	{
 		if (step != tipsFor)
 		{
@@ -182,23 +180,13 @@ public class CurrentStepOverlay extends OverlayPanel
 			tipText = String.join("\n", Tips.about(guide, step));
 		}
 		if (tipText.isEmpty()) { return; }
-		panelComponent.getChildren().add(LineComponent.builder().left("Good to know")
-			.leftColor(config.highlightColor()).build());
-		for (String line : wrapped(tipLines, tipText, graphics))
-		{
-			panelComponent.getChildren().add(LineComponent.builder().left(line)
-				.leftColor(Color.LIGHT_GRAY).build());
-		}
+		card.say("Good to know", tipText, Look.SNOW);
 	}
 
-	private void renderQuestStatus(Graphics2D graphics, Step step)
+	private void renderQuestStatus(Step step)
 	{
 		if (!step.getId().equals(questStatusFor) || questStatusText.isEmpty()) { return; }
-		for (String line : wrapped(finishLines, questStatusText, graphics))
-		{
-			panelComponent.getChildren().add(LineComponent.builder().left(line)
-				.leftColor(questMustFinish ? config.highlightColor() : Color.GRAY).build());
-		}
+		card.text(questStatusText, questMustFinish ? config.highlightColor() : Look.MIST);
 	}
 
 	public void setSideTasks(Step current, List<Step> tasks)
@@ -216,7 +204,7 @@ public class CurrentStepOverlay extends OverlayPanel
 	@Inject
 	CurrentStepOverlay(SceneTracker tracker, B0atyGuideConfig config, Client client,
 		WithdrawTracker withdrawTracker, BankHelper bankHelper, SetupProgress setupProgress,
-		ApproachTracker approachTracker, PathTracker pathTracker, QuickRoute quickRoute)
+		ApproachTracker approachTracker, PathTracker pathTracker, QuickRoute quickRoute, SlayerTask slayerTask)
 	{
 		this.tracker = tracker;
 		this.config = config;
@@ -227,21 +215,18 @@ public class CurrentStepOverlay extends OverlayPanel
 		this.approachTracker = approachTracker;
 		this.pathTracker = pathTracker;
 		this.quickRoute = quickRoute;
+		this.slayerTask = slayerTask;
 		setPosition(OverlayPosition.TOP_LEFT);
 	}
 
 	public void setGuide(Guide guide)
 	{
 		this.guide = guide;
+		placed = null;
 		needsFor = null;
 		needsText = "";
 		tipsFor = null;
 		tipText = "";
-		tipLines.clear();
-		stepLines.clear();
-		questLines.clear();
-		finishLines.clear();
-		needsLines.clear();
 		setSideTasks(null, Collections.emptyList());
 	}
 
@@ -261,109 +246,144 @@ public class CurrentStepOverlay extends OverlayPanel
 			return null;
 		}
 		stepAside(graphics);
-		// A size the player dragged it to is theirs.
-		width = getPreferredSize() != null ? getPreferredSize().width
-			: BoxPlacer.widthFor(textPixels, graphics.getFontMetrics().getHeight(), LEAST_WIDTH, MOST_WIDTH);
-		panelComponent.setPreferredSize(new Dimension(width, 0));
-		textPixels = 0;
-
+		if (step != placed) { place(step); }
 		final String heading = tracker.getSectionLabel();
-		panelComponent.getChildren().add(TitleComponent.builder()
-			.text(heading == null ? "B0aty Guide" : heading)
-			.color(config.highlightColor())
-			.build());
-
-		// LineComponent does not wrap, and step text routinely runs past the
-		// panel width, so the wrapping is done here against the real font.
-		for (String line : wrapped(stepLines, step.getText(), graphics))
+		card.start(heading == null ? "B0aty Guide" : heading, at, of);
+		final BankAdvice advice = bankHelper.getAdvice();
+		final List<String> stillNeed = renderStepText(step, advice);
+		renderQuestStatus(step);
+		renderFetch();
+		renderWhereTo(step);
+		renderQuestStep(step);
+		renderSetup(step);
+		renderTeleport(step);
+		renderQuickRoute(step);
+		names("Still need", stillNeed, MAX_MISSING_SHOWN, Look.BEAK);
+		if (advice != null)
 		{
-			panelComponent.getChildren().add(
-				LineComponent.builder().left(line).build());
+			card.text(verdict(advice, bankHelper.isBankOpen(), config.markDeposits()), config.highlightColor());
 		}
+		renderQuestItems();
+		if (advice == null)
+		{
+			renderUnidentified();
+		}
+		if (step.getId().equals(sideTasksFor) && !sideTaskText.isEmpty())
+		{
+			card.say("Along the way", sideTaskText, Look.SNOW);
+		}
+		renderTips(step);
+		final StepBoxSize size = config.stepBoxSize();
+		graphics.setFont(size == StepBoxSize.SMALL ? FontManager.getRunescapeSmallFont() : FontManager.getRunescapeFont());
+		// A width the player dragged it to is theirs.
+		final int dragged = getPreferredSize() == null ? 0 : Math.max(LEAST_DRAGGED, getPreferredSize().width);
+		drawn = card.draw(graphics, dragged > 0 ? dragged : size.getLeast(), dragged > 0 ? dragged : size.getMost(),
+			config.highlightColor());
+		return drawn;
+	}
 
-		renderTips(graphics, step);
-		renderQuestStatus(graphics, step);
+	/**
+	 * The step in the guide's words, with what is still to be got in orange.
+	 *
+	 * @return what is still needed and not in those words, so that has to be said separately
+	 */
+	private List<String> renderStepText(Step step, BankAdvice advice)
+	{
+		final Map<String, String> needed = new LinkedHashMap<>();
+		if (config.highlightWithdrawItems())
+		{
+			if (advice != null) { needed.putAll(advice.getStillNeeded()); }
+			else
+			{
+				for (ItemRef item : withdrawTracker.getMissing()) { needed.put(item.getName(), item.getName()); }
+			}
+		}
+		if (step != namesFor || !needed.keySet().equals(namesLooked))
+		{
+			namesFor = step;
+			namesLooked = new HashSet<>(needed.keySet());
+			final Set<String> all = new HashSet<>(needed.keySet());
+			// With the rest of the list looked for too, "Bucket" is not taken for part of
+			// the "Bucket of water" that is already in the bag.
+			if (step.getBankPlan() != null)
+			{
+				for (ItemRef item : step.getBankPlan().getTake()) { all.add(item.getName()); }
+			}
+			namesAt = NamesInText.find(step.getText(), all);
+			namesAt.keySet().retainAll(needed.keySet());
+		}
+		card.marked(step.getText(), Look.SNOW, namesAt.values(), Look.BEAK);
+		final List<String> rest = new ArrayList<>();
+		for (Map.Entry<String, String> item : needed.entrySet())
+		{
+			if (!namesAt.containsKey(item.getKey()) || advice != null && advice.isStarted(item.getKey()))
+			{
+				rest.add(item.getValue());
+			}
+		}
+		return rest;
+	}
 
+	private void names(String label, List<String> names, int limit, Color colour)
+	{
+		if (names.isEmpty()) { return; }
+		final int shown = Math.min(names.size(), limit);
+		card.say(label, String.join(", ", names.subList(0, shown))
+			+ (names.size() > shown ? " and " + (names.size() - shown) + " more" : ""), colour);
+	}
+
+	private void place(Step step)
+	{
+		placed = step;
+		at = 0;
+		of = 0;
+		if (guide == null) { return; }
+		for (Section section : guide.getSections())
+		{
+			int number = 0;
+			for (Step other : section.getSteps())
+			{
+				number++;
+				if (other.getId().equals(step.getId()))
+				{
+					at = number;
+					of = section.getSteps().size();
+					return;
+				}
+			}
+		}
+	}
+
+	/** The one thing to look for, put on or go through now. */
+	private void renderWhereTo(Step step)
+	{
+		final Color accent = config.highlightColor();
 		final Target target = step.getTarget();
-		renderFetch(graphics);
 		final String wear = bankHelper.getPutOn() != null ? bankHelper.getPutOn()
 			: toWear(step, withdrawTracker.carried());
 		if (wear != null)
 		{
-			panelComponent.getChildren().add(LineComponent.builder()
-				.left("Now wear")
-				.right(wear)
-				.leftColor(config.highlightColor())
-				.rightColor(config.highlightColor())
-				.build());
+			card.say("Now wear", wear, accent);
+		}
+		else if (slayerTask.left(step) != null)
+		{
+			card.say("Slayer task", slayerTask.left(step), accent);
 		}
 		else if (approachTracker.getLeavingBy() != null && !tracker.isQuiet() && !quickRoute.isLeading())
 		{
-			panelComponent.getChildren().add(LineComponent.builder()
-				.left("First")
-				.right(approachTracker.getLeavingBy())
-				.leftColor(Color.GRAY)
-				.rightColor(config.highlightColor())
-				.build());
+			card.say("First", approachTracker.getLeavingBy(), accent);
 		}
 		else if (step.getJourney() != null && pathTracker.getEntranceName() != null && !tracker.isQuiet())
 		{
-			panelComponent.getChildren().add(LineComponent.builder()
-				.left("Next door")
-				.right(pathTracker.getEntranceName())
-				.leftColor(Color.GRAY)
-				.rightColor(config.highlightColor())
-				.build());
+			card.say("Next door", pathTracker.getEntranceName(), accent);
 		}
 		// On a journey the place at its end is not what to look for yet.
-		else if (target != null && target.getName() != null && !tracker.isQuiet() && step.getJourney() == null)
+		else if (target != null && target.getName() != null && !tracker.isQuiet() && step.getJourney() == null
+			&& !step.isQuestFollow())
 		{
 			final boolean visible = onScreen();
-			panelComponent.getChildren().add(LineComponent.builder()
-				.left(visible ? "On screen" : "Looking for")
-				.right(target.getName())
-				.leftColor(Color.GRAY)
-				.rightColor(visible ? config.highlightColor() : Color.LIGHT_GRAY)
-				.build());
+			card.say(visible ? "On screen" : "Looking for", target.getName(), visible ? accent : Look.SNOW);
 		}
-
-		renderTeleport(step);
-		renderQuickRoute(graphics, step);
-		renderSetup(graphics, step);
-		final BankAdvice advice = bankHelper.getAdvice();
-		if (advice == null)
-		{
-			renderMissingItems(graphics);
-		}
-		else
-		{
-			renderBankPlan(graphics, advice);
-		}
-		renderQuestItems(graphics);
-		if (advice == null)
-		{
-			renderUnidentified(graphics);
-		}
-		renderQuestStep(graphics, step);
-		if (step.getId().equals(sideTasksFor) && !sideTaskText.isEmpty())
-		{
-			panelComponent.getChildren().add(LineComponent.builder().left("Along the way")
-				.leftColor(config.highlightColor()).build());
-			for (String line : wrapped(sideTaskLines, sideTaskText, graphics))
-			{
-				panelComponent.getChildren().add(LineComponent.builder().left(line).build());
-			}
-		}
-		drawn = super.render(graphics);
-		return drawn;
-	}
-
-	/** Wrap to the box, and note how much text that was for the next frame's width. */
-	private List<String> wrapped(WrappedText cache, String text, Graphics2D graphics)
-	{
-		final List<String> lines = cache.get(text, graphics.getFontMetrics(), width - BORDER);
-		textPixels += cache.getPixels();
-		return lines;
 	}
 
 	/**
@@ -410,33 +430,24 @@ public class CurrentStepOverlay extends OverlayPanel
 		{
 			return;
 		}
-		panelComponent.getChildren().add(LineComponent.builder()
-			.left("Travel by")
-			.right(teleport.getVia())
-			.leftColor(Color.GRAY)
-			.rightColor(teleport.isItem() ? config.highlightColor() : Color.LIGHT_GRAY)
-			.build());
+		card.say("Travel by", teleport.getVia(),
+			teleport.isItem() ? config.highlightColor() : Look.SNOW);
 	}
 
 	/** Every teleport and ring on the quickest way, or the code the step itself names. */
-	private void renderQuickRoute(Graphics2D graphics, Step step)
+	private void renderQuickRoute(Step step)
 	{
 		if (!config.quickestRoute()) { return; }
 		final List<String> legs = quickRoute.getLegs();
 		final String ring = quickRoute.ringFor(step);
 		if (legs.isEmpty() && ring == null) { return; }
+		final Color accent = config.highlightColor();
 		if (legs.isEmpty())
 		{
-			panelComponent.getChildren().add(LineComponent.builder().left("Fairy ring").right(ring)
-				.leftColor(Color.GRAY).rightColor(config.highlightColor()).build());
+			card.say("Fairy ring", ring, accent);
 			return;
 		}
-		panelComponent.getChildren().add(LineComponent.builder().left("Quickest way").leftColor(Color.GRAY).build());
-		for (String line : wrapped(routeLines, numbered(legs), graphics))
-		{
-			panelComponent.getChildren().add(LineComponent.builder().left(line)
-				.leftColor(config.highlightColor()).build());
-		}
+		card.say("Quickest way", numbered(legs), accent);
 	}
 
 	static String numbered(List<String> legs)
@@ -451,7 +462,7 @@ public class CurrentStepOverlay extends OverlayPanel
 	}
 
 	/** The thing to set up now, and how many of them are done. */
-	private void renderSetup(Graphics2D graphics, Step step)
+	private void renderSetup(Step step)
 	{
 		final SetupPart now = step.getSetupNow();
 		if (now == null)
@@ -463,64 +474,17 @@ public class CurrentStepOverlay extends OverlayPanel
 		{
 			if (setupProgress.isDone(step, i)) { done++; }
 		}
-		panelComponent.getChildren().add(LineComponent.builder()
-			.left("Do now")
-			.right(done + "/" + step.getSetup().size() + " done")
-			.leftColor(Color.GRAY)
-			.rightColor(Color.GRAY)
-			.build());
-		for (String line : wrapped(setupLines, now.getSay(), graphics))
-		{
-			panelComponent.getChildren().add(
-				LineComponent.builder().left(line).leftColor(config.highlightColor()).build());
-		}
+		card.say("Do now (" + done + "/" + step.getSetup().size() + " done)", now.getSay(), config.highlightColor());
 	}
 
 	/** What the step cannot be done without that is still in the bank. */
-	private void renderFetch(Graphics2D graphics)
+	private void renderFetch()
 	{
 		final List<Fetch> wanted = bankHelper.getFetch();
 		if (wanted.isEmpty() || !config.highlightWithdrawItems()) { return; }
-		panelComponent.getChildren().add(LineComponent.builder().left("First, get from your bank")
-			.leftColor(config.highlightColor()).build());
-		final StringBuilder names = new StringBuilder();
-		for (Fetch item : wanted) { names.append(names.length() == 0 ? "" : ", ").append(item.getName()); }
-		for (String line : wrapped(fetchLines, names.toString(), graphics))
-		{
-			panelComponent.getChildren().add(LineComponent.builder().left(line).leftColor(Color.ORANGE).build());
-		}
-	}
-
-	/** What is left of this step's bank list, or that nothing is. */
-	private void renderBankPlan(Graphics2D graphics, BankAdvice advice)
-	{
-		final List<String> outstanding = advice.getOutstanding();
-		if (!outstanding.isEmpty() && config.highlightWithdrawItems())
-		{
-			panelComponent.getChildren().add(LineComponent.builder()
-				.left("Still need")
-				.right(Integer.toString(outstanding.size()))
-				.leftColor(Color.GRAY)
-				.rightColor(Color.GRAY)
-				.build());
-			final int shown = Math.min(outstanding.size(), MAX_MISSING_SHOWN);
-			for (int i = 0; i < shown; i++)
-			{
-				panelComponent.getChildren().add(LineComponent.builder()
-					.left(outstanding.get(i)).leftColor(Color.ORANGE).build());
-			}
-			if (outstanding.size() > shown)
-			{
-				panelComponent.getChildren().add(LineComponent.builder()
-					.left("and " + (outstanding.size() - shown) + " more").leftColor(Color.GRAY).build());
-			}
-		}
-		final String verdict = verdict(advice, bankHelper.isBankOpen(), config.markDeposits());
-		for (String line : wrapped(verdictLines, verdict, graphics))
-		{
-			panelComponent.getChildren().add(
-				LineComponent.builder().left(line).leftColor(config.highlightColor()).build());
-		}
+		final List<String> names = new ArrayList<>();
+		for (Fetch item : wanted) { names.add(item.getName()); }
+		names("First, get from your bank", names, names.size(), Look.BEAK);
 	}
 
 	/** The one line that says whether the player can walk away. */
@@ -542,75 +506,16 @@ public class CurrentStepOverlay extends OverlayPanel
 	}
 
 	/**
-	 * What this bank's withdraw list asks for that is not being carried.
-	 *
-	 * <p>Capped, because a bank you have not visited yet is missing all of it
-	 * and a twenty-line overlay is worse than none.
-	 */
-	private void renderMissingItems(Graphics2D graphics)
-	{
-		if (!config.highlightWithdrawItems())
-		{
-			return;
-		}
-		final List<ItemRef> missing = withdrawTracker.getMissing();
-		if (missing.isEmpty())
-		{
-			return;
-		}
-
-		panelComponent.getChildren().add(LineComponent.builder()
-			.left("Still need")
-			.right(Integer.toString(missing.size()))
-			.leftColor(Color.GRAY)
-			.rightColor(Color.GRAY)
-			.build());
-
-		final int shown = Math.min(missing.size(), MAX_MISSING_SHOWN);
-		for (int i = 0; i < shown; i++)
-		{
-			panelComponent.getChildren().add(LineComponent.builder()
-				.left(missing.get(i).getName())
-				.leftColor(Color.ORANGE)
-				.build());
-		}
-		if (missing.size() > shown)
-		{
-			panelComponent.getChildren().add(LineComponent.builder()
-				.left("and " + (missing.size() - shown) + " more")
-				.leftColor(Color.GRAY)
-				.build());
-		}
-	}
-
-	/**
 	 * What the quest on this step asks the player to bring.
 	 *
 	 * <p>Separate from the bank's own list: that says what this bank asks for,
 	 * while this is what the quest itself needs, and a player who read only the
 	 * withdraw line arrives without it.
 	 */
-	private void renderQuestItems(Graphics2D graphics)
+	private void renderQuestItems()
 	{
 		final List<String> wanted = withdrawTracker.getQuestItems();
-		if (wanted.isEmpty())
-		{
-			return;
-		}
-
-		panelComponent.getChildren().add(LineComponent.builder()
-			.left("Quest needs")
-			.right(Integer.toString(wanted.size()))
-			.leftColor(Color.GRAY)
-			.rightColor(Color.GRAY)
-			.build());
-		for (int i = 0; i < Math.min(wanted.size(), MAX_QUEST_ITEMS_SHOWN); i++)
-		{
-			panelComponent.getChildren().add(LineComponent.builder()
-				.left(wanted.get(i))
-				.leftColor(Color.ORANGE)
-				.build());
-		}
+		names("Quest needs", wanted, MAX_QUEST_ITEMS_SHOWN, Look.BEAK);
 	}
 
 	/**
@@ -621,28 +526,10 @@ public class CurrentStepOverlay extends OverlayPanel
 	 * be -- but from the player's side an unidentified name and a broken
 	 * plugin look identical: nothing lights up either way.
 	 */
-	private void renderUnidentified(Graphics2D graphics)
+	private void renderUnidentified()
 	{
 		final List<String> unknown = withdrawTracker.getUnidentified();
-		if (unknown.isEmpty())
-		{
-			return;
-		}
-
-		final int shown = Math.min(unknown.size(), MAX_UNIDENTIFIED_SHOWN);
-		panelComponent.getChildren().add(LineComponent.builder()
-			.left("Not identified")
-			.right(Integer.toString(unknown.size()))
-			.leftColor(Color.GRAY)
-			.rightColor(Color.GRAY)
-			.build());
-		for (int i = 0; i < shown; i++)
-		{
-			panelComponent.getChildren().add(LineComponent.builder()
-				.left(unknown.get(i))
-				.leftColor(Color.GRAY)
-				.build());
-		}
+		names("Not identified", unknown, MAX_UNIDENTIFIED_SHOWN, Look.MIST);
 	}
 
 	/**
@@ -653,7 +540,7 @@ public class CurrentStepOverlay extends OverlayPanel
 	 * text alone ("Start X Marks the Spot on Veos") does not say what to do
 	 * next once you are two steps in. The quest's own progress value does.
 	 */
-	private void renderQuestStep(Graphics2D graphics, Step step)
+	private void renderQuestStep(Step step)
 	{
 		final boolean course = step.getCourse() != null && config.highlightCourses();
 		final boolean journey = step.getJourney() != null;
@@ -675,22 +562,12 @@ public class CurrentStepOverlay extends OverlayPanel
 			return;
 		}
 
-		panelComponent.getChildren().add(LineComponent.builder()
-			.left(journey ? "Do now" : course ? "Agility course" : "Quest step")
-			.right(instruction.isConditional() ? "(varies)" : "")
-			.leftColor(Color.GRAY)
-			.rightColor(Color.GRAY)
-			.build());
-
 		// A conditional default is Quest Helper's fallback branch, not the one
 		// its conditions would pick, so it is dimmed rather than shown in the
 		// same weight as an instruction we can stand behind.
-		final Color colour = instruction.isConditional() ? Color.LIGHT_GRAY : Color.WHITE;
-		for (String line : wrapped(questLines, instruction.getText(), graphics))
-		{
-			panelComponent.getChildren().add(
-				LineComponent.builder().left(line).leftColor(colour).build());
-		}
+		card.say((journey ? "Do now" : course ? "Agility course" : "Quest step")
+			+ (instruction.isConditional() ? " (varies)" : ""),
+			instruction.getText(), instruction.isConditional() ? Look.MIST : Look.SNOW);
 
 		// What this step of the quest needs in hand, the way Quest Helper lists
 		// it. Per step, not per quest: the rest of the shopping list is not
@@ -705,14 +582,7 @@ public class CurrentStepOverlay extends OverlayPanel
 			final String needs = needed(instruction);
 			needsText = needs.isEmpty() ? "" : "Needs: " + needs;
 		}
-		if (!needsText.isEmpty())
-		{
-			for (String line : wrapped(needsLines, needsText, graphics))
-			{
-				panelComponent.getChildren().add(
-					LineComponent.builder().left(line).leftColor(Color.GRAY).build());
-			}
-		}
+		card.text(needsText, Look.MIST);
 	}
 
 	/** "2 x Bucket of milk, Doogle leaves", or empty when the step needs nothing. */
@@ -737,87 +607,5 @@ public class CurrentStepOverlay extends OverlayPanel
 	private boolean onScreen()
 	{
 		return !tracker.getNpcs().isEmpty() || !tracker.getObjects().isEmpty();
-	}
-
-	/**
-	 * One bounded cache per paragraph, not a growing cache of guide history.
-	 * Wrapping measures every candidate line, which was repeated every frame
-	 * despite text normally staying unchanged for minutes. Font and render
-	 * context are part of the key: a UI scale or font change must still reflow.
-	 */
-	static final class WrappedText
-	{
-		private String text;
-		private Font font;
-		private FontRenderContext context;
-		private int width;
-		private List<String> lines;
-		private int pixels;
-
-		/** How long the text is on one line. */
-		int getPixels()
-		{
-			return pixels;
-		}
-
-		void clear()
-		{
-			text = null;
-			font = null;
-			context = null;
-			lines = null;
-		}
-
-		List<String> get(String requested, FontMetrics metrics, int requestedWidth)
-		{
-			if (!requested.equals(text) || !metrics.getFont().equals(font)
-				|| !metrics.getFontRenderContext().equals(context) || width != requestedWidth)
-			{
-				text = requested;
-				font = metrics.getFont();
-				context = metrics.getFontRenderContext();
-				width = requestedWidth;
-				lines = wrap(requested, metrics, requestedWidth);
-				pixels = metrics.stringWidth(requested);
-			}
-			return lines;
-		}
-	}
-
-	/** Greedy word wrap. Words longer than the line get their own line rather than truncating. */
-	private static List<String> wrap(String text, FontMetrics metrics, int width)
-	{
-		final List<String> lines = new ArrayList<>();
-		// Each side task and tip starts on a line of its own.
-		for (String paragraph : text.split("\n")) { wrap(paragraph, metrics, width, lines); }
-		return lines;
-	}
-
-	private static void wrap(String text, FontMetrics metrics, int width, List<String> lines)
-	{
-		final StringBuilder line = new StringBuilder();
-		for (String word : text.split("\\s+"))
-		{
-			if (word.isEmpty())
-			{
-				continue;
-			}
-			final String candidate = line.length() == 0 ? word : line + " " + word;
-			if (metrics.stringWidth(candidate) > width && line.length() > 0)
-			{
-				lines.add(line.toString());
-				line.setLength(0);
-				line.append(word);
-			}
-			else
-			{
-				line.setLength(0);
-				line.append(candidate);
-			}
-		}
-		if (line.length() > 0)
-		{
-			lines.add(line.toString());
-		}
 	}
 }

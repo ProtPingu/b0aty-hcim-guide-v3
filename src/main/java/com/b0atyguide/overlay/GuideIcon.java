@@ -27,13 +27,14 @@ package com.b0atyguide.overlay;
 /**
  * The plugin's icon, and the sizes it is drawn at.
  *
- * <p>One 56x56 asset resized at load rather than three files: the sizes are
- * chosen for where they appear, and keeping them together means the sidebar and
- * the world map cannot drift apart.
+ * <p>Pictures of {@link com.b0atyguide.look.Penguin}. The sidebar and the world map
+ * resize one 56x56 asset. The bank draws sprites without smoothing, so it has
+ * one of exactly the size it needs.
  */
 public final class GuideIcon
 {
 	public static final String RESOURCE = "/com/b0atyguide/guide_icon.png";
+	public static final String BANK_RESOURCE = "/com/b0atyguide/guide_icon_bank.png";
 
 	/** RuneLite's sidebar buttons are small squares; larger overflows the button. */
 	public static final int SIDEBAR = 20;
