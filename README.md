@@ -30,7 +30,7 @@ colour.*
 | Achievement diary tasks guided | **217** | 217 |
 | Bank trips with a list of what to take or put away | **298** | 229 |
 | Agility courses marked | **12** | 0 |
-| Played through in game so far | Up to Bank 9 | Not stated |
+| Played through in game so far | Up to Bank 11 | Not stated |
 
 Both are counted the same way, from the data inside each plugin. Quests include miniquests
 and the parts of Recipe for Disaster. Tips, notes and optional steps are left out. The
