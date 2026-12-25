@@ -128,4 +128,10 @@ These had steps with nothing marked, and now show you where to go: Death Plateau
 
 - Quest Helper could stay open on an old quest after the guide had moved on. It happened after switching worlds, and when Quest Helper reopened a quest by itself just as the guide finished with it. It now closes, or changes to the quest the guide is on. A quest the guide has not used that you open yourself is still left alone until the guide reaches its next quest.
 
+## Credits
+
+- **Previn** and contributors, for the [original B0aty HCIM Guide v3 plugin](https://github.com/previns/b0aty-hcim-guide-v3) this one is built on.
+- **Zoinkwiz** and contributors, for [Quest Helper](https://github.com/Zoinkwiz/quest-helper), which guides the quests.
+- The **[OSRS Wiki](https://oldschool.runescape.wiki)** and its contributors, for [the guide](https://oldschool.runescape.wiki/w/Guide:B0aty_HCIM_Guide_V3) and much of the game information.
+
 Notes for earlier versions are on the [releases page](https://github.com/ProtPingu/b0aty-hcim-guide-v3/releases).
