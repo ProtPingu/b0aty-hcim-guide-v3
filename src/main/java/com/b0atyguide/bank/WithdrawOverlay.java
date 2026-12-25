@@ -99,6 +99,11 @@ public class WithdrawOverlay extends WidgetItemOverlay
 			{
 				mark(graphics, item, "Teleport", scene.getStep() == null ? "" : scene.getStep().getText());
 			}
+			// Plague robes to drop are worn to the end of the quest, and have to come off first.
+			else if (config.highlightWithdrawItems() && "Drop".equals(targets.partWord(scene.getStep(), itemId)))
+			{
+				mark(graphics, item, "Off", scene.getStep().getText());
+			}
 			return;
 		}
 		final boolean inBank = in(item, InterfaceID.BANKMAIN);
@@ -119,7 +124,7 @@ public class WithdrawOverlay extends WidgetItemOverlay
 		// Explicit interaction operands only. Products and supplies do not tell
 		// the player to click an item; a completed recipe stops ringing inputs.
 		final String itself = !inBank && config.highlightWithdrawItems()
-			&& !actionProgress.finished(scene.getStep())
+			&& !actionProgress.finished(scene.getStep()) && !isSettled(scene.getStep(), itemId)
 			? targets.useWord(scene.getStep(), itemId) : null;
 
 		// "Drop Glough's Key", "Sell Silk". Rung for as long as it is carried,
@@ -176,6 +181,12 @@ public class WithdrawOverlay extends WidgetItemOverlay
 	static boolean questMarksItems(Step step)
 	{
 		return step == null || step.getInventoryAction() == null || step.isQuestFollow();
+	}
+
+	private boolean isSettled(Step step, int itemId)
+	{
+		return step != null && step.getInventoryAction() != null
+			&& step.getInventoryAction().isSettled(itemId, tracker.carried());
 	}
 
 	/** The step has a list of its own, so later steps' items can wait. */

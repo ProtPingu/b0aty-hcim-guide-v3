@@ -121,4 +121,53 @@ public class BuyAndBankStepsTest
 		}
 		assertFalse("Talk to Gertrude (1)", step("f6037a3008").getDialogue().isEmpty());
 	}
+
+	/** "Buy Full Inventory of Balls of wool": the mark went after the first of them. */
+	@Test
+	public void aFullInventoryIsMarkedUntilTheBagIsFull()
+	{
+		final Step wool = step("047a850f65");
+		assertEquals(27, ShopOverlay.left(wool, amounts(), amounts(), 1759, 27));
+		assertEquals(26, ShopOverlay.left(wool, amounts(1759, 1), amounts(), 1759, 26));
+		assertEquals(Collections.singleton(1759), ShopOverlay.wantedIds(wool, amounts(1759, 26), amounts(), 1));
+		assertTrue(ShopOverlay.wantedIds(wool, amounts(1759, 27), amounts(), 0).isEmpty());
+		final Step pies = step("e3bfd4594a");
+		assertEquals("room for the fish pie", 26, ShopOverlay.left(pies, amounts(), amounts(), 7178, 27));
+		assertEquals(1, ShopOverlay.left(pies, amounts(), amounts(), 7188, 27));
+		assertEquals(20, ShopOverlay.left(pies, amounts(7188, 1, 7178, 6), amounts(), 7178, 20));
+	}
+
+	/** One orange and one lemon are cut; the others go in the Fruit Blast whole. */
+	@Test
+	public void oneOfEachFruitIsToBeCut()
+	{
+		final com.b0atyguide.data.InventoryAction cut = step("bc3925ef6c").getInventoryAction();
+		assertTrue(cut.isValid());
+		assertFalse(cut.isSettled(2108, amounts(2108, 2, 2102, 3)));
+		assertTrue("the second orange stays whole", cut.isSettled(2108, amounts(2108, 1, 2112, 1, 2102, 3)));
+		assertFalse("the lemon is still to do", cut.isSettled(2102, amounts(2108, 1, 2112, 1, 2102, 3)));
+		assertFalse("the knife", cut.isSettled(946, amounts(2112, 1, 2106, 1)));
+	}
+
+	/** The crew are sold from at their own docks, not at Trader Stan's in Port Sarim. */
+	@Test
+	public void theCharterCrewHaveTheirDocks()
+	{
+		for (String id : Arrays.asList("ec0ec38436", "1fb97fe8d2", "aa8cb771cd", "afa3c4c833", "c8cda31515", "9cf3457fbf"))
+		{
+			assertTrue(id, step(id).getSellers().stream().anyMatch(one ->
+				"Trader Crewmember".equals(one.getName()) && one.getPoints().contains(Arrays.asList(2673, 3144, 0))));
+			assertEquals(id, 2, step(id).getSellers().size());
+		}
+	}
+
+	@Test
+	public void drinksBoughtByTalkingHaveTheirAnswer()
+	{
+		assertEquals(Collections.singletonList("Can I have some Greenman's Ale?"), step("1363dba5ff").getAnswers());
+		for (String id : Arrays.asList("f830715aa3", "a105dbea91", "e3d67fad7b", "3761ed8759", "92e1d8872d"))
+		{
+			assertFalse(id, step(id).getAnswers().isEmpty());
+		}
+	}
 }

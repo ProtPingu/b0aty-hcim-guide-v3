@@ -37,6 +37,12 @@ The whole guide has now been tested from start to finish. Below is everything ch
 - **"Buy Desert Robes & wear them" (Bank 13) lost its marks too early.** The shirt, robe and boots counted as one item, so with any one of them in your bag the shop stopped marking the other two. Each is now marked until you have it, and the step ticks once all three are worn.
 - **Doses and charges read as something to say.** "Waterskin (4)" or "Duelling Rings (8)" showed as "chat 4" and "chat 8". Fixed in 20 steps.
 - **More answers in quests.** 69 quest stages in 16 quests now mark what to say, such as in The Lost Tribe, Wanted!, Shadow of the Storm, Ratcatchers and At First Light. Only answers that are clear from the wiki's transcripts are marked. They have not been seen in the game yet.
+- **The line to the charter ship crew.** "Buy 100 Soda ash + 100 Buckets of sand" (Bank 16) led to Port Sarim instead of the crew at Port Khazard. It now leads to the nearest dock, also in Banks 22, 25, 56, 69 and 76.
+- **"Buy Full Inventory of Balls of wool" (Bank 17) lost its mark after the first one.** The shop now says how many still fit, until your bag is full. The same goes for the wool in Bank 11, the sardines (Bank 29) and the Garden Pies (Bank 73).
+- **Drinks and food you buy by talking.** The bartender in the Dragon Inn (Bank 14) had none of his options marked. He does now, and so do the ones in Banks 33, 90, 110, 148 and 152. The answers come from the wiki.
+- **Plague robes to drop (Bank 18)** were not marked while you still wore them. They now say "Off" in your worn equipment, then "Drop" in your bag.
+- **The 139 planks (Bank 18)** had no line. It now leads to where they lie, north of the Barbarian Outpost agility course.
+- **"Cut the orange and lemon into slices" (Bank 20)** marked all of them, but the Fruit Blast after it needs one of each whole. The mark now goes once one is cut.
 - **Answers that take two lines.** 32 answers in 6 quests, such as Martin the Master Gardener's, were not marked in the chat because the game splits them over two lines.
 - **"150 total" of something that does not stack.** "Buy 150 Steel Warhammers & Battleaxes" (Bank 85) and "Buy and smelt 150+ Silver Bars" wanted all 150 in the bag at once, so they never ticked. What you banked on the way now counts.
 - **Bank lists that turned down a better version.** 37 lists did not count an item the bank view did, such as a dragon axe, a trimmed glory, the other raw karambwanji or Rada's blessing 2, so the step stayed open. They do now.

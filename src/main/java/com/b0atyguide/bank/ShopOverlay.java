@@ -138,7 +138,7 @@ public class ShopOverlay extends Overlay
 			bought = step;
 			justBought.clear();
 		}
-		final int left = left(step, held(step), banked(step), itemId);
+		final int left = left(step, held(step), banked(step), itemId, freeSlots());
 		// Counted downwards, as what is left is what is known here.
 		return Math.max(0, -justBought.counted(itemId, -left, client.getTickCount()));
 	}
@@ -250,7 +250,13 @@ public class ShopOverlay extends Overlay
 	private Set<Integer> wantedIds()
 	{
 		final Step step = tracker.getStep();
-		return step == null ? Collections.emptySet() : wantedIds(step, held(step), banked(step));
+		return step == null ? Collections.emptySet() : wantedIds(step, held(step), banked(step), freeSlots());
+	}
+
+	private int freeSlots()
+	{
+		final ItemContainer bag = client.getItemContainer(InventoryID.INV);
+		return bag == null ? 0 : 28 - bag.count();
 	}
 
 	private Map<Integer, Integer> held(Step step)
@@ -271,11 +277,12 @@ public class ShopOverlay extends Overlay
 
 	static Set<Integer> wantedIds(Step step, Map<Integer, Integer> held)
 	{
-		return wantedIds(step, held, Collections.emptyMap());
+		return wantedIds(step, held, Collections.emptyMap(), 0);
 	}
 
 	/** Everything the step wants bought, with how many of each are still owed. */
-	private static Map<ItemRef, Integer> owed(Step step, Map<Integer, Integer> held, Map<Integer, Integer> banked)
+	private static Map<ItemRef, Integer> owed(Step step, Map<Integer, Integer> held, Map<Integer, Integer> banked,
+		int freeSlots)
 	{
 		final Map<ItemRef, Integer> owed = new java.util.IdentityHashMap<>();
 		final List<ItemRef> here = new ArrayList<>(step.getItems());
@@ -297,16 +304,30 @@ public class ShopOverlay extends Overlay
 		{
 			if (Collections.disjoint(settled, item.getIds())) { owed.put(item, item.getCount() - HeldItems.heldCount(item, held)); }
 		}
+		if (step.getDoneWhen() != null && step.getDoneWhen().isFull() && !step.getDoneWhen().getHave().isEmpty())
+		{
+			// "A full inventory of" the first of them: one is not enough, and the others need their room.
+			final ItemRef most = step.getDoneWhen().getHave().get(0);
+			final int others = step.getDoneWhen().getHave().stream().skip(1)
+				.mapToInt(item -> Math.max(0, item.getCount() - HeldItems.heldCount(item, held))).sum();
+			owed.keySet().removeIf(item -> !Collections.disjoint(item.getIds(), most.getIds()));
+			owed.put(most, freeSlots - others);
+		}
 		return owed;
 	}
 
 	static int left(Step step, Map<Integer, Integer> held, Map<Integer, Integer> banked, int itemId)
 	{
-		return owed(step, held, banked).entrySet().stream()
+		return left(step, held, banked, itemId, 0);
+	}
+
+	static int left(Step step, Map<Integer, Integer> held, Map<Integer, Integer> banked, int itemId, int freeSlots)
+	{
+		return owed(step, held, banked, freeSlots).entrySet().stream()
 			.filter(one -> one.getKey().getIds().contains(itemId)).mapToInt(Map.Entry::getValue).max().orElse(0);
 	}
 
-	static Set<Integer> wantedIds(Step step, Map<Integer, Integer> held, Map<Integer, Integer> banked)
+	static Set<Integer> wantedIds(Step step, Map<Integer, Integer> held, Map<Integer, Integer> banked, int freeSlots)
 	{
 		if (step == null)
 		{
@@ -317,7 +338,7 @@ public class ShopOverlay extends Overlay
 		// Only what is still owed. A ring that stays on after the item is bought
 		// reads as "buy another", and a step asking for three things kept marking
 		// all three until the player left the shop.
-		owed(step, held, banked).forEach((item, left) -> { if (left > 0) { ids.addAll(item.getIds()); } });
+		owed(step, held, banked, freeSlots).forEach((item, left) -> { if (left > 0) { ids.addAll(item.getIds()); } });
 		final List<ItemRef> goal = step.getItemGoal() == null
 			? Collections.emptyList() : step.getItemGoal().getHave();
 
