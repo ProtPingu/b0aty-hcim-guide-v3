@@ -43,6 +43,9 @@ The whole guide has now been tested from start to finish. Below is everything ch
 - **Plague robes to drop (Bank 18)** were not marked while you still wore them. They now say "Off" in your worn equipment, then "Drop" in your bag.
 - **The 139 planks (Bank 18)** had no line. It now leads to where they lie, north of the Barbarian Outpost agility course.
 - **"Cut the orange and lemon into slices" (Bank 20)** marked all of them, but the Fruit Blast after it needs one of each whole. The mark now goes once one is cut.
+- **The reward for The Tourist Trap (Bank 13).** Irena asks which skill to train before the quest counts as complete, but nothing was marked and "Use Rewards on Agility" only came up afterwards. Agility is now marked both times she asks, the note shows while you are still on the quest, and it ticks itself once the quest is complete.
+- **The same for Shadow of the Storm (Bank 88).** Ranged is now marked, and so is "More", the menu it is behind.
+- **Daero's training after Monkey Madness (Bank 150)** now has strength and stamina marked. The answers in all three come from the wiki.
 - **Answers that take two lines.** 32 answers in 6 quests, such as Martin the Master Gardener's, were not marked in the chat because the game splits them over two lines.
 - **"150 total" of something that does not stack.** "Buy 150 Steel Warhammers & Battleaxes" (Bank 85) and "Buy and smelt 150+ Silver Bars" wanted all 150 in the bag at once, so they never ticked. What you banked on the way now counts.
 - **Bank lists that turned down a better version.** 37 lists did not count an item the bank view did, such as a dragon axe, a trimmed glory, the other raw karambwanji or Rada's blessing 2, so the step stayed open. They do now.

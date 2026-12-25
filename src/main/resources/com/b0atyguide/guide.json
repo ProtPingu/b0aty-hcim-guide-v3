@@ -24495,6 +24495,9 @@
      "text": "Complete Tourist Trap",
      "questHelper": "thetouristtrap",
      "questStep": true,
+     "answers": [
+      "Agility."
+     ],
      "questCompletes": true,
      "questFollow": true,
      "questFinish": [
@@ -24507,38 +24510,13 @@
      "depth": 1,
      "kind": "step",
      "text": "Use Rewards on Agility",
-     "target": {
-      "name": "Irena",
-      "names": [
-       "Irena"
-      ],
-      "kind": "npc",
-      "ids": [
-       4640,
-       4641
-      ],
-      "points": [
-       [
-        3303,
-        3112,
-        0
-       ]
-      ],
-      "confidence": "manual",
-      "scattered": false
-     },
      "items": [
       {
        "name": "Rewards",
        "ids": []
       }
      ],
-     "doneWhen": {
-      "xp": {
-       "skill": "AGILITY",
-       "amount": 9300
-      }
-     }
+     "tip": "above"
     },
     {
      "id": "e09d7484d4",
@@ -107393,6 +107371,10 @@
      "text": "Complete Shadow of the Storm",
      "questHelper": "shadowofthestorm",
      "questStep": true,
+     "answers": [
+      "* Ranged *",
+      "--- More ---"
+     ],
      "questCompletes": true,
      "questFollow": true,
      "questFinish": [
@@ -107405,7 +107387,8 @@
      "depth": 1,
      "kind": "step",
      "text": "PUT THE EXPERIENCE IN RANGING (27)",
-     "advice": true
+     "advice": true,
+     "tip": "above"
     }
    ]
   },
@@ -188387,6 +188370,10 @@
        "name": "Experience",
        "ids": []
       }
+     ],
+     "answers": [
+      "I want to sign up for the training programme.",
+      "Focus on increasing strength and stamina..."
      ],
      "approach": {
       "ids": [
@@ -935258,6 +935245,6 @@
   "7c396bee61": "ea173ac709",
   "366fc46af3": "024da5ddc7"
  },
- "contentHash": "63ff9ca918987b58",
- "generatedAt": "2026-12-25T21:48:29+00:00"
+ "contentHash": "d78f98e274ff1c99",
+ "generatedAt": "2026-12-25T22:10:05+00:00"
 }
