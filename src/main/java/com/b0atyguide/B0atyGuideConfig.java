@@ -189,6 +189,21 @@ public interface B0atyGuideConfig extends Config
 	}
 
 	@ConfigItem(
+		keyName = "quickestRoute",
+		name = "Quickest route",
+		description =
+			"When a teleport you have the runes or the item for, or a fairy ring you have unlocked, beats walking, "
+				+ "name it in the step box, show the fairy ring code and let Shortest Path draw the way. "
+				+ "Needs the Shortest Path plugin; its own settings decide which kinds of travel are used.",
+		section = highlightSection,
+		position = 12
+	)
+	default boolean quickestRoute()
+	{
+		return true;
+	}
+
+	@ConfigItem(
 		keyName = "highlightCourses",
 		name = "Highlight agility courses",
 		description =

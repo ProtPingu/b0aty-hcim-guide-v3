@@ -1,78 +1,131 @@
-# 0.2 - Pingu's B0aty HCIM Guide v3
+# 0.3 - Pingu's B0aty HCIM Guide v3
 
-Everything new and fixed since 0.1. The guide's own words are never edited.
+Everything new and fixed since 0.2. The guide's own words are never edited.
+
+The quickest route and many of the new markers and ticks are checked against the game's data but have not all been played through yet. If a step ticks too early, does not tick or points to the wrong place, please [open an issue](https://github.com/ProtPingu/b0aty-hcim-guide-v3/issues).
 
 ## New
 
-**Minigame teleports**
+**Markers and directions for steps that had none**
 
-- On a step such as "use the Soul Wars minigame teleport", the spell is ringed in your spellbook and the minigame is ringed in the Minigames menu. If you have to scroll to it, the scroll bar is ringed. The Grouping tab is marked the same way. 28 steps have this. Setting: *Ring the spell to cast*.
+- 241 more steps now lead you to a place and mark the person or thing to click: shops, herb patches, balloon baskets, Mahogany Homes, Blast Furnace, Tithe Farm, Tempoross, Wintertodt, Chambers of Xeric, Barrows and many more.
+- 150 more steps now tick themselves off: items made or bought, plants planted, rooms and furniture built, experience and levels reached, Combat Achievements and diary tasks.
+- 31 lines that only give advice, like which style to fight a boss with, now show as "Good to know" on the step they are about and tick themselves off.
+- Some steps still have to be ticked by hand, because the game shows nothing to go by: things you can do anywhere, "as many as you like", or choices that are yours.
 
-**Trips with more than one part**
+**Quickest route**
 
-- Soul Wars in Bank 2: once you land, the portal back is marked, "Edgeville" is highlighted when it asks where to go, and the step ticks when you come out there. The next step then leads you to the Stronghold of Security.
-- The same for the other steps that go through that portal, and for the portals in Ferox Enclave on the Last Man Standing steps.
-
-**Stronghold of Security**
-
-- Leads you down floor by floor: the reward, then the ladder, on all three floors. The step ticks once you have taken the reward on floor 3.
-- The next step marks each vine and ladder on the way back up and out.
-- The right answer is highlighted at every door, for all 33 questions.
-- The step box names the next door to open.
-- The two lines about floor 3 (spiders, Catablepon) are shown with that step instead of after it, and your wine is ringed with "Drink".
-- "Take the shortcuts through Stronghold of security to the 4th floor" marks the portal and the ladder on each floor.
-
-**The route on the minimap**
-
-- The neon line on the ground is now drawn on the minimap too. Setting: *Path on the minimap*.
-
-**Only take what you need**
-
-- In the bank, a click that takes out more of an item than the step needs does nothing, and the chat says how many you need. In Bank 3 that is one beer, so Withdraw-5 is stopped. Setting: *Stop me taking too many*.
-- Where the guide gives no number and the inventory spaces don't settle it, the first click is stopped and a second one goes through.
-- Never stopped: coins and runes without a number, "all" of something, food and gear the guide leaves up to you, and items that are not on the step's list.
-- If you type a number with Withdraw-X and end up with too many, the extra is marked "Put back" with how many.
-
-**Things to fetch from the bank first**
-
-- If you reach a step without an item it needs, the step box says "First, get from your bank".
-- On any quest step, items the quest needs now and that are in your bank are ringed there. The guide's bank button shows them too, instead of saying you don't need anything.
+- When a teleport or a fairy ring beats walking, the step box now names it under "Quickest way", in the order to use them. It covers spells you have the runes for, diary items like the Ardougne cloak, jewellery, fairy rings, spirit trees, gliders, boats and more, and it works on quests too.
+- It only offers what Shortest Path sees that you have unlocked and carry. It is worked out again when you teleport, move far, or pick something up.
+- The spell to cast or the item to rub is outlined in your highlight colour.
+- Fairy rings show their code in the step box and at the ring, and its line in the travel log is outlined. The 80 steps that name a ring themselves show the code as well.
+- This needs the Shortest Path plugin, and its settings decide which kinds of travel are used. Steps that tell you how to travel, such as a boat for a diary, are left as they are. You can turn it off with "Quickest route".
 
 ## Fixed
 
-**Doors, vines and ladders**
+**Ladders to things upstairs or underground**
 
-- The next door to open on your way was only a thin box round one half of it, and easy to miss. Both halves are now outlined and filled in, with an arrow over them. This goes for every shut door or gate on a route.
-- In the Stronghold, the step box used to point back at the ladder out while you were still on your way down.
+- "Go up the ladder. Loot the lit candle" at the Varrock sword shop did not mark the ladder. It now marks the one inside the shop. The same for the logs at the top of Lumbridge Castle, the sweetcorn at Ortus Farm, the monk robes in the Edgeville Monastery, the rat poison under the Clock Tower and the Boots of Lightness.
+- Ladders and stairs on your way are now outlined and filled in like doors, not just a thin box.
+- Where a building or its neighbour has more than one ladder, the one nearest to both you and what you are after is marked.
+- On the roof of Varrock Castle, after Children of the Sun, three things were marked and the line led to a different way down. Now one thing is marked at a time: the door first, then the north-west staircase the guide means. The line leads to it too, wherever there are stairs to take.
+- Stairs over several floors, like the two up to Captain Rovin, are now marked on the floors in between as well.
 
-**Overlapping text in the sidebar**
+**Dialogue options in quests**
 
-- When the next bank opened by itself, a step's second line could be drawn on top of the grey line under it. Every line now has its own room, at any text size and sidebar width.
-- Steps with a video or image link now show their grey line as well.
+- While Quest Helper ran a quest, an option was only marked if the game's wording matched to the letter. Dr Harlow's "Yes, here you go." was missed over a comma. The guide now marks these too, in every quest.
+- Two answers could be marked at once, as with Romeo: Quest Helper marked its own and the guide marked the number in its text. Now the guide marks the same one as Quest Helper, and only goes by the number when Quest Helper has no answer on screen.
 
-**Travel steps tick when you land**
+**Things to search and open**
 
-- "Travel to Port Piscarilius via Veos" waited for the middle of town, but the ship docks well south of it, so the step stayed open and the route led you on. It now ticks at the dock, and Veos is marked at Port Sarim.
-- The same fix for other places where a ship, carpet, quetzal, balloon or teleport drops you away from the middle, such as Kourend Castle, Varlamore, Barbarian Assault, Prifddinas, the Ruins of Uzer and Lunar Isle.
-- The Soul Wars step kept pointing at the middle of the island and never moved on.
-- "Teleport to Ardy" waited in West Ardougne. It now ticks where the spell lands.
-- "Take the Carpet to Pollnivneach" marked the rug merchants in Nardah and Sophanem. It now marks the one at Shantay Pass.
-- "Use a games necklace to Games Room or Minigame Teleport" now ticks when you get there.
+- "Search for book and talk to Reldo again" only marked Reldo. It now marks the right bookcase, then the book to read, then Reldo, and ticks off once Reldo has been told.
+- Temple of Ikov: the lever to pull, the south gate, the ice arrow chests, the trapped lever and the far north door are now marked.
+- "Open the crate" after Daddy's Home now marks Marlo's crate in your bag and ticks off when it is opened.
 
-**The ghostspeak amulet**
+**Steps with several parts**
 
-- Bank 2 had you bank the amulet and never said to take it out again before the Restless Ghost's coffin. The bank list now includes it, and says what it is for. Bank 97 left it out before Necrovarus in the same way and is fixed too.
-- It was not ringed to put on. Once it is in your bag, it is now ringed with "Wear".
-- "Talk to Father Urhney ... Wield this" ticked as soon as he handed you the amulet. It now waits until you are wearing it. The plague outfit at the start of Sheep Herder had the same fault.
+- "Collect both buckets and fill one up downstairs. Use Bucket of Water on drain outside then refill it" kept saying to fill the buckets and never ticked off. It now leads you through each part: the buckets upstairs, the sink, the drain, the sink again. It ticks off after the refill.
+- The lever trip from Edgeville to the Wilderness and Ardougne, twice, now marks each lever in turn and ticks off at the end, not halfway.
+- Making cornflour at the Zanaris mill now leads you up the ladder, to the hopper, the controls and the flour bin.
+- Steps that take a Spirit Tree to the Gnome Stronghold now point at a tree you can leave from, not the one you arrive at.
 
-**Items to click in your inventory**
+**Quests that did not tick or stopped in the wrong place**
 
-- The lamp is ringed on "Destroy the lamp", and Yes is ringed in the game's "are you sure" box. Yes is only ever marked for an item the step tells you to destroy or drop.
-- 38 more steps ring the item they are about: lamps, quest items to use, armour to wear, books to read, glass to blow and more. "Drop this sword" rings whichever sword you were given.
-- Steps such as "Complete Falador Easy Diary [Lamp on Herblore]" ticked as soon as you were handed the lamp. They now wait until you have used it.
+- Every quest step in the guide was checked against the quest's own stages. 35 steps could never tick off, because they waited for a stage the quest had already passed. All of them are fixed.
+- About 90 more waited for the wrong thing, or had nothing to go by. They now follow the talk, item or stage the step is really about.
+- Steps with two halves now wait for both, like "Inspect the Goblin & Pirate", "Finish 15 Woodcutting & light all the logs" and destroying all the furniture in Daddy's Home.
+- Diary tasks the guide spells differently from the game now tick off too, like Yrsa's shoes, the potato cactus and the Karamja palm leaf.
 
-## Known limits
+**Every quest that was fixed**
 
-- The automated tests pass, but most of the guide has not been played through with this version. The Stronghold's doors and way out are new and have only been checked against the game's own map, and the stop on taking too many has not been tried in a real bank yet. On a hardcore, check where an arrow leads before you follow it.
+These quests had steps that did not tick off, or that waited for the wrong part of the quest:
+
+| Quest | What now ticks off when it should |
+| --- | --- |
+| Alfred Grimhand's Barcrawl | Starting it at the Barbarian guard, Blurberry, the Blue Moon Inn bartender |
+| Animal Magnetism | Blessing both symbols with Brother Jered |
+| Ascent of Arceuus | Finding the device |
+| At First Light | Guildmaster Fox, Atza |
+| Bear Your Soul | Digging up the damaged soul bearer |
+| Below Ice Mountain | The cook in the Blue Moon Inn |
+| Between a Rock... | All three book pages, Rolad, both times reading Dwarven Lore, the gold bar, the golden cannonball, the Dwarven Engineer |
+| Biohazard | Asyff and the priest gown |
+| Bone Voyage | The marrentill potion |
+| Creature of Fenkenstrain | The signpost, Dr Fenkenstrain, the gardener's head, the pickled brain |
+| Daddy's Home | Destroying all the furniture, Marlo's crate |
+| Desert Treasure | Spiked boots from Dunstan, the blessed pot on the grave, Malak |
+| Dragon Slayer I | The unfired bowl, the three ship repairs, Ned |
+| Eadgar's Ruse | The second talk with Eadgar |
+| Eagles' Peak | Heading south to carry on the quest |
+| Elemental Workshop II | The Exam Centre part |
+| Enlightened Journey | Starting it with Auguste, planting the willow, going back to Auguste |
+| Enter the Abyss | The teleport with Wizard Cromperty |
+| Ethically Acquired Antiquities | The empty display case, shaming Haig Halen |
+| Fairytale I | All five farmers, and the part after them |
+| Family Crest | Cooking the tuna, the Gem Trader |
+| Garden of Tranquility | The plant pots, Elstan, the marigold, the ring in the well, the onions, Kragen, the cabbages, Dantaera, the white tree, the roses, the vine, both statues |
+| Ghosts Ahoy | The first map piece, Gravingas, the ten signatures, Necrovarus |
+| Grim Tales | Grimgnash |
+| Holy Grail | Sir Galahad, blowing the whistle |
+| Lost City | Starting it, going on to the Dramen tree |
+| Making History | The sapphire amulets, Droalak and Melina, the chest |
+| Meat and Greet | The Spice Merchant, the spice box, Alba |
+| Monkey Madness I | The greegree from Zooknock, Daero's training |
+| Mourning's End Part I | The barrels of naphtha, the dyes, the mourner outfit |
+| Nature Spirit | Blessing the sickle |
+| One Small Favour | The Guthix rest, Gnormadium and the landing lights, Slagilith, Tassie's pot lid |
+| Pirate's Treasure | The chest upstairs in the Blue Moon Inn |
+| Priest in Peril | The golden key |
+| Prince Ali Rescue | Osman |
+| Ratcatchers | Grimesquit twice, the eight rats, the mansion, the coin in the pot |
+| Recipe for Disaster | Inspecting the goblin and pirate, inspecting Awowogei and Sir Amik, the Cook about Pirate Pete, the cornflour, the brulee |
+| Regicide | Getting the bomb book from Lord Iorwerth |
+| Romeo & Juliet | Romeo, Father Lawrence, the Apothecary, Juliet |
+| Roving Elves | Choosing the crystal shield |
+| Shadows of Custodia | The bartender, Ictus |
+| Shield of Arrav | The book at Reldo |
+| Tai Bwo Wannai Trio | The karambwanji |
+| Temple of Ikov | Dropping your gear at the entrance and picking it up again, the trapped lever |
+| Temple of the Eye | The Tea Seller, the Dark Mage, the Trial & Error puzzle |
+| The Digsite | The first talk with the Examiner |
+| The Eyes of Glouphrie | The two maple logs |
+| The Final Dawn | Servius, stopping after the Emissary |
+| The Forsaken Tower | Ignisia |
+| The Fremennik Trials | Every trial in the guide's order |
+| The Golem | Elissa, the mushroom ink |
+| The Great Brain Robbery | Starting it and planting the watermelons |
+| The Hand in the Sand | All ten parts: the Guard Captain, Zavistic Rarve three times, Bert, Betty, the lens, Sandy twice, the truth serum |
+| The Ides of Milk | The bull permit, the anti-dragon shield detour |
+| The Knight's Sword | The portrait |
+| A Porcine of Interest | The talk with Sarah |
+| Troll Stronghold | Freeing Eadgar |
+| Wanted! | Sir Tiffy, the Commorb, Lord Daquarius |
+| Watchtower | The Watchtower Wizard twice, the fingernails, Og twice, Grew twice, Toban |
+
+These had steps with nothing marked, and now show you where to go: Death Plateau, Demon Slayer, Ernest the Chicken, Fishing Contest, In Search of the Myreque, Mourning's End Part II, My Arm's Big Adventure, Tears of Guthix, Waterfall Quest.
+
+**Quest Helper closing**
+
+- Quest Helper could stay open on an old quest after the guide had moved on. It happened after switching worlds, and when Quest Helper reopened a quest by itself just as the guide finished with it. It now closes, or changes to the quest the guide is on. A quest the guide has not used that you open yourself is still left alone until the guide reaches its next quest.
 
 Notes for earlier versions are on the [releases page](https://github.com/ProtPingu/b0aty-hcim-guide-v3/releases).

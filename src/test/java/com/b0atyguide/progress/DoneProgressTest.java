@@ -38,6 +38,7 @@ public class DoneProgressTest
 	private static final Map<Integer, Integer> NOTHING = Collections.emptyMap();
 	private final DoneProgress progress = new DoneProgress();
 	private int quest;
+	private int xp = 100;
 
 	private void step(String rule)
 	{
@@ -46,7 +47,41 @@ public class DoneProgressTest
 
 	private boolean see(WorldPoint at, boolean talking, Map<Integer, Integer> held)
 	{
-		return progress.observe(at, talking, false, held, NOTHING, s -> 100, v -> quest >= v.getValue());
+		return progress.observe(at, talking, false, held, NOTHING, s -> xp, v -> v.reached(quest));
+	}
+
+	/** The lever four times: Ardougne is passed once on the way, with the diary task still to come. */
+	@Test
+	public void theWildernessOnTheWayBackIsNotTheEndOfIt()
+	{
+		final WorldPoint ardougne = new WorldPoint(2562, 3311, 0);
+		step("{\"at\":[[2561,3311,0,8]],\"var\":{\"kind\":\"varplayer\",\"id\":1196,\"bit\":9}}");
+		quest = 1 << 8;
+		assertFalse("there for the first time", see(ardougne, false, NOTHING));
+		quest = 1 << 9 | 1;
+		assertFalse("pulled back out", see(new WorldPoint(3154, 3924, 0), false, NOTHING));
+		assertTrue("and home", see(ardougne, false, NOTHING));
+	}
+
+	@Test
+	public void twoLogsLitIsWhatTheyAddedNotWhatWasThere()
+	{
+		step("{\"xp\":{\"skill\":\"FIREMAKING\",\"amount\":80,\"gained\":true}}");
+		assertFalse(see(null, false, NOTHING));
+		xp = 140;
+		assertFalse("one", see(null, false, NOTHING));
+		xp = 180;
+		assertTrue("two", see(null, false, NOTHING));
+	}
+
+	@Test
+	public void everyoneNamedHasToBeSeenTo()
+	{
+		step("{\"vars\":[{\"kind\":\"varplayer\",\"id\":7,\"bit\":0},{\"kind\":\"varplayer\",\"id\":7,\"bit\":2}]}");
+		quest = 1;
+		assertFalse(see(null, false, NOTHING));
+		quest = 5;
+		assertTrue(see(null, false, NOTHING));
 	}
 
 	@Test

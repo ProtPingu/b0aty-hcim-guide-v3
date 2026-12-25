@@ -25,9 +25,12 @@
 package com.b0atyguide.quest;
 
 import java.lang.reflect.InvocationTargetException;
+import java.util.Collections;
 import java.util.HashMap;
+import java.util.IdentityHashMap;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import javax.inject.Inject;
 import javax.inject.Singleton;
 import lombok.extern.slf4j.Slf4j;
@@ -55,6 +58,13 @@ public class QuestGuide
 	/** Quest Helper closes everything as a login settles, so one try is not always enough. */
 	private static final int TRIES = 4;
 	private static final int TICKS_BETWEEN_TRIES = 3;
+	/**
+	 * How long after the guide gets off a quest one that is open is still its doing.
+	 *
+	 * <p>Quest Helper opens a quest by itself as the game says it has started,
+	 * which is just as a "start this quest" step ends and the guide closes it.
+	 */
+	private static final int TICKS_TO_SETTLE = 10;
 
 	/** The few things asked of Quest Helper, apart so the rules can be tested without it. */
 	interface Helper
@@ -76,6 +86,10 @@ public class QuestGuide
 
 	private String asked;
 	private Object ours;
+	/** Every quest the guide has had open. A new login or world does not make them the player's. */
+	private final Set<Object> run = Collections.newSetFromMap(new IdentityHashMap<>());
+	private int settling;
+	private boolean reopens;
 	private boolean seenRunning;
 	private int tries;
 	private int wait;
@@ -132,24 +146,36 @@ public class QuestGuide
 		final Object selected = with.selected();
 		if (key == null)
 		{
-			// Only what the guide opened. A quest the player picked is theirs.
-			if (ours != null && selected == ours)
+			// Only what the guide opened, or what opened itself as the guide
+			// closed that. A quest the player picked is theirs.
+			if (asked != null)
 			{
-				with.stop();
-				closed = true;
+				forget();
 			}
-			forget();
+			if (settling > 0)
+			{
+				settling--;
+				if (selected != null && (run.contains(selected) || reopens))
+				{
+					with.stop();
+					closed = true;
+					reopens = true;
+				}
+			}
 			return;
 		}
 		if (!key.equals(asked))
 		{
 			// More of the same quest comes under the same key, and skips this.
-			final Object before = ours;
 			forget();
 			asked = key;
 			ours = with.find(key);
 			tries = TRIES;
-			if (ours == null && before != null && selected == before)
+			if (ours != null)
+			{
+				run.add(ours);
+			}
+			else if (selected != null && run.contains(selected))
 			{
 				with.stop();
 				closed = true;
@@ -166,6 +192,13 @@ public class QuestGuide
 			return;
 		}
 		guiding = false;
+		if (seenRunning && selected != null && run.contains(selected))
+		{
+			// An earlier quest of the guide's came back over the one it is on.
+			seenRunning = false;
+			tries = Math.max(tries, 1);
+			wait = 0;
+		}
 		// Closed or swapped by the player after it ran, or over: leave it be.
 		if (seenRunning || tries == 0 || wait-- > 0)
 		{
@@ -185,12 +218,15 @@ public class QuestGuide
 		tries = 0;
 		wait = 0;
 		guiding = false;
+		settling = TICKS_TO_SETTLE;
+		reopens = false;
 	}
 
 	/** The plugin is stopping; leave nothing of ours open. */
 	public void close()
 	{
 		follow(null);
+		run.clear();
 		plugin = null;
 		helper = null;
 		broken = false;

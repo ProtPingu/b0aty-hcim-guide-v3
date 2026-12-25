@@ -167,7 +167,7 @@ public class ApproachTracker
 		else if (here.getPlane() > 0 || here.getY() >= UNDERGROUND_Y)
 		{
 			final boolean below = WaysOut.underground(here);
-			final TileObject climb = nearestClimbable(here, below ? CLIMB_UP : CLIMB_DOWN);
+			final TileObject climb = nearestClimbable(here, null, below ? CLIMB_UP : CLIMB_DOWN);
 			if (climb != null && !WaysOut.leadsToWilderness(
 				RealPoint.of(client, climb.getWorldLocation())))
 			{
@@ -285,7 +285,7 @@ public class ApproachTracker
 
 		final Step step = tracker.getStep();
 		final Target target = step == null ? null : step.getTarget();
-		if (target == null || target.isScattered() || tracker.getNavigationInstruction() != null
+		if (step == null || target != null && target.isScattered() || tracker.getNavigationInstruction() != null
 			|| tracker.getActiveTravel() != null)
 		{
 			return;
@@ -303,8 +303,9 @@ public class ApproachTracker
 			return;
 		}
 
-		final Integer targetLevel = levelOf(target);
-		if (targetLevel == null || targetLevel == levelOf(here))
+		final List<List<Integer>> places = step.getPlaces();
+		final List<Integer> first = nearest(places, here);
+		if (first == null || levelOf(first) == levelOf(here))
 		{
 			return;
 		}
@@ -316,26 +317,37 @@ public class ApproachTracker
 		// reading "Head to the Grand Tree" sent players to a staircase in
 		// Edgeville. Walking there comes first; the stairs are a problem for
 		// when they arrive.
-		if (!withinReach(target, here, step.getApproach() != null))
+		if (!withinReach(places, here, step.getApproach() != null))
 		{
 			return;
 		}
 
-		final String wanted = targetLevel > levelOf(here) ? CLIMB_UP : CLIMB_DOWN;
+		final String wanted = levelOf(first) > levelOf(here) ? CLIMB_UP : CLIMB_DOWN;
 
 		// The quest's own answer, when there is one.
 		final Approach known = step.getApproach();
 		if (known != null)
 		{
-			approach = fromKnown(known, wanted);
+			approach = fromKnown(known, wanted, here, first);
+			if (approach != null)
+			{
+				if (wanted.equals(CLIMB_DOWN) && climbs(approach, wanted))
+				{
+					leavingBy = "Climb-down " + SceneObjects.definitionOf(client, approach).getName();
+				}
+				return;
+			}
 			// A known staircase outside the scene is not permission to use a
 			// different building's ladder. Walk towards the target until it loads.
-			return;
+			// On a floor in between it says nothing, and the next one is looked for.
+			if (known.getPoint().size() < 3 || levelOf(known.getPoint()) == levelOf(here))
+			{
+				return;
+			}
 		}
 
 		// Leaving the building or the cave altogether: the route knows which
 		// ladders lead outside, and which are nearest on foot.
-		final List<Integer> first = target.getPoints().get(0);
 		if (WaysOut.leaving(here, new WorldPoint(first.get(0), first.get(1), first.get(2))))
 		{
 			return;
@@ -351,7 +363,7 @@ public class ApproachTracker
 			return;
 		}
 
-		approach = nearestClimbable(here, wanted);
+		approach = nearestClimbable(here, first, wanted);
 	}
 
 	/**
@@ -395,9 +407,9 @@ public class ApproachTracker
 	 * @param known whether the step records the way in, rather than leaving the
 	 *     nearest ladder to be guessed
 	 */
-	public static boolean withinReach(Target target, WorldPoint here, boolean known)
+	public static boolean withinReach(List<List<Integer>> places, WorldPoint here, boolean known)
 	{
-		for (List<Integer> raw : target.getPoints())
+		for (List<Integer> raw : places)
 		{
 			if (raw != null && raw.size() >= 3)
 			{
@@ -439,16 +451,32 @@ public class ApproachTracker
 		return point.getY() >= UNDERGROUND_Y ? -1 : point.getPlane();
 	}
 
-	private static Integer levelOf(Target target)
+	private static int levelOf(List<Integer> raw)
 	{
-		for (List<Integer> raw : target.getPoints())
+		return raw.get(1) >= UNDERGROUND_Y ? -1 : raw.get(2);
+	}
+
+	/** The closest of these on the map, one on this level before one above or below it. */
+	static List<Integer> nearest(List<List<Integer>> places, WorldPoint here)
+	{
+		List<Integer> best = null;
+		int closest = Integer.MAX_VALUE;
+		for (List<Integer> raw : places)
 		{
-			if (raw != null && raw.size() >= 3)
+			if (raw == null || raw.size() < 3) { continue; }
+			final int away = flat(raw, here) * 2 + (levelOf(raw) == levelOf(here) ? 0 : 1);
+			if (away < closest)
 			{
-				return raw.get(1) >= UNDERGROUND_Y ? -1 : raw.get(2);
+				closest = away;
+				best = raw;
 			}
 		}
-		return null;
+		return best;
+	}
+
+	private static int flat(List<Integer> raw, WorldPoint from)
+	{
+		return Math.max(Math.abs(raw.get(0) - from.getX()), Math.abs(onSurface(raw.get(1)) - onSurface(from.getY())));
 	}
 
 	/**
@@ -465,12 +493,12 @@ public class ApproachTracker
 	 * sometimes points at a crate or a hole, because that is genuinely how the
 	 * game models a way through; second-guessing it would break those.
 	 */
-	private TileObject fromKnown(Approach known, String direction)
+	private TileObject fromKnown(Approach known, String direction, WorldPoint here, List<Integer> goal)
 	{
 		final List<Integer> point = known.getPoint();
 		final WorldPoint at = point.size() < 3
 			? null
-			: new WorldPoint(point.get(0), point.get(1), point.get(2));
+			: new WorldPoint(point.get(0), point.get(1), floorOf(point, here, goal));
 
 		final Nearest exact = new Nearest();
 		final Nearest atThatSpot = new Nearest();
@@ -491,6 +519,21 @@ public class ApproachTracker
 			}
 		});
 		return exact.object != null ? exact.object : atThatSpot.object;
+	}
+
+	/**
+	 * Which floor to look for the recorded stairs on.
+	 *
+	 * <p>"Go up 2x Stairs" is one staircase over three floors, recorded where it
+	 * starts. On the floors between there and the goal it is the same tile.
+	 */
+	static int floorOf(List<Integer> stairs, WorldPoint here, List<Integer> goal)
+	{
+		final int start = stairs.get(2);
+		final boolean surface = stairs.get(1) < UNDERGROUND_Y && goal.get(1) < UNDERGROUND_Y
+			&& here.getY() < UNDERGROUND_Y;
+		return surface && here.getPlane() >= Math.min(start, goal.get(2))
+			&& here.getPlane() <= Math.max(start, goal.get(2)) ? here.getPlane() : start;
 	}
 
 	/** IDs such as LADDER repeat throughout the world; the recorded place must match too. */
@@ -524,15 +567,22 @@ public class ApproachTracker
 	 * @param direction "up" or "down"; matched inside the action text, which is
 	 *     "Climb-up", "Climb up", "Walk-up" and several other spellings
 	 */
-	private TileObject nearestClimbable(WorldPoint from, String direction)
+	/**
+	 * The way that is least out of the way: near the player and near what is
+	 * above. Nearest to the player alone, coming to the Varrock sword shop from
+	 * the north, was the ladder of the house next door.
+	 *
+	 * @param goal what is above or below, or null when only getting out matters
+	 */
+	private TileObject nearestClimbable(WorldPoint from, List<Integer> goal, String direction)
 	{
 		final Nearest best = new Nearest();
 		SceneObjects.forEach(client, object ->
-			best.offer(object, distanceIfClimbable(object, from, direction)));
+			best.offer(object, distanceIfClimbable(object, from, goal, direction)));
 		return best.object;
 	}
 
-	private int distanceIfClimbable(TileObject object, WorldPoint from, String direction)
+	private int distanceIfClimbable(TileObject object, WorldPoint from, List<Integer> goal, String direction)
 	{
 		if (object == null)
 		{
@@ -543,7 +593,9 @@ public class ApproachTracker
 		{
 			return Integer.MAX_VALUE;
 		}
-		return climbs(object, direction) ? distance : Integer.MAX_VALUE;
+		return climbs(object, direction)
+			? distance + (goal == null ? 0 : flat(goal, RealPoint.of(client, object.getWorldLocation())))
+			: Integer.MAX_VALUE;
 	}
 
 	/** Whether the game offers a climb in this direction on this object. */

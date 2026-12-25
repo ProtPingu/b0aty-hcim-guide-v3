@@ -39,6 +39,7 @@ import com.b0atyguide.data.Step;
 import com.b0atyguide.data.Teleport;
 import com.b0atyguide.data.Target;
 import com.b0atyguide.path.PathTracker;
+import com.b0atyguide.path.QuickRoute;
 import com.b0atyguide.progress.SetupProgress;
 import com.b0atyguide.progress.Tips;
 import java.awt.Color;
@@ -100,6 +101,7 @@ public class CurrentStepOverlay extends OverlayPanel
 	private final SetupProgress setupProgress;
 	private final ApproachTracker approachTracker;
 	private final PathTracker pathTracker;
+	private final QuickRoute quickRoute;
 
 	/** How wide this frame's box is, from how much the last one had to say. */
 	private int width = LEAST_WIDTH;
@@ -123,6 +125,7 @@ public class CurrentStepOverlay extends OverlayPanel
 	private Step tipsFor;
 	private String tipText = "";
 	private final WrappedText setupLines = new WrappedText();
+	private final WrappedText routeLines = new WrappedText();
 	private final WrappedText fetchLines = new WrappedText();
 	private final WrappedText verdictLines = new WrappedText();
 	private volatile String questStatusFor;
@@ -213,7 +216,7 @@ public class CurrentStepOverlay extends OverlayPanel
 	@Inject
 	CurrentStepOverlay(SceneTracker tracker, B0atyGuideConfig config, Client client,
 		WithdrawTracker withdrawTracker, BankHelper bankHelper, SetupProgress setupProgress,
-		ApproachTracker approachTracker, PathTracker pathTracker)
+		ApproachTracker approachTracker, PathTracker pathTracker, QuickRoute quickRoute)
 	{
 		this.tracker = tracker;
 		this.config = config;
@@ -223,6 +226,7 @@ public class CurrentStepOverlay extends OverlayPanel
 		this.setupProgress = setupProgress;
 		this.approachTracker = approachTracker;
 		this.pathTracker = pathTracker;
+		this.quickRoute = quickRoute;
 		setPosition(OverlayPosition.TOP_LEFT);
 	}
 
@@ -293,7 +297,7 @@ public class CurrentStepOverlay extends OverlayPanel
 				.rightColor(config.highlightColor())
 				.build());
 		}
-		else if (approachTracker.getLeavingBy() != null && !tracker.isQuiet())
+		else if (approachTracker.getLeavingBy() != null && !tracker.isQuiet() && !quickRoute.isLeading())
 		{
 			panelComponent.getChildren().add(LineComponent.builder()
 				.left("First")
@@ -324,6 +328,7 @@ public class CurrentStepOverlay extends OverlayPanel
 		}
 
 		renderTeleport(step);
+		renderQuickRoute(graphics, step);
 		renderSetup(graphics, step);
 		final BankAdvice advice = bankHelper.getAdvice();
 		if (advice == null)
@@ -411,6 +416,38 @@ public class CurrentStepOverlay extends OverlayPanel
 			.leftColor(Color.GRAY)
 			.rightColor(teleport.isItem() ? config.highlightColor() : Color.LIGHT_GRAY)
 			.build());
+	}
+
+	/** Every teleport and ring on the quickest way, or the code the step itself names. */
+	private void renderQuickRoute(Graphics2D graphics, Step step)
+	{
+		if (!config.quickestRoute()) { return; }
+		final List<String> legs = quickRoute.getLegs();
+		final String ring = quickRoute.ringFor(step);
+		if (legs.isEmpty() && ring == null) { return; }
+		if (legs.isEmpty())
+		{
+			panelComponent.getChildren().add(LineComponent.builder().left("Fairy ring").right(ring)
+				.leftColor(Color.GRAY).rightColor(config.highlightColor()).build());
+			return;
+		}
+		panelComponent.getChildren().add(LineComponent.builder().left("Quickest way").leftColor(Color.GRAY).build());
+		for (String line : wrapped(routeLines, numbered(legs), graphics))
+		{
+			panelComponent.getChildren().add(LineComponent.builder().left(line)
+				.leftColor(config.highlightColor()).build());
+		}
+	}
+
+	static String numbered(List<String> legs)
+	{
+		if (legs.size() == 1) { return legs.get(0); }
+		final StringBuilder all = new StringBuilder();
+		for (int i = 0; i < legs.size(); i++)
+		{
+			all.append(i == 0 ? "" : "\n").append(i + 1).append(". ").append(legs.get(i));
+		}
+		return all.toString();
 	}
 
 	/** The thing to set up now, and how many of them are done. */

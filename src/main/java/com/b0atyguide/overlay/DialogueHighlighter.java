@@ -79,6 +79,9 @@ public class DialogueHighlighter
 	/** How many options this conversation has already answered. */
 	private int answered;
 
+	/** An answer in this conversation was picked by its words, so counting is off. */
+	private boolean ledByWords;
+
 	/** Ticks since the option box was last open. */
 	private int shutFor = TICKS_UNTIL_OVER;
 
@@ -94,8 +97,29 @@ public class DialogueHighlighter
 		this.tracker = tracker;
 	}
 
-	/** Called each game tick, on the client thread. */
-	public void onTick()
+	/**
+	 * Whose words to look for.
+	 *
+	 * <p>While Quest Helper runs the quest the guide shows no instruction of its
+	 * own, and used to leave the options to Quest Helper as well. That wants them
+	 * to the letter: Dr Harlow is offered "Yes, here you go." where it waits for
+	 * "Yes. Here you go.", and neither plugin marked anything.
+	 *
+	 * @param shown what the guide is showing, or null
+	 * @param quest what the quest being run is asking for, or null
+	 */
+	static QuestHelperSteps.Instruction speaking(QuestHelperSteps.Instruction shown,
+		QuestHelperSteps.Instruction quest)
+	{
+		return shown == null ? quest : shown;
+	}
+
+	/**
+	 * Called each game tick, on the client thread.
+	 *
+	 * @param quest what the quest Quest Helper is running asks for now, or null
+	 */
+	public void onTick(QuestHelperSteps.Instruction quest)
 	{
 		final Widget options = client.getWidget(InterfaceID.Chatmenu.OPTIONS);
 		final boolean open = options != null && !options.isHidden();
@@ -125,7 +149,7 @@ public class DialogueHighlighter
 		// option says it. That is why it never loses its place in a
 		// conversation, and it is 2,789 options across the quests and diaries
 		// this guide touches.
-		final QuestHelperSteps.Instruction instruction = tracker.getInstruction();
+		final QuestHelperSteps.Instruction instruction = speaking(tracker.getInstruction(), quest);
 		List<String> said =
 			instruction == null ? Collections.emptyList() : instruction.getDialogue();
 		if (instruction != null && !instruction.getDialogueRules().isEmpty())
@@ -144,10 +168,17 @@ public class DialogueHighlighter
 			// Never both. The counter below has to be right about every answer
 			// before it to be right about this one, so a question it did not
 			// see would leave it off by one for the rest of the conversation.
-			shutFor = 0;
 			diagnoseMenu(options, instruction, said);
-			colourMatching(options, said);
-			return;
+			final boolean marked = colourMatching(options, said);
+			if (marked || tracker.getInstruction() != null)
+			{
+				// Quest Helper's way through a conversation need not be the
+				// guide's: "(3,1)" to Romeo against its first option. One answer
+				// is marked, and the numbers are no use for the rest of it.
+				ledByWords |= marked;
+				shutFor = 0;
+				return;
+			}
 		}
 
 		final Step step = tracker.getStep();
@@ -162,6 +193,7 @@ public class DialogueHighlighter
 		{
 			// A conversation that has been shut long enough is a new one.
 			answered = 0;
+			ledByWords = false;
 			countingFor = step.getId();
 		}
 		else if (shutFor > 0)
@@ -176,6 +208,7 @@ public class DialogueHighlighter
 			answered++;
 		}
 		shutFor = 0;
+		if (ledByWords) { return; }
 
 		final Integer due = optionDue(step.getDialogue());
 		if (due == null)
@@ -248,18 +281,16 @@ public class DialogueHighlighter
 	 * says none of them is left alone: better no highlight than one on the wrong
 	 * line. The guide's numbers are no fallback here, since the options move too.
 	 */
-	private void colourMatching(Widget options, List<String> said)
+	private boolean colourMatching(Widget options, List<String> said)
 	{
 		// Quest Helper reads both, and some option boxes put their lines in the
 		// nested set -- checkWidgets is called twice there for that reason.
 		// Use getChildren, as QH does, not the filtered dynamic-child view.
 		// Direct children win when both sets contain a match.
-		if (!colourMatching(options.getChildren(), said, false)
-			&& !colourMatching(options.getNestedChildren(), said, false)
-			&& !colourMatching(options.getChildren(), said, true))
-		{
-			colourMatching(options.getNestedChildren(), said, true);
-		}
+		return colourMatching(options.getChildren(), said, false)
+			|| colourMatching(options.getNestedChildren(), said, false)
+			|| colourMatching(options.getChildren(), said, true)
+			|| colourMatching(options.getNestedChildren(), said, true);
 	}
 
 	private boolean colourMatching(Widget[] rows, List<String> said, boolean wordsOnly)
@@ -356,6 +387,7 @@ public class DialogueHighlighter
 	public void clear()
 	{
 		answered = 0;
+		ledByWords = false;
 		shutFor = TICKS_UNTIL_OVER;
 		countingFor = null;
 		lastMenuDiagnostic = null;

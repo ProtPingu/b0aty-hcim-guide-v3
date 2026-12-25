@@ -53,8 +53,12 @@ public final class DoneWhen
 	{
 		private String skill;
 		private int amount;
+		/** Counted from where it stood when the step began, not from nought. */
+		private boolean gained;
 
 		public String getSkill() { return skill; }
+
+		public boolean isGained() { return gained; }
 
 		public int getAmount() { return amount; }
 	}
@@ -65,12 +69,14 @@ public final class DoneWhen
 		private String kind;
 		private int id;
 		private int value;
+		/** One bit of the value instead of the whole of it, as the achievement diaries are kept. */
+		private Integer bit;
 
 		public boolean isVarbit() { return "varbit".equals(kind); }
 
 		public int getId() { return id; }
 
-		public int getValue() { return value; }
+		public boolean reached(int now) { return bit == null ? now >= value : (now >> bit & 1) == 1; }
 	}
 
 	/** Another proof, good on its own: being in this place with these things carried. */
@@ -102,9 +108,19 @@ public final class DoneWhen
 	private List<ItemRef> gone;
 	private Xp xp;
 	private Var var;
+	/** All of these, where one value does not tell the whole of it. */
+	private List<Var> vars;
 	private boolean house;
 
 	public boolean hasPlace() { return at != null && !at.isEmpty(); }
+
+	/** Where the step is over once the player stands there. */
+	public List<WorldPoint> getPlaces()
+	{
+		final List<WorldPoint> places = new java.util.ArrayList<>();
+		if (at != null) { at.forEach(place -> places.add(new WorldPoint(place.get(0), place.get(1), place.get(2)))); }
+		return places;
+	}
 
 	/** Whether somebody standing here has arrived; each place carries its own reach. */
 	public boolean isAt(WorldPoint here)
@@ -128,7 +144,12 @@ public final class DoneWhen
 	/** Used up: carried at some point during the step, and no longer. */
 	public List<ItemRef> getGone() { return gone == null ? Collections.emptyList() : gone; }
 
-	public Var getVar() { return var; }
+	/** Every value that has to be reached. */
+	public List<Var> getVars()
+	{
+		if (var != null) { return Collections.singletonList(var); }
+		return vars == null ? Collections.emptyList() : vars;
+	}
 
 	public Xp getXp() { return xp; }
 
@@ -138,14 +159,14 @@ public final class DoneWhen
 	public boolean isValid()
 	{
 		if (!hasPlace() && getTalk().isEmpty() && kill == null && getHave().isEmpty()
-			&& getWear().isEmpty() && getGone().isEmpty() && var == null && xp == null && !house)
+			&& getWear().isEmpty() && getGone().isEmpty() && getVars().isEmpty() && xp == null && !house)
 		{
 			return false;
 		}
 		return (!hasPlace() || at.stream().allMatch(p -> p != null && p.size() == 4 && p.get(3) > 0))
 			&& (kill == null || !kill.getNames().isEmpty())
 			&& (xp == null || xp.skill != null && xp.amount > 0)
-			&& (var == null || var.id > 0 && (var.isVarbit() || "varplayer".equals(var.kind)))
+			&& getVars().stream().allMatch(v -> v.id >= 0 && (v.isVarbit() || "varplayer".equals(v.kind)))
 			&& getGone().stream().allMatch(ItemRef::isResolved)
 			&& getHave().stream().allMatch(ItemRef::isResolved)
 			&& getWear().stream().allMatch(ItemRef::isResolved);

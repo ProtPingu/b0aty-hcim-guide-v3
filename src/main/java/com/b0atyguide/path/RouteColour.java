@@ -49,6 +49,8 @@ public final class RouteColour
 	private static final String CONFIG = "config";
 	private static final String PATH = "colourPath";
 	private static final String CALCULATING = "colourPathCalculating";
+	/** The spell to cast or the cloak to rub, which it rings for the next part of the way. */
+	private static final String CLICK = "colourBankPickupHighlight";
 	private static final int AGAIN_TICKS = 5;
 
 	/** Settings another plugin asked for: sending ours alone would undo them. */
@@ -91,6 +93,7 @@ public final class RouteColour
 		settings.putIfAbsent(PATH, colour);
 		// It turns this one for a moment each time it works a route out.
 		settings.putIfAbsent(CALCULATING, colour);
+		settings.putIfAbsent(CLICK, colour);
 		return message(settings);
 	}
 

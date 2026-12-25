@@ -142,4 +142,33 @@ public class JourneyTest
 		assertEquals(List.of(30386), at("3fff52c3f6", 3128, 3628).getIds());
 		assertEquals(List.of(30386), at("1c519868ba", 3150, 3635).getIds());
 	}
+
+	private QuestHelperSteps.Instruction buckets(int plane, int drained, java.util.Map<Integer, Integer> held)
+	{
+		final Step step = guide.getSections().stream().flatMap(section -> section.getSteps().stream())
+			.filter(one -> "40dc307ca8".equals(one.getId())).findFirst().get();
+		return step.getJourney().now(new WorldPoint(3222, 3494, plane), held, new QuestHelperSteps.Vars()
+		{
+			@Override
+			public int varbit(int varbit) { return varbit == 2568 ? drained : 0; }
+
+			@Override
+			public int varplayer(int varplayer) { return 0; }
+		});
+	}
+
+	/** Both full and nothing said what for: one of them is for the drain. */
+	@Test
+	public void theBucketsAreFilledPouredAndFilledAgain()
+	{
+		final java.util.Map<Integer, Integer> none = Collections.emptyMap();
+		assertEquals("up for the buckets", List.of(11789), buckets(0, 0, none).getIds());
+		assertEquals("Take both buckets.", buckets(1, 0, java.util.Map.of(1925, 1)).getText());
+		assertEquals("and down", List.of(11793), buckets(1, 0, java.util.Map.of(1925, 2)).getIds());
+		assertEquals("the sink", List.of(7422), buckets(0, 0, java.util.Map.of(1925, 2)).getIds());
+		assertEquals("one full", List.of(17424, 17423), buckets(0, 0, java.util.Map.of(1925, 1, 1929, 1)).getIds());
+		assertEquals("both full", List.of(17424, 17423), buckets(0, 0, java.util.Map.of(1929, 2)).getIds());
+		assertEquals(List.of(1929), buckets(0, 0, java.util.Map.of(1929, 2)).getInventoryLabels().get("Use"));
+		assertEquals("and again", List.of(7422), buckets(0, 1, java.util.Map.of(1925, 2)).getIds());
+	}
 }

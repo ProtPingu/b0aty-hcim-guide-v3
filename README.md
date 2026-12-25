@@ -86,7 +86,7 @@ character and press **Play Now**. RuneLite explains this [on its wiki][jagex].
 | --- | --- |
 | Quest Helper (Plugin Hub) | Guiding you through quests. Without it, the plugin shows its own copy of the quest steps. |
 | Bank Tags (built in) | Opening the bank on just the items you need |
-| Shortest Path (Plugin Hub, optional) | Routes across the whole map |
+| Shortest Path (Plugin Hub, optional) | Routes across the whole map, and the quickest teleport or fairy ring to use |
 
 ## Using it
 
@@ -111,6 +111,7 @@ Handy settings:
 | Stop me taking too many | Ignores a click that takes more of an item than the step needs |
 | Button to show only what you need | Adds the button at the top of the bank |
 | Highlight agility courses | Marks the obstacles on agility steps |
+| Quickest route | Names the teleport or fairy ring code to use when it beats walking (needs Shortest Path) |
 | Colour Shortest Path's line too | Draws its route in your highlight colour |
 | Auto-tick tips | Ticks lines that only tell you something |
 | Say what to do with ringed items | Shows the Use, Drop, Sell and Wear labels |

@@ -29,6 +29,7 @@ import com.b0atyguide.data.Step;
 import com.b0atyguide.data.QuestHelperSteps;
 import com.b0atyguide.data.Target;
 import com.b0atyguide.path.PathTracker;
+import com.b0atyguide.path.QuickRoute;
 import java.awt.image.BufferedImage;
 import net.runelite.client.game.ItemManager;
 import java.awt.Dimension;
@@ -97,6 +98,9 @@ public class HighlightOverlay extends Overlay
 	private BankTracker bankTracker;
 
 	@Inject
+	private QuickRoute quickRoute;
+
+	@Inject
 	private B0atyGuideConfig config;
 
 	@Inject
@@ -141,11 +145,12 @@ public class HighlightOverlay extends Overlay
 			drawGroundItems(graphics);
 			return null;
 		}
-		drawApproach(graphics);
+		// On the quickest route the next thing to click is Shortest Path's to show: a teleport, not these stairs.
+		if (!quickRoute.isLeading()) { drawApproach(graphics); }
 		drawBanks(graphics);
 		drawGroundItems(graphics);
 		drawTarget(graphics);
-		drawEntrance(graphics);
+		if (!quickRoute.isLeading()) { drawEntrance(graphics); }
 		drawDestinationTile(graphics);
 		return null;
 	}
@@ -264,21 +269,18 @@ public class HighlightOverlay extends Overlay
 	/**
 	 * The way up, when the target is on another floor.
 	 *
-	 * <p>Drawn smaller and without a chevron so it does not read as the thing
-	 * being looked for: it is the route, not the destination.
+	 * <p>As loud as a door on the way: until it is climbed it is the only thing
+	 * to click. The arrow is smaller, as it is not what the step is after.
 	 */
 	private void drawApproach(Graphics2D graphics)
 	{
 		final TileObject approach = approachTracker.getApproach();
-		if (approach == null)
+		// One thing to click at a time: the door on the way there comes first.
+		if (approach == null || pathTracker.getEntranceObject() != null)
 		{
 			return;
 		}
-		final Shape hull = approach.getClickbox();
-		if (hull != null)
-		{
-			OverlayUtil.renderPolygon(graphics, hull, config.highlightColor());
-		}
+		drawDoor(graphics, approach);
 		TargetArrow.draw(graphics, approach.getCanvasLocation(ARROW_GAP),
 			config.highlightColor(), APPROACH_ARROW_SCALE);
 	}

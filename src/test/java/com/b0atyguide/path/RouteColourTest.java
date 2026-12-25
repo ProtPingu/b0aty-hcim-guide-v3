@@ -24,7 +24,8 @@ public class RouteColourTest
 		final PluginMessage message = colour.tick(Color.CYAN, OWN);
 		assertEquals("shortestpath", message.getNamespace());
 		assertEquals("path", message.getName());
-		assertEquals(Map.of("colourPath", Color.CYAN, "colourPathCalculating", Color.CYAN), settings(message));
+		assertEquals(Map.of("colourPath", Color.CYAN, "colourPathCalculating", Color.CYAN,
+			"colourBankPickupHighlight", Color.CYAN), settings(message));
 		assertNull(message.getData().get("start"));
 		assertNull(message.getData().get("target"));
 		assertTrue("present, so its default is not used", message.getData().containsKey("target"));

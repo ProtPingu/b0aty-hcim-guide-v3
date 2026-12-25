@@ -128,6 +128,55 @@ public class QuestGuideTest
 		assertFalse(guide.isGuiding());
 	}
 
+	/** The guide forgets which quest is open on a world hop; Quest Helper keeps it open. */
+	@Test
+	public void closesItsQuestAfterAWorldHop() throws Exception
+	{
+		ticks("gertrudescat", 5);
+		guide.forget();
+		ticks(null, 1);
+		assertNull(helper.open);
+	}
+
+	/** Quest Helper opens a quest itself on "You've started a new quest", just as the guide gets off. */
+	@Test
+	public void closesAQuestThatOpenedItselfAsTheGuideLeft() throws Exception
+	{
+		ticks("shieldofarravphoenixgang", 5);
+		ticks(null, 1);
+		helper.open = "shieldofarravphoenixgang";
+		ticks(null, 1);
+		assertNull(helper.open);
+		helper.open = "shieldofarravblackarmgang";
+		ticks(null, 1);
+		assertNull("it picks a gang at random", helper.open);
+	}
+
+	@Test
+	public void theNextQuestReplacesTheOneThatCameBack() throws Exception
+	{
+		ticks("gertrudescat", 5);
+		ticks("childrenofthesun", 5);
+		assertEquals("childrenofthesun", helper.open);
+		helper.open = "gertrudescat";
+		ticks("childrenofthesun", 2);
+		assertEquals("childrenofthesun", helper.open);
+		assertTrue(guide.isGuiding());
+	}
+
+	@Test
+	public void aQuestPickedLaterOnStays() throws Exception
+	{
+		ticks("gertrudescat", 5);
+		ticks(null, 30);
+		helper.open = "gertrudescat";
+		ticks(null, 30);
+		assertEquals("gertrudescat", helper.open);
+		helper.open = "cooksassistant";
+		ticks(null, 5);
+		assertEquals("cooksassistant", helper.open);
+	}
+
 	@Test
 	public void quest_names_match_however_they_are_written()
 	{

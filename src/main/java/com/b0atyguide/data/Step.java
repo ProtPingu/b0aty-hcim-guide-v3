@@ -478,6 +478,7 @@ public class Step
 	private BankPlan bankPlan;
 	private List<Bring> bring;
 	private String minigame;
+	private String fairyRing;
 	private QuestHelperSteps.Instruction journey;
 	private DoneWhen doneWhen;
 	private String questRun;
@@ -686,6 +687,15 @@ public class Step
 	/** The one to pick in the Minigame Teleport menu, by the menu's own name for it, or null. */
 	public String getMinigame() { return minigame; }
 
+	/** The code of the ring the step says to take, "CKS", or null. */
+	public String getFairyRing() { return fairyRing; }
+
+	/** Where the step is over once the player stands there. */
+	public List<WorldPoint> getDoneWhenPlaces()
+	{
+		return doneWhen == null ? Collections.emptyList() : doneWhen.getPlaces();
+	}
+
 	/** What to do next by where the player stands, on a step that is several journeys in one; or null. */
 	public QuestHelperSteps.Instruction getJourney() { return journey; }
 
@@ -748,6 +758,19 @@ public class Step
 	}
 
 	/** How to reach a target on another floor, or null. */
+	/**
+	 * Where on the map the step's own thing is: its target, or for something to
+	 * pick up with no place of its own, where that lies.
+	 */
+	public List<List<Integer>> getPlaces()
+	{
+		if (target != null && !target.getPoints().isEmpty()) { return target.getPoints(); }
+		if (!isCollects()) { return Collections.emptyList(); }
+		final List<List<Integer>> lying = new ArrayList<>();
+		for (Spawn spawn : getSpawns()) { lying.addAll(spawn.getPoints()); }
+		return lying;
+	}
+
 	public Approach getApproach()
 	{
 		return approach;

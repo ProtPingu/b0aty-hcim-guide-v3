@@ -1579,12 +1579,12 @@ public class PathTracker
 	 */
 	static WorldPoint recordedEntrance(Step step, WorldPoint from)
 	{
-		if (from == null || step.getApproach() == null || step.getTarget() == null)
+		if (from == null || step.getApproach() == null)
 		{
 			return null;
 		}
 		final WorldPoint entrance = pointOf(step.getApproach().getPoint());
-		final WorldPoint target = nearestOf(step.getTarget().getPoints(), from);
+		final WorldPoint target = nearestOf(step.getPlaces(), from);
 		return entrance != null && target != null
 			&& levelOf(target) != levelOf(from) && levelOf(entrance) == levelOf(from)
 			? entrance : null;

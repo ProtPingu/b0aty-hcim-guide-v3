@@ -27,6 +27,7 @@ package com.b0atyguide;
 import net.runelite.client.plugins.PluginManager;
 import com.b0atyguide.path.RouteWatch;
 import com.b0atyguide.path.RouteColour;
+import com.b0atyguide.path.QuickRoute;
 import com.b0atyguide.path.ShortestPathBridge;
 import com.b0atyguide.path.AutomaticShortestPath;
 
@@ -81,6 +82,7 @@ import com.b0atyguide.overlay.PathOverlay;
 import com.b0atyguide.overlay.GuideIcon;
 import com.b0atyguide.overlay.SceneTracker;
 import com.b0atyguide.overlay.SearchedObjects;
+import com.b0atyguide.overlay.FairyRingOverlay;
 import com.b0atyguide.overlay.MinigameOverlay;
 import com.b0atyguide.overlay.SpellOverlay;
 import com.b0atyguide.overlay.WorldMapMarker;
@@ -233,6 +235,12 @@ public class B0atyGuidePlugin extends Plugin
 
 	@Inject
 	private MinigameOverlay minigameOverlay;
+
+	@Inject
+	private FairyRingOverlay fairyRingOverlay;
+
+	@Inject
+	private QuickRoute quickRoute;
 
 	@Inject
 	private PathTracker pathTracker;
@@ -455,6 +463,7 @@ public class B0atyGuidePlugin extends Plugin
 		overlayManager.add(bankButtonOverlay);
 		overlayManager.add(spellOverlay);
 		overlayManager.add(minigameOverlay);
+		overlayManager.add(fairyRingOverlay);
 		overlayManager.add(shopOverlay);
 		overlayManager.add(interfaceOverlay);
 		if (config.registerBankTags())
@@ -486,6 +495,7 @@ public class B0atyGuidePlugin extends Plugin
 		overlayManager.remove(bankButtonOverlay);
 		overlayManager.remove(spellOverlay);
 		overlayManager.remove(minigameOverlay);
+		overlayManager.remove(fairyRingOverlay);
 		overlayManager.remove(shopOverlay);
 		overlayManager.remove(interfaceOverlay);
 		if (navButton != null)
@@ -743,6 +753,7 @@ public class B0atyGuidePlugin extends Plugin
 	{
 		routeWatch.onMessage(message);
 		routeColour.onMessage(message);
+		quickRoute.onMessage(message);
 	}
 
 	/** Shortest Path's line in the guide's colour, for as long as this plugin runs. */
@@ -756,7 +767,7 @@ public class B0atyGuidePlugin extends Plugin
 	private Map<String, Color> ownRouteColours()
 	{
 		final Map<String, Color> own = new HashMap<>();
-		for (String key : new String[]{"colourPath", "colourPathCalculating"})
+		for (String key : new String[]{"colourPath", "colourPathCalculating", "colourBankPickupHighlight"})
 		{
 			final Color colour = configManager.getConfiguration("shortestpath", key, Color.class);
 			if (colour != null) { own.put(key, colour); }
@@ -773,7 +784,31 @@ public class B0atyGuidePlugin extends Plugin
 		if (step.getArrivesAt() != null) { places.add(step.getArrivesAt()); }
 		final Integer finish = configManager.getConfiguration("shortestpath", "finishDistance", Integer.class);
 		final PluginMessage message = routeWatch.tick(shortestPathOn(), questGuide.isGuiding(),
-			!sceneTracker.isQuiet() && config.showPath(), places, playerAt, finish == null ? 5 : finish);
+			!sceneTracker.isQuiet() && config.showPath(), places, playerAt, finish == null ? 5 : finish,
+			approachTracker.getApproach() != null && pathTracker.getPath().size() >= 2 && !quickRoute.isLeading());
+		if (message != null) { eventBus.post(message); }
+	}
+
+	/** Teleports, fairy rings and the like, where they beat walking there: see {@link QuickRoute}. */
+	private void askQuickestRoute()
+	{
+		final Step step = currentStep;
+		if (step == null || sceneTracker.getStep() != step) { return; }
+		// While a quest runs, Quest Helper says where to go and draws the way itself.
+		final boolean quest = sceneTracker.isQuiet();
+		final Set<WorldPoint> places = new HashSet<>();
+		if (quest)
+		{
+			if (routeWatch.getTarget() != null) { places.add(routeWatch.getTarget()); }
+		}
+		else if (QuickRoute.mayChoose(step))
+		{
+			places.addAll(WorldMapMarker.locate(step, sceneTracker.getInstruction()));
+			if (step.getArrivesAt() != null) { places.add(step.getArrivesAt()); }
+			if (places.isEmpty()) { places.addAll(step.getDoneWhenPlaces()); }
+		}
+		final PluginMessage message = quickRoute.tick(config.quickestRoute() && config.showPath() && shortestPathOn(),
+			places, routeWatch.getTarget(), !quest, playerAt, withdrawTracker.carried().keySet().hashCode() + "");
 		if (message != null) { eventBus.post(message); }
 	}
 
@@ -861,7 +896,7 @@ public class B0atyGuidePlugin extends Plugin
 		if (step != null && step.getJourney() != null)
 		{
 			resolvedPanel = null;
-			return step.getJourney().now(playerAt, Collections.emptyMap(), progressVars);
+			return step.getJourney().now(playerAt, withdrawTracker.carried(), progressVars);
 		}
 		final QuestHelperSteps.Instruction obstacle = config.highlightCourses()
 			? courseProgress.next(guide, step, playerAt) : null;
@@ -1347,6 +1382,7 @@ public class B0atyGuidePlugin extends Plugin
 			automaticRoutes.reset();
 			questGuide.forget();
 			routeWatch.reset();
+			quickRoute.reset();
 			sceneTracker.setQuiet(false);
 			doneProgress.clear();
 			rewardWatch.clear();
@@ -1411,7 +1447,7 @@ public class B0atyGuidePlugin extends Plugin
 		// changes what they are looking for and doing it after would leave them
 		// a tick behind; and the path and the arrows both ask the approach
 		// tracker where they are really heading.
-		dialogueHighlighter.onTick();
+		dialogueHighlighter.onTick(questGuide.isGuiding() ? resolveInstruction(currentStep) : null);
 		followQuest();
 		refreshQuestInstruction();
 		sceneTracker.update();
@@ -1449,6 +1485,7 @@ public class B0atyGuidePlugin extends Plugin
 		refreshQuestStatus();
 		updateAutomaticRoute();
 		watchRoutes();
+		askQuickestRoute();
 		colourRoutes();
 	}
 
@@ -1637,8 +1674,7 @@ public class B0atyGuidePlugin extends Plugin
 
 	private boolean reached(DoneWhen.Var var)
 	{
-		return (var.isVarbit() ? client.getVarbitValue(var.getId()) : client.getVarpValue(var.getId()))
-			>= var.getValue();
+		return var.reached(var.isVarbit() ? client.getVarbitValue(var.getId()) : client.getVarpValue(var.getId()));
 	}
 
 	@Subscribe

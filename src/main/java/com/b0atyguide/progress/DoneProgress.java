@@ -55,6 +55,8 @@ public final class DoneProgress
 	private int shut;
 	private boolean talked;
 	private int kills;
+	/** Experience when the step began, or -1 until it has been read. */
+	private int experienceBefore = -1;
 	/** Which of the things to use up have been seen in hand. */
 	private final Set<ItemRef> hadToUse = new HashSet<>();
 
@@ -66,6 +68,7 @@ public final class DoneProgress
 		shut = 0;
 		talked = false;
 		kills = 0;
+		experienceBefore = -1;
 		hadToUse.clear();
 	}
 
@@ -129,7 +132,11 @@ public final class DoneProgress
 		{
 			if (HeldItems.heldCount(item, carried) >= item.getCount()) { hadToUse.add(item); }
 		}
-		return (!done.hasPlace() || arrived)
+		final boolean enough = done.getXp() == null || learnt(done.getXp(), experience);
+		// With something the game keeps to wait for as well, been there is not enough: "Ardougne and back,
+		// twice" would end in the deep Wilderness, on the way to the second time.
+		final boolean there = done.getVars().isEmpty() ? arrived : done.isAt(here);
+		return (!done.hasPlace() || there)
 			&& (done.getTalk().isEmpty() || talked)
 			&& (done.getKill() == null || kills >= done.getKill().getCount())
 			&& (!done.isHouse() || inHouse)
@@ -137,9 +144,16 @@ public final class DoneProgress
 			&& holds(done.getWear(), worn)
 			&& done.getGone().stream().allMatch(item ->
 				hadToUse.contains(item) && HeldItems.heldCount(item, carried) == 0)
-			&& (done.getVar() == null || reached.test(done.getVar()))
-			&& (done.getXp() == null
-				|| experience.applyAsInt(done.getXp().getSkill()) >= done.getXp().getAmount());
+			&& done.getVars().stream().allMatch(reached)
+			&& enough;
+	}
+
+	private boolean learnt(DoneWhen.Xp wanted, ToIntFunction<String> experience)
+	{
+		final int now = experience.applyAsInt(wanted.getSkill());
+		if (!wanted.isGained()) { return now >= wanted.getAmount(); }
+		if (experienceBefore < 0) { experienceBefore = now; }
+		return now - experienceBefore >= wanted.getAmount();
 	}
 
 	private DoneWhen rule()
