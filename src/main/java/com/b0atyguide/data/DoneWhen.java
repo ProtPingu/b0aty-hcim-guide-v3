@@ -152,6 +152,27 @@ public final class DoneWhen
 		}
 	}
 
+	/** Things only needed by whoever has not got so far in a skill: an Adamant axe "if below 41 Woodcutting". */
+	public static final class Until
+	{
+		private Xp xp;
+		private List<ItemRef> have;
+
+		public Xp getXp() { return xp; }
+
+		public List<ItemRef> getHave() { return have == null ? Collections.emptyList() : have; }
+
+		private boolean isValid()
+		{
+			return xp != null && xp.skill != null && xp.amount > 0 && !xp.gained
+				&& !getHave().isEmpty() && getHave().stream().allMatch(ItemRef::isResolved);
+		}
+	}
+
+	private Until haveUntil;
+
+	public Until getHaveUntil() { return haveUntil; }
+
 	private Holding orHolding;
 
 	public Holding getOrHolding() { return orHolding; }
@@ -271,7 +292,7 @@ public final class DoneWhen
 		if (!hasPlace() && getTalk().isEmpty() && kill == null && getHave().isEmpty()
 			&& getWear().isEmpty() && getGone().isEmpty() && getVars().isEmpty() && getXps().isEmpty() && !house
 			&& getOwned().isEmpty() && getNoneLeft().isEmpty() && getOnly().isEmpty() && did == null && room == null
-			&& boost == null && left == null && !full && !bank && getAnyVars().isEmpty())
+			&& haveUntil == null && boost == null && left == null && !full && !bank && getAnyVars().isEmpty())
 		{
 			return false;
 		}
@@ -279,6 +300,7 @@ public final class DoneWhen
 			&& (kill == null || !kill.getNames().isEmpty())
 			&& getXps().stream().allMatch(x -> x.skill != null && x.amount > 0)
 			&& (did == null || did.isValid())
+			&& (haveUntil == null || haveUntil.isValid())
 			&& (room == null || !room.getIds().isEmpty() && (room.side == null || room.side.size() == 2))
 			&& (boost == null || boost.skill != null && boost.by > 0)
 			&& (left == null || !left.isEmpty() && left.stream().allMatch(p -> p != null && p.size() == 4 && p.get(3) > 0))

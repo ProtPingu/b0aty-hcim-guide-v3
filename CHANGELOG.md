@@ -25,7 +25,7 @@ The whole guide has now been tested from start to finish. Below is everything ch
 - **The wrong floor.** Martin Thwait and Grace in the Rogues' Den (Bank 71), Sigmund (Bank 89) and others were looked for on a floor that does not exist, so the line sent you up or down a ladder. They are put right, and so are the Warrens shopkeeper (Bank 29) and Mori.
 - **Rope swings and long bridges.** The way back off the moss giants' island, the rope bridges by Neitiznot and 90 more crossings were missing, so the line stopped in front of them.
 - **Lines that led out of a cave you should stay in**, or to an exit with no way to it, as in the cave of the Dramen tree. The line now stays inside when that is where you need to be.
-- **A line into a cliff.** Below House on the Hill on Fossil Island (Bank 63) the line ran straight at the rock face. No way up on foot is known there, so there is none now; the mushtree takes you up.
+- **A line into a cliff.** Below House on the Hill on Fossil Island (Bank 63) the line ran straight at the rock face, and a ladder in the closed cellar was given as the way up. The line now goes from the camp over the walkway with the two ladders to the stairs west of the house, and marks them.
 - **A quest's own items.** "Complete the quest (Use page on Kharedst's Memoirs)" marked the book but nothing else the quest needs. Both are now marked, as in The Forsaken Tower and Tale of the Righteous.
 - **"Trade" steps in a shop.** "Trade Oronwen 2x Red, Yellow, Blue, Green dye" did not mark the dyes in the shop.
 - **"Using it on".** "Trade cat in for 200 Death Runes by using it on a Civilian" (Bank 56) did not mark the cat.
@@ -70,6 +70,7 @@ The whole guide has now been tested from start to finish. Below is everything ch
 - **Trips only to put things away, or only for things you choose yourself**, never ticked, such as "Bank all but axe and coins" and "Withdraw: Combat Gear, Food & Potions". They now tick once it is put away, or once you have taken something of each and walked off. On Entrana the deposit box counts, as there is no bank.
 - **"All pies" and "All Ectotokens"** (Banks 44 and 98) were asked for again as soon as the bank was shut, so those lists never ticked.
 - **"14x Lockpick, 36x Noted Lockpick"** (Bank 167) was happy with the 36 alone. It now wants all 50.
+- **An axe you may not need.** "Teleport to BKQ and kill Tree Spirits" (Bank 51) waited for the Adamant axe as well, though the guide only wants it below 41 Woodcutting. From 41 on, the Mithril and Rune axes are now enough.
 - **The bank at the top of Lumbridge Castle.** For "Bank anywhere" and every other step that takes the nearest bank, the line ran to the spot below it, and once you were upstairs it led off to Shantay Pass. It now marks the stairs, floor by floor, and then the bank.
 - **A number that was too high.** The page of 0.8 said 2,679 of 2,681 steps can tick themselves. It counted some bank trips that could not. With the fixes above it is now 2,662; the other 19 say what to do, and you tick them.
 

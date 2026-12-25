@@ -64,6 +64,21 @@ public class DoneProgressTest
 		assertTrue("and home", see(ardougne, false, NOTHING));
 	}
 
+	/** "If below 41 Woodcutting, also get an Adamant Axe". */
+	@Test
+	public void theAdamantAxeIsOnlyForWhoeverCannotUseTheRuneOne()
+	{
+		step("{\"have\":[{\"name\":\"Mithril axe\",\"ids\":[1355]},{\"name\":\"Rune axe\",\"ids\":[1359]}],"
+			+ "\"haveUntil\":{\"xp\":{\"skill\":\"WOODCUTTING\",\"amount\":41171},\"have\":[{\"name\":\"Adamant axe\",\"ids\":[1357]}]}}");
+		final Map<Integer, Integer> two = ImmutableMap.of(1355, 1, 1359, 1);
+		xp = 41170;
+		assertFalse("level 40, no Adamant axe", see(null, false, two));
+		assertTrue("level 40, all three", see(null, false, ImmutableMap.of(1355, 1, 1359, 1, 1357, 1)));
+		xp = 41171;
+		assertTrue("level 41, two are enough", see(null, false, two));
+		assertFalse("but not one", see(null, false, ImmutableMap.of(1355, 1)));
+	}
+
 	@Test
 	public void twoLogsLitIsWhatTheyAddedNotWhatWasThere()
 	{

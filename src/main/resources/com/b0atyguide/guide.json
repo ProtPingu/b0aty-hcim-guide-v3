@@ -69942,14 +69942,22 @@
         "ids": [
          1359
         ]
-       },
-       {
-        "name": "Adamant axe",
-        "ids": [
-         1357
-        ]
        }
-      ]
+      ],
+      "haveUntil": {
+       "xp": {
+        "skill": "WOODCUTTING",
+        "amount": 41171
+       },
+       "have": [
+        {
+         "name": "Adamant axe",
+         "ids": [
+          1357
+         ]
+        }
+       ]
+      }
      },
      "fairyRing": "BKQ"
     },
@@ -80243,14 +80251,14 @@
      ],
      "approach": {
       "ids": [
-       30727
+       30681
       ],
       "point": [
-       3767,
-       3866,
+       3754,
+       3868,
        0
       ],
-      "constant": "LADDER",
+      "constant": "STAIRS",
       "source": "map"
      },
      "doneWhen": {
@@ -934759,6 +934767,6 @@
   "7c396bee61": "ea173ac709",
   "366fc46af3": "024da5ddc7"
  },
- "contentHash": "062a01c9a47f7d55",
- "generatedAt": "2026-12-25T18:36:35+00:00"
+ "contentHash": "08609b6a2477d851",
+ "generatedAt": "2026-12-25T20:13:42+00:00"
 }

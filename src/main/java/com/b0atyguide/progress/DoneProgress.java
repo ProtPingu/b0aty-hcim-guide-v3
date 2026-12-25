@@ -242,6 +242,8 @@ public final class DoneProgress
 			&& (done.getKill() == null || kills >= done.getKill().getCount())
 			&& (!done.isHouse() || inHouse)
 			&& holds(done.getHave(), around.bought(watched, carried, false))
+			&& (done.getHaveUntil() == null || learnt(done.getHaveUntil().getXp(), experience)
+				|| holds(done.getHaveUntil().getHave(), carried))
 			&& holds(done.getWear(), worn)
 			&& done.getGone().stream().allMatch(item ->
 				hadToUse.contains(item) && HeldItems.heldCount(item, carried) == 0)
