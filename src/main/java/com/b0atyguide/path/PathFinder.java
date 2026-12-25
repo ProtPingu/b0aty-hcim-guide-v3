@@ -30,7 +30,11 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.Deque;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import net.runelite.api.CollisionDataFlag;
 
 /**
@@ -241,6 +245,188 @@ public final class PathFinder
 			}
 		}
 		return nearest == start ? Collections.emptyList() : reconstruct(previous, start, nearest);
+	}
+
+	/** The game blocks the outermost tiles of every scene; these are the last ones that can be stood on. */
+	static final int FIRST_OPEN = 1;
+	static final int LAST_OPEN = SCENE - 6;
+	/** How near that edge counts as leaving the scene. */
+	private static final int EDGE_BAND = 2;
+
+	/** Whether a scene tile can be routed to, or lies past what is loaded. */
+	static boolean beyond(int x, int y)
+	{
+		return x < FIRST_OPEN || y < FIRST_OPEN || x > LAST_OPEN || y > LAST_OPEN;
+	}
+
+	/** A walk this much longer than the map makes it means that something on the map's way is shut. */
+	private static final int DETOUR = 40;
+
+	/** How far it still is from a tile at the edge of the scene; negative where there is no way on. */
+	public interface Remaining
+	{
+		int from(int x, int y);
+
+		/** Whether that tile is the ground beside the place, or the place itself. */
+		default boolean beside(int x, int y) { return false; }
+	}
+
+	/**
+	 * The way out of the scene towards somewhere past it.
+	 *
+	 * <p>Heading for the point straight ahead sent the line into whatever stood
+	 * there: from Lumbridge to a palace in Al Kharid it ended at the fence beside
+	 * the gate, as that point was inside a building. Every tile of the edge that
+	 * can be walked to, through doors as well, is weighed instead: the walk to it
+	 * and what is left from there. Null when no edge can be reached.
+	 *
+	 * <p>Where the way is shut after all, the line goes up to that spot and stops.
+	 * Taking the next best edge instead turned round as soon as the next piece of
+	 * map loaded, and led back and forth between the two.
+	 *
+	 * @param jumps things to use that are neither walked nor opened, four numbers each: from x y, to x y
+	 */
+	static Route routeBeyond(int[][] flags, int[][] doors, int[][] verifiedEntries, List<int[]> jumps,
+		int startX, int startY, Remaining remaining)
+	{
+		if (flags == null || flags.length < SCENE || outside(startX, startY)) { return null; }
+		final int[][] entries = doors == null ? verifiedEntries : doors;
+		final int size = SCENE * SCENE;
+		final int[] cost = new int[size];
+		final int[] previous = new int[size];
+		Arrays.fill(cost, Integer.MAX_VALUE);
+		Arrays.fill(previous, -1);
+		final TileHeap heap = new TileHeap(cost);
+		final int start = index(startX, startY);
+		cost[start] = 0;
+		previous[start] = start;
+		heap.offer(start);
+		int best = -1;
+		int bestTotal = Integer.MAX_VALUE;
+		int bestLeft = Integer.MAX_VALUE;
+		final int straight = remaining.from(startX, startY);
+		final Map<Integer, List<Integer>> across = new HashMap<>();
+		// Boats, and ways down that come out past the scene: the line ends where they start.
+		final Set<Integer> ends = new HashSet<>();
+		for (int[] jump : jumps)
+		{
+			if (!outside(jump[0], jump[1]) && outside(jump[2], jump[3])) { ends.add(index(jump[0], jump[1])); }
+			if (!outside(jump[0], jump[1]) && !outside(jump[2], jump[3]))
+			{
+				across.computeIfAbsent(index(jump[0], jump[1]), any -> new ArrayList<>()).add(index(jump[2], jump[3]));
+			}
+		}
+		final int most = straight < 0 ? Integer.MAX_VALUE : straight + DETOUR;
+		int furthest = -1;
+		int furthestLeft = Integer.MAX_VALUE;
+		int beside = -1;
+		while (!heap.isEmpty())
+		{
+			final int current = heap.remove();
+			// Nothing further off can still be better: what remains is never less than nothing.
+			if (cost[current] > bestTotal) { break; }
+			final int x = current % SCENE;
+			final int y = current / SCENE;
+			final int rest = straight < 0 ? -1 : remaining.from(x, y);
+			// The ground beside a place that is walled in.
+			if (rest >= 0 && cost[current] + rest <= bestTotal && remaining.beside(x, y))
+			{
+				beside = current;
+				break;
+			}
+			if (rest >= 0 && rest < furthestLeft && cost[current] + rest <= most)
+			{
+				furthest = current;
+				furthestLeft = rest;
+			}
+			if (ends.contains(current) || x < FIRST_OPEN + EDGE_BAND || y < FIRST_OPEN + EDGE_BAND
+				|| x > LAST_OPEN - EDGE_BAND || y > LAST_OPEN - EDGE_BAND)
+			{
+				final int left = remaining.from(x, y);
+				// Of two ways as long, the one that ends nearer, so that the line heads for the place.
+				if (left >= 0 && (cost[current] + left < bestTotal
+					|| cost[current] + left == bestTotal && left < bestLeft)
+					&& (ends.contains(current) || leadsOut(remaining, x, y, left, EDGE_BAND)))
+				{
+					best = current;
+					bestLeft = left;
+					bestTotal = cost[current] + left;
+				}
+			}
+			for (int dir = 0; dir < DX.length; dir++)
+			{
+				final int nx = x + DX[dir];
+				final int ny = y + DY[dir];
+				if (outside(nx, ny) || !walkable(flags, entries, x, y, nx, ny, dir)) { continue; }
+				final int next = index(nx, ny);
+				final int candidate = cost[current] + 1
+					+ (walkable(flags, null, x, y, nx, ny, dir) ? 0 : CLOSED_ENTRY_COST);
+				if (candidate < cost[next])
+				{
+					cost[next] = candidate;
+					previous[next] = current;
+					heap.offer(next);
+				}
+			}
+			for (int next : across.getOrDefault(current, Collections.emptyList()))
+			{
+				if (cost[current] + 1 + CLOSED_ENTRY_COST < cost[next])
+				{
+					cost[next] = cost[current] + 1 + CLOSED_ENTRY_COST;
+					previous[next] = current;
+					heap.offer(next);
+				}
+			}
+		}
+		final boolean shut = beside < 0 && furthest >= 0 && bestTotal > most;
+		if (beside >= 0) { best = beside; }
+		if (shut) { best = furthest; }
+		if (best < 0) { return null; }
+		final List<Point> through = reconstruct(previous, start, best);
+		for (int i = 1; i < through.size(); i++)
+		{
+			final Point here = through.get(i - 1);
+			if (across.getOrDefault(index(here.x, here.y), Collections.emptyList())
+				.contains(index(through.get(i).x, through.get(i).y)) && !stepped(flags, entries, here, through.get(i)))
+			{
+				return new Route(new ArrayList<>(through.subList(0, i)), here, ACROSS, "edge route");
+			}
+			if (entries != null)
+			{
+				final Entry entry = closedTransportOnStep(flags, entries, through.get(i - 1), through.get(i));
+				if (entry != null)
+				{
+					// Up to the door and no further: opening it comes next.
+					final List<Point> upTo = new ArrayList<>(through.subList(0, i));
+					if (!upTo.get(i - 1).equals(entry.approach)) { upTo.add(entry.approach); }
+					return new Route(upTo, entry.object, "a door on the way out of the scene", "edge route");
+				}
+			}
+		}
+		if (ends.contains(best)) { return new Route(through, last(through), ACROSS, "edge route"); }
+		return new Route(through, null, beside >= 0 ? "as near as can be walked" : shut ? "up to where the way is shut" : "the way out of the scene", "edge route");
+	}
+
+	/**
+	 * Whether the way on from a tile at the edge goes past what is loaded.
+	 *
+	 * <p>Where the map knows of a gap in a fence that is not there, the way on from
+	 * the far edge came back into the scene and through it. The line went to that
+	 * edge, and turned round as soon as the next piece of map loaded.
+	 */
+	private static boolean leadsOut(Remaining remaining, int x, int y, int left, int steps)
+	{
+		for (int dir = 0; dir < DX.length; dir++)
+		{
+			final int nx = x + DX[dir];
+			final int ny = y + DY[dir];
+			if (left > 0 && remaining.from(nx, ny) == left - 1
+				&& (beyond(nx, ny) || steps > 1 && leadsOut(remaining, nx, ny, left - 1, steps - 1)))
+			{
+				return true;
+			}
+		}
+		return false;
 	}
 
 	/** Primitive indexed heap; no node allocation per tile or per relaxation. */
@@ -490,6 +676,42 @@ public final class PathFinder
 		return routeToEntry(flags, target, startX, startY, way,
 			"live-action region fallback", live.result);
 	}
+
+	/** The decision of a route that ends where something other than a door is used. */
+	static final String ACROSS = "something to use on the way";
+
+	private static boolean stepped(int[][] flags, int[][] entries, Point from, Point to)
+	{
+		final int direction = direction(from, to);
+		return direction >= 0 && walkable(flags, entries, from.x, from.y, to.x, to.y, direction);
+	}
+
+	/** Talking over a counter is arriving, squared as {@link PathTarget#gap} is. */
+	private static final int OVER_A_COUNTER = 2 * 2;
+
+	/**
+	 * The line to a destination, wherever it is.
+	 *
+	 * @param target where it is in the scene, or null when it lies past it
+	 * @param jumps as in {@link #routeBeyond}
+	 * @param remaining how far each edge of the scene is from it, or null when not known
+	 */
+	static Route choose(int[][] flags, int[][] doors, int[][] ways, int[][] verifiedEntries, List<int[]> jumps,
+		int startX, int startY, PathTarget target, Remaining remaining)
+	{
+		final Route inside = target == null ? null
+			: routeTo(flags, doors, ways, verifiedEntries, startX, startY, target);
+		if (remaining == null || inside != null && (inside.entrance != null || !inside.path.isEmpty()
+			&& target.gap(last(inside.path).x, last(inside.path).y) <= OVER_A_COUNTER))
+		{
+			return inside;
+		}
+		// Loaded, and still no way to it from here: round by ground that is not.
+		final Route out = routeBeyond(flags, doors, verifiedEntries, jumps, startX, startY, remaining);
+		return out == null ? inside : out;
+	}
+
+	private static Point last(List<Point> path) { return path.get(path.size() - 1); }
 
 	/** Draw the strict route to the proven player-side tile of an entry. */
 	private static Route routeToEntry(int[][] flags, PathTarget target,

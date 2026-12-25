@@ -27,6 +27,7 @@ package com.b0atyguide.data;
 import java.util.Collections;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import net.runelite.api.coords.WorldPoint;
 
 /**
@@ -321,9 +322,27 @@ public class Step
 	private String questContext;
 	private String questSideTaskOf;
 	private Integer questSideTaskFrom;
+	private QuestUses questSideTaskUses;
 
 	public String getQuestSideTaskOf() { return questSideTaskOf; }
 	public Integer getQuestSideTaskFrom() { return questSideTaskFrom; }
+
+	/**
+	 * What the quest itself uses up of this errand's items, or null.
+	 *
+	 * <p>Only an errand with this is marked and ticked while its quest runs: it
+	 * is what tells the extra rotten apple from the one for the cauldron.
+	 */
+	public QuestUses getQuestSideTaskUses() { return questSideTaskUses; }
+
+	/** So many of them, until the quest has come to this stage. */
+	public static class QuestUses
+	{
+		private int count;
+		private int until;
+
+		public int before(int questValue) { return questValue < until ? count : 0; }
+	}
 	private boolean advice;
 
 	/**
@@ -374,6 +393,47 @@ public class Step
 	{
 		return questContext;
 	}
+
+	private QuestLead questLead;
+
+	/**
+	 * How long the quest this step is inside goes before the step's own thing, or null.
+	 *
+	 * <p>"Walk back to Falador after you get the sword" names Falador, and there
+	 * is Thurgo to be talked to twice before that.
+	 */
+	public QuestLead getQuestLead() { return questLead; }
+
+	/** The stretch of a step in which its {@link #getQuestContext() quest} is what to follow. */
+	public static class QuestLead
+	{
+		private List<QuestHelperSteps.Need> after;
+		private Integer until;
+		private List<QuestHelperSteps.Need> untilHave;
+
+		public Integer getUntil() { return until; }
+
+		/** Whether it ever ends: one that does not would hide the step's own thing for good. */
+		public boolean isBounded() { return until != null && until > 0 || !needs(untilHave).isEmpty(); }
+
+		public boolean leads(int questValue, Map<Integer, Integer> carried)
+		{
+			return holds(after, carried)
+				&& (until == null || questValue < until)
+				&& (needs(untilHave).isEmpty() || !holds(untilHave, carried));
+		}
+
+		private static List<QuestHelperSteps.Need> needs(List<QuestHelperSteps.Need> of)
+		{
+			return of == null ? Collections.emptyList() : of;
+		}
+
+		private static boolean holds(List<QuestHelperSteps.Need> wanted, Map<Integer, Integer> carried)
+		{
+			return needs(wanted).stream().allMatch(need -> need.getIds().stream()
+				.mapToInt(id -> carried.getOrDefault(id, 0)).sum() >= need.getCount());
+		}
+	}
 	private Integer questDoneAt;
 	private Integer questDoneAtPanel;
 	private boolean questCompletes;
@@ -413,7 +473,8 @@ public class Step
 	public QuestHelperSteps.Instruction navigationInstruction(QuestHelperSteps.Instruction instruction)
 	{
 		// A journey is the step itself, told part by part, so its last stop never outranks it.
-		if (instruction == null || target == null || target.getIds().isEmpty() || questFollow || journey != null)
+		if (instruction == null || target == null || target.getIds().isEmpty() || questFollow
+			|| questLead != null || journey != null)
 		{
 			return instruction;
 		}
@@ -425,6 +486,12 @@ public class Step
 			{
 				if (target.getIds().contains(id)) { return instruction; }
 			}
+		}
+		// Somebody the guide knows no place for, like the Mage of Zamorak: the quest does.
+		if (Target.KIND_NPC.equals(target.getKind()) && target.getPoints().isEmpty() && getDestination() == null
+			&& instruction.getPoint() != null && !instruction.getPoint().isEmpty())
+		{
+			return instruction;
 		}
 		return null;
 	}

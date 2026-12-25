@@ -77,7 +77,13 @@ steps that name a journey ship 381 `departures` between them, drawn from
 npc or object id to click, and the menu wording. Route grouping comes from
 those files' own section headers.
 
-The complete prebuilt world collision map is not shipped.
+`walk-map.bin` is made from Shortest Path's `collision-map.zip`, `transports.tsv`,
+`ships.tsv` and `boats.tsv` by `pipeline/walk_map.py`: the ground floor only, two
+bits a tile, with doors counted as open. It says how far places are from each
+other, so that a line to somewhere not loaded yet leaves by the right side. The
+line itself still follows the client's own live collision flags.
+
+The rest of the prebuilt world collision map is not shipped.
 
 ## RuneLite
 

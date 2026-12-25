@@ -392,7 +392,7 @@ public class CurrentStepOverlay extends OverlayPanel
 			card.say("Next door", pathTracker.getEntranceName(), accent);
 		}
 		// On a journey the place at its end is not what to look for yet.
-		else if (target != null && target.getName() != null && !tracker.isQuiet() && step.getJourney() == null
+		else if (canBeFound(target) && !tracker.isQuiet() && step.getJourney() == null
 			&& !step.isQuestFollow())
 		{
 			final boolean visible = onScreen();
@@ -616,6 +616,13 @@ public class CurrentStepOverlay extends OverlayPanel
 			line.append(need.getName());
 		}
 		return line.toString();
+	}
+
+	/** Nothing in the game goes by some of these names: "Poisoned Sheep" is out of "Drop Poisoned Sheep feed". */
+	static boolean canBeFound(Target target)
+	{
+		return target != null && target.getName() != null
+			&& !(target.getIds().isEmpty() && target.getPoints().isEmpty());
 	}
 
 	private boolean onScreen()

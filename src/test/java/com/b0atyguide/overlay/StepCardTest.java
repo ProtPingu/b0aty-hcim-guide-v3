@@ -103,4 +103,17 @@ public class StepCardTest
 		graphics.dispose();
 		assertTrue(size[0].toString(), size[0].width <= 230 && size[0].height <= 90);
 	}
+
+	/** "Looking for Poisoned Sheep", on a step to drop the sheep feed. */
+	@Test
+	public void nothingIsLookedForThatIsNowhere()
+	{
+		final com.google.gson.Gson gson = new com.google.gson.Gson();
+		final String named = "{\"name\":\"Poisoned Sheep\",\"ids\":%s,\"points\":%s}";
+		final Class<com.b0atyguide.data.Target> as = com.b0atyguide.data.Target.class;
+		assertFalse(CurrentStepOverlay.canBeFound(null));
+		assertFalse(CurrentStepOverlay.canBeFound(gson.fromJson(String.format(named, "[]", "[]"), as)));
+		assertTrue(CurrentStepOverlay.canBeFound(gson.fromJson(String.format(named, "[1]", "[]"), as)));
+		assertTrue(CurrentStepOverlay.canBeFound(gson.fromJson(String.format(named, "[]", "[[1,2,0]]"), as)));
+	}
 }

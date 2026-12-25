@@ -349,10 +349,22 @@ public class QuestProgress
 		return true;
 	}
 
+	/** Whether the quest a step is inside is still to be followed; always, where nothing says how long. */
+	public static boolean questLeads(Guide guide, Step step, IntUnaryOperator varbit,
+		IntUnaryOperator varp, Map<Integer, Integer> carried)
+	{
+		return step.getQuestLead() == null || step.getQuestLead().leads(
+			read(guide.getQuestHelpers().get(step.getQuestContext()), varbit, varp), carried);
+	}
+
 	private static int read(Guide guide, Step step, IntUnaryOperator varbit,
 		IntUnaryOperator varp)
 	{
-		final QuestHelperSteps helper = guide.questHelperFor(step);
+		return read(guide.questHelperFor(step), varbit, varp);
+	}
+
+	private static int read(QuestHelperSteps helper, IntUnaryOperator varbit, IntUnaryOperator varp)
+	{
 		final QuestHelperSteps.Var var = helper == null ? null : helper.getVar();
 		if (var == null)
 		{

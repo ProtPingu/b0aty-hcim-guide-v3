@@ -144,6 +144,13 @@ public class ApproachTracker
 		return leavingBy;
 	}
 
+	/** The route knows the real way, so the nearest stairs are not it. */
+	public void dropGuess()
+	{
+		approach = null;
+		leavingBy = null;
+	}
+
 	/**
 	 * Point at the way out of a basement, a dungeon or an upper floor.
 	 *

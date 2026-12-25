@@ -32,8 +32,16 @@ import com.b0atyguide.overlay.ApproachTracker;
 import com.b0atyguide.overlay.SceneTracker;
 import java.awt.Point;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.Set;
+import java.util.Locale;
+import java.util.concurrent.ScheduledExecutorService;
 import javax.inject.Inject;
 import javax.inject.Singleton;
 import lombok.extern.slf4j.Slf4j;
@@ -53,6 +61,7 @@ import com.b0atyguide.overlay.SceneObjects;
 import net.runelite.api.coords.LocalPoint;
 import net.runelite.api.coords.WorldArea;
 import net.runelite.api.coords.WorldPoint;
+import net.runelite.client.callback.ClientThread;
 
 /**
  * Keeps a current walkable route from the player to the step's target.
@@ -74,6 +83,25 @@ public class PathTracker
 	@Inject
 	private ApproachTracker approachTracker;
 
+	@Inject
+	private ClientThread clientThread;
+
+	@Inject
+	private ScheduledExecutorService executor;
+
+	private volatile WalkMap walkMap;
+	/** The last few places led to; working one out takes the whole map. */
+	private final Map<WorldPoint, WalkMap.Distances> distances = new LinkedHashMap<>(8, 0.75f, true)
+	{
+		@Override
+		protected boolean removeEldestEntry(Map.Entry<WorldPoint, WalkMap.Distances> eldest) { return size() > 3; }
+	};
+	private final Set<WorldPoint> beingWorkedOut = new HashSet<>();
+
+	/** How far from where it is used something may stand. */
+	private static final int BESIDE = 3;
+	private static final Set<String> LIDS = Set.of("Trapdoor", "Manhole");
+	private final Map<Point, TileObject> usable = new HashMap<>();
 	private List<Point> path = Collections.emptyList();
 	private QuestHelperSteps.Instruction authoredInstruction;
 	private WorldView authoredView;
@@ -479,7 +507,9 @@ public class PathTracker
 		// names a spot on its first floor, and the walk across Gnome Stronghold
 		// to get under it is ordinary ground-level walking. Comparing planes
 		// refused to draw that walk at all.
-		if (from == null || to == null || levelOf(from) != levelOf(to))
+		// Down there the map may know the ladder or the cave mouth that leads to it.
+		final boolean below = from != null && to != null && WaysOut.outside(from) && WaysOut.underground(to);
+		if (from == null || to == null || below && !leadsTo(from, to) || !below && levelOf(from) != levelOf(to))
 		{
 			clear();
 			return;
@@ -554,19 +584,19 @@ public class PathTracker
 		describeEntryCandidates(view, to);
 		final PathTarget target = sceneTarget(view, end, maps[view.getPlane()].getFlags());
 		targetFootprint = target.describe();
-		final PathFinder.Route route = PathFinder.routeTo(
-			maps[view.getPlane()].getFlags(),
-			passable, cachedWays, cachedVerifiedEntries,
-			start.getSceneX(), start.getSceneY(), target);
+		final PathFinder.Route route = route(view, maps[view.getPlane()].getFlags(), passable, start, to, target);
 		path = route.getPath();
 		routeDecision = route.getDecision();
 		entryGraphCheck = route.getGraphCheck();
 		// Taken from the route every time. Holding the previous answer when the
 		// new route has none is how a ring stays on a gate the player has
 		// already opened and walked through.
-		entrance = worldPointOf(view, route.getEntrance());
-		entranceObject = entryObjectAt(view, route.getEntrance());
-		entranceOtherHalf = otherHalf(view, route.getEntrance());
+		final TileObject used = PathFinder.ACROSS.equals(routeDecision) ? usable.get(route.getEntrance()) : null;
+		// A boat has nobody to ring here: the line ends beside them.
+		final boolean boat = used == null && PathFinder.ACROSS.equals(routeDecision);
+		entrance = boat ? null : worldPointOf(view, route.getEntrance());
+		entranceObject = boat ? null : used != null ? used : entryObjectAt(view, route.getEntrance());
+		entranceOtherHalf = boat || used != null ? null : otherHalf(view, route.getEntrance());
 		entranceName = nameOf(entranceObject);
 		explainShortfall(to, route);
 	}
@@ -788,6 +818,116 @@ public class PathTracker
 		}
 	}
 
+	/** Whether the map knows a way from here to there. */
+	private boolean leadsTo(WorldPoint from, WorldPoint to)
+	{
+		final WalkMap.Distances known = distances(to);
+		return known != null && known.from(from.getX(), from.getY()) >= 0;
+	}
+
+	private PathFinder.Route route(WorldView view, int[][] flags, int[][] doors, LocalPoint start, WorldPoint to,
+		PathTarget target)
+	{
+		final int x = to.getX() - view.getBaseX();
+		final int y = to.getY() - view.getBaseY();
+		final boolean loaded = view.isInstance() || destinationObject != null || destinationNpc != null
+			|| !PathFinder.beyond(x, y);
+		usable.clear();
+		PathFinder.Route route = null;
+		if (!view.isInstance() && view.getPlane() == 0)
+		{
+			final WalkMap.Distances known = distances(to);
+			// Over the sea, or somewhere the map does not know: as far as the scene shows.
+			final boolean walked = known != null
+				&& known.from(view.getBaseX() + start.getSceneX(), view.getBaseY() + start.getSceneY()) >= 0;
+			route = PathFinder.choose(flags, doors, cachedWays, cachedVerifiedEntries,
+				walked ? jumps(view, known) : Collections.emptyList(), start.getSceneX(), start.getSceneY(),
+				loaded ? target : null, walked ? known.in(view.getBaseX(), view.getBaseY()) : null);
+		}
+		return route != null ? route : PathFinder.routeTo(flags, doors, cachedWays, cachedVerifiedEntries,
+			start.getSceneX(), start.getSceneY(), target);
+	}
+
+	/** The things on the map's way that are used some other way than by opening them, where they really stand. */
+	private List<int[]> jumps(WorldView view, WalkMap.Distances known)
+	{
+		final List<int[]> found = new ArrayList<>();
+		for (WalkMap.Crossing one : walkMap.onTheWay(known, view.getBaseX(), view.getBaseY(), Constants.SCENE_SIZE))
+		{
+			final Point from = new Point(one.fromX - view.getBaseX(), one.fromY - view.getBaseY());
+			final TileObject object = one.object < 0 ? null : standing(view, from, one.object);
+			if (object != null || one.object < 0)
+			{
+				if (object != null) { usable.put(from, object); }
+				found.add(new int[]{from.x, from.y, one.toX - view.getBaseX(), one.toY - view.getBaseY()});
+			}
+		}
+		return found;
+	}
+
+	/** The nearest object with this id beside a tile, or null. */
+	private TileObject standing(WorldView view, Point by, int id)
+	{
+		final Tile[][] tiles = view.getScene().getTiles()[view.getPlane()];
+		final ObjectComposition open = client.getObjectDefinition(id);
+		TileObject lid = null;
+		TileObject best = null;
+		int closest = Integer.MAX_VALUE;
+		for (int x = Math.max(0, by.x - BESIDE); x <= Math.min(Constants.SCENE_SIZE - 1, by.x + BESIDE); x++)
+		{
+			for (int y = Math.max(0, by.y - BESIDE); y <= Math.min(Constants.SCENE_SIZE - 1, by.y + BESIDE); y++)
+			{
+				final Tile tile = tiles[x][y];
+				final int away = Math.abs(x - by.x) + Math.abs(y - by.y);
+				if (tile == null || away >= closest) { continue; }
+				final List<TileObject> here = new ArrayList<>();
+				here.add(tile.getWallObject());
+				here.add(tile.getGroundObject());
+				here.add(tile.getDecorativeObject());
+				if (tile.getGameObjects() != null) { Collections.addAll(here, tile.getGameObjects()); }
+				for (TileObject object : here)
+				{
+					if (object == null) { continue; }
+					final ObjectComposition now = SceneObjects.definitionOf(client, object);
+					if (object.getId() == id || now != null && now.getId() == id)
+					{
+						best = object;
+						closest = away;
+					}
+					else if (isLid(now, open)) { lid = object; }
+				}
+			}
+		}
+		return best != null ? best : lid;
+	}
+
+	/** A trapdoor or manhole that is still shut has another id, the same name, and only Open. */
+	private static boolean isLid(ObjectComposition now, ObjectComposition open)
+	{
+		return now != null && open != null && LIDS.contains(now.getName()) && now.getName().equals(open.getName())
+			&& now.getActions() != null && Arrays.asList(now.getActions()).contains("Open");
+	}
+
+	/** How far everywhere is from there; null until it has been worked out, off the game's thread. */
+	private WalkMap.Distances distances(WorldPoint to)
+	{
+		final WalkMap.Distances ready = distances.get(to);
+		if (ready != null || !beingWorkedOut.add(to)) { return ready; }
+		executor.execute(() ->
+		{
+			WalkMap map = walkMap;
+			if (map == null) { map = walkMap = WalkMap.load(); }
+			final WalkMap.Distances found = map.to(to.getX(), to.getY());
+			clientThread.invoke(() ->
+			{
+				beingWorkedOut.remove(to);
+				distances.put(to, found);
+				lastFrom = null;
+			});
+		});
+		return null;
+	}
+
 	/**
 	 * The far destination, pulled back to the last tile inside the scene.
 	 *
@@ -894,6 +1034,16 @@ public class PathTracker
 		"Open", "Slash", "Enter", "Unlock", "Pick-lock", "Push"
 	};
 
+	/** Furniture that offers "Open" too: a chest in a palace kitchen was marked as the door to it. */
+	private static final Set<String> STORAGE = Set.of("chest", "drawers", "drawer", "wardrobe", "cupboard",
+		"coffin", "sarcophagus", "crate", "crates", "cabinet", "barrel", "sack", "desk", "trunk", "box");
+
+	/** Whether the last word of a name is something to look inside, never to walk through. */
+	static boolean isStorage(String name)
+	{
+		return name != null && STORAGE.contains(name.substring(name.lastIndexOf(' ') + 1).toLowerCase(Locale.ROOT));
+	}
+
 	private static final String EDGE = String.valueOf((char) 92) + "b";
 
 	/**
@@ -928,7 +1078,7 @@ public class PathTracker
 		// in two walls -- the line went straight through the stonework beside
 		// the door, which is what the guide's author kept walking into.
 		final WallObject wall = tile.getWallObject();
-		if (openable(wall))
+		if (openable(wall) || offersAnyAction(wall, WALL_ACTIONS))
 		{
 			final int orientation = sideOf(wall.getOrientationA())
 				| sideOf(wall.getOrientationB());
@@ -1089,7 +1239,7 @@ public class PathTracker
 	 */
 	public boolean isActionableEntry(TileObject object)
 	{
-		return openable(object);
+		return openable(object) || object instanceof WallObject && offersAnyAction(object, WALL_ACTIONS);
 	}
 
 	/**
@@ -1127,7 +1277,7 @@ public class PathTracker
 
 	private static boolean offersAnyAction(ObjectComposition definition, String[] verbs)
 	{
-		if (definition == null)
+		if (definition == null || isStorage(definition.getName()))
 		{
 			return false;
 		}
@@ -1148,6 +1298,9 @@ public class PathTracker
 	 * treating it as a shortcut routes the player through a building they were
 	 * not going into.
 	 */
+	/** A wall that offers one of these is a secret door or a locked one; anything else is furniture. */
+	private static final String[] WALL_ACTIONS = {"Push", "Push-through", "Picklock", "Pick-lock"};
+
 	private static final String[] PASSABLE_ACTIONS = {
 		"Open", "Slash", "Pass", "Pass-through", "Go-through", "Walk-through",
 		"Climb-through", "Climb-over", "Climb over", "Climb-under",
@@ -1354,8 +1507,12 @@ public class PathTracker
 			// tracker takes over once the player is close enough for stairs to
 			// matter. Count the climb as distance so a ground-floor match wins
 			// a tie against one overhead.
-			final WorldPoint start = WaysOut.underground(candidate) ? from : surface;
-			final int away = candidate.distanceTo2D(start)
+			final boolean below = WaysOut.underground(candidate);
+			final WorldPoint start = below ? from : surface;
+			// From above ground a cave is as far off as the ground over it.
+			final WorldPoint over = below && WaysOut.outside(from) && candidate.getY() >= UNDERGROUND_Y
+				? candidate.dy(-UNDERGROUND_Y) : candidate;
+			final int away = over.distanceTo2D(start)
 				+ Math.abs(candidate.getPlane() - start.getPlane()) * PLANE_COST;
 			if (away < closest)
 			{
@@ -1453,6 +1610,18 @@ public class PathTracker
 		// On another floor there is no walkable route to the target itself, so
 		// the route that matters is the one to the stairs.
 		final TileObject approach = approachTracker.getApproach();
+		if (approach != null && step.getApproach() == null && WaysOut.outside(from))
+		{
+			// The nearest stairs are only a guess: the museum's are nearer to the sewers than the manhole is.
+			final WorldPoint place = nearestOf(step.getPlaces(), from);
+			final WalkMap.Distances known = place == null || !WaysOut.underground(place) ? null : distances(place);
+			if (place != null && WaysOut.underground(place)
+				&& (known == null || known.from(from.getX(), from.getY()) >= 0))
+			{
+				approachTracker.dropGuess();
+				return said("the way down to it", place);
+			}
+		}
 		if (approach != null)
 		{
 			destinationObject = approach;

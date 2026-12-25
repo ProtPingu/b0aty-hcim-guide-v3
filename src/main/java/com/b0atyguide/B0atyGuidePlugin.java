@@ -47,6 +47,7 @@ import com.b0atyguide.bank.WithdrawTracker;
 import com.b0atyguide.data.Completion;
 import com.b0atyguide.data.Guide;
 import com.b0atyguide.data.GuideLoader;
+import com.b0atyguide.data.ItemRef;
 import com.b0atyguide.data.Section;
 import com.b0atyguide.data.QuestHelperSteps;
 import com.b0atyguide.progress.HeldItems;
@@ -103,6 +104,7 @@ import com.b0atyguide.progress.ItemGoalProgress;
 import com.b0atyguide.progress.Progress;
 import com.b0atyguide.progress.SetupProgress;
 import com.b0atyguide.progress.QuestProgress;
+import com.b0atyguide.progress.QuestSideTasks;
 import com.b0atyguide.progress.RewardWatch;
 import com.b0atyguide.progress.Tips;
 import com.b0atyguide.ui.GuidePanel;
@@ -490,6 +492,7 @@ public class B0atyGuidePlugin extends Plugin
 		clientToolbar.addNavigation(navButton);
 		overlayManager.add(highlightOverlay);
 		currentStepOverlay.setGuide(guide);
+		dialogueHighlighter.setGuide(guide);
 		overlayManager.add(currentStepOverlay);
 		overlayManager.add(minimapOverlay);
 		overlayManager.add(pathOverlay);
@@ -523,6 +526,7 @@ public class B0atyGuidePlugin extends Plugin
 		overlayManager.remove(highlightOverlay);
 		overlayManager.remove(currentStepOverlay);
 		currentStepOverlay.setGuide(null);
+		dialogueHighlighter.setGuide(null);
 		overlayManager.remove(minimapOverlay);
 		overlayManager.remove(pathOverlay);
 		overlayManager.remove(withdrawOverlay);
@@ -749,8 +753,9 @@ public class B0atyGuidePlugin extends Plugin
 		if (questGuide.takeClosed()) { routeWatch.questClosed(); }
 		// The guide's own errand inside a quest keeps its marks: Quest Helper
 		// may be waiting on somebody else entirely.
-		final boolean quiet = questGuide.isGuiding() && step != null && step.isQuestStep()
-			&& (step.isQuestFollow() || step.getTarget() == null || step.getTarget().getIds().isEmpty());
+		final boolean quiet = questGuide.isGuiding() && step != null && (step.isQuestStep()
+			? step.isQuestFollow() || step.getTarget() == null || step.getTarget().getIds().isEmpty()
+			: step.getQuestLead() != null && !questWaits(step));
 		if (quiet == sceneTracker.isQuiet()) { return; }
 		sceneTracker.setQuiet(quiet);
 		if (quiet)
@@ -771,7 +776,15 @@ public class B0atyGuidePlugin extends Plugin
 		{
 			return null;
 		}
-		return step.isQuestStep() ? step.getQuestRun() : step.getQuestContext();
+		if (step.isQuestStep()) { return step.getQuestRun(); }
+		return questWaits(step) ? null : step.getQuestContext();
+	}
+
+	/** Whether the step's own thing is what to do now, and not the quest it is inside. */
+	private boolean questWaits(Step step)
+	{
+		return !QuestProgress.questLeads(guide, step, client::getVarbitValue,
+			client::getVarpValue, withdrawTracker.carried());
 	}
 
 	/** Cheap per-tick change check; only resolved selection changes send external requests. */
@@ -961,7 +974,8 @@ public class B0atyGuidePlugin extends Plugin
 		resolvedPanel = null;
 		if (step == null || guide == null
 			|| QuestProgress.explicitGoalSatisfied(guide, step, client::getVarbitValue,
-				client::getVarpValue, withdrawTracker.carried()))
+				client::getVarpValue, withdrawTracker.carried())
+			|| (!step.isQuestStep() && questWaits(step)))
 		{
 			return null;
 		}
@@ -1599,11 +1613,46 @@ public class B0atyGuidePlugin extends Plugin
 		if (!progressReady || section == null || var == null)
 		{
 			currentStepOverlay.setSideTasks(current, Collections.emptyList());
+			groundItems.setAlongside(Collections.emptySet());
 			return;
 		}
 		int value = var.isVarbit() ? client.getVarbitValue(var.getId()) : client.getVarpValue(var.getId());
-		currentStepOverlay.setSideTasks(current,
-			com.b0atyguide.progress.QuestSideTasks.visible(current, section.getSteps(), value, progress::isComplete));
+		final List<Step> tasks = QuestSideTasks.visible(current, section.getSteps(), value, progress::isComplete);
+		currentStepOverlay.setSideTasks(current, tasks);
+		followSideTasks(current, tasks, value);
+	}
+
+	/** Mark what errands beside the quest still want, and tick those that have it. */
+	private void followSideTasks(Step current, List<Step> tasks, int questValue)
+	{
+		final Set<Integer> wanted = new HashSet<>();
+		boolean ticked = false;
+		final ItemContainer inventory = client.getItemContainer(InventoryID.INV);
+		if (inventory != null && tasks.stream().anyMatch(QuestSideTasks::isWatched))
+		{
+			final Map<Integer, Integer> held = new HashMap<>();
+			tally(held, inventory);
+			final Map<Integer, Integer> carried = unnoted(held);
+			for (Step task : tasks)
+			{
+				if (!QuestSideTasks.isWatched(task)) { continue; }
+				if (!QuestSideTasks.isDone(task, questValue, carried))
+				{
+					for (ItemRef item : task.getPickUps()) { wanted.addAll(item.getIds()); }
+				}
+				else if (config.autoTickAcquired() && current == progress.firstIncompleteStep(guide))
+				{
+					progress.setComplete(task.getId(), true);
+					ticked = true;
+				}
+			}
+		}
+		groundItems.setAlongside(wanted);
+		if (ticked)
+		{
+			saveProgress();
+			selectCurrentStep();
+		}
 	}
 
 	/** A wanted item hit the floor -- the chicken's bones and feather. */

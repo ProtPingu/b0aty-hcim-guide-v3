@@ -25,20 +25,27 @@
 package com.b0atyguide.overlay;
 
 import com.b0atyguide.B0atyGuideConfig;
+import com.b0atyguide.data.Guide;
 import com.b0atyguide.data.QuestHelperSteps;
 import com.b0atyguide.data.SetupPart;
 import com.b0atyguide.data.Step;
 import java.util.Collections;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import javax.inject.Inject;
 import javax.inject.Singleton;
 import lombok.extern.slf4j.Slf4j;
+import net.runelite.api.Actor;
 import net.runelite.api.Client;
+import net.runelite.api.NPC;
+import net.runelite.api.NPCComposition;
 import net.runelite.api.gameval.InterfaceID;
 import net.runelite.api.widgets.JavaScriptCallback;
 import net.runelite.api.widgets.Widget;
+import net.runelite.api.widgets.WidgetModelType;
 
 /**
  * Colours the dialogue option the guide says to pick.
@@ -89,12 +96,22 @@ public class DialogueHighlighter
 	private String countingFor;
 	private String lastMenuDiagnostic;
 
+	private Guide guide;
+
+	/** The npc whose head was last in the chat box in this conversation, or -1. */
+	private int lastHead = -1;
+
 	@Inject
 	DialogueHighlighter(Client client, B0atyGuideConfig config, SceneTracker tracker)
 	{
 		this.client = client;
 		this.config = config;
 		this.tracker = tracker;
+	}
+
+	public void setGuide(Guide guide)
+	{
+		this.guide = guide;
 	}
 
 	/**
@@ -126,7 +143,17 @@ public class DialogueHighlighter
 		if (!open)
 		{
 			lastMenuDiagnostic = null;
-			shutFor = shutAfterTick(shutFor, talking());
+			final boolean talking = talking();
+			shutFor = shutAfterTick(shutFor, talking);
+			final Widget head = client.getWidget(InterfaceID.ChatLeft.HEAD);
+			if (!talking)
+			{
+				lastHead = -1;
+			}
+			else if (head != null && !head.isHidden() && head.getModelType() == WidgetModelType.NPC_CHATHEAD)
+			{
+				lastHead = head.getModelId();
+			}
 			return;
 		}
 
@@ -177,6 +204,7 @@ public class DialogueHighlighter
 				// is marked, and the numbers are no use for the rest of it.
 				ledByWords |= marked;
 				shutFor = 0;
+				if (!marked) { colourForPerson(options); }
 				return;
 			}
 		}
@@ -189,7 +217,7 @@ public class DialogueHighlighter
 		}
 		if (step == null || step.getDialogue().isEmpty())
 		{
-			diagnoseMenu(options, instruction, said);
+			if (!colourForPerson(options)) { diagnoseMenu(options, instruction, said); }
 			shutFor = 0;
 			return;
 		}
@@ -227,6 +255,41 @@ public class DialogueHighlighter
 			return;
 		}
 		colour(rows[due]);
+	}
+
+	/** Colour what the quests under way have to say to whoever this is, where the step sends the player to them. */
+	private boolean colourForPerson(Widget options)
+	{
+		final Set<Integer> who = guide == null ? Collections.emptySet()
+			: PersonAnswers.who(tracker.getStep(), talkingTo());
+		if (who.isEmpty()) { return false; }
+		final Set<String> said = PersonAnswers.of(who, guide.getQuestHelpers().values(), var -> var.isVarbit()
+			? client.getVarbitValue(var.getId()) : client.getVarpValue(var.getId()));
+		if (said.isEmpty()) { return false; }
+		final List<String> visible = new ArrayList<>();
+		visibleTexts(options.getChildren(), visible);
+		visibleTexts(options.getNestedChildren(), visible);
+		final String answer = PersonAnswers.only(visible, said);
+		return answer != null && colourMatching(options, Collections.singletonList(answer));
+	}
+
+	/** Every id of the npc being talked to: the one clicked, or failing that the last to speak. */
+	private Set<Integer> talkingTo()
+	{
+		final Set<Integer> ids = new HashSet<>();
+		final Actor facing = client.getLocalPlayer() == null ? null : client.getLocalPlayer().getInteracting();
+		if (facing instanceof NPC)
+		{
+			final NPC npc = (NPC) facing;
+			ids.add(npc.getId());
+			final NPCComposition now = npc.getTransformedComposition();
+			if (now != null) { ids.add(now.getId()); }
+		}
+		else if (lastHead != -1)
+		{
+			ids.add(lastHead);
+		}
+		return ids;
 	}
 
 	/**
@@ -396,5 +459,6 @@ public class DialogueHighlighter
 		shutFor = TICKS_UNTIL_OVER;
 		countingFor = null;
 		lastMenuDiagnostic = null;
+		lastHead = -1;
 	}
 }

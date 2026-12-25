@@ -494,10 +494,6 @@
       "name": "Disable level-up",
       "points": []
      },
-     "teleport": {
-      "via": "All Settings",
-      "ids": []
-     },
      "setup": [
       {
        "say": "In All Settings, set Level-up pop-up notifications to Disabled",
@@ -2129,23 +2125,24 @@
      "kind": "step",
      "text": "Head to the Wizards Tower",
      "target": {
-      "name": "Wizards Tower",
+      "name": "Leather boots",
       "names": [
-       "Wizards Tower"
+       "Leather boots"
       ],
-      "kind": "place",
-      "ids": [],
+      "kind": "item",
+      "ids": [
+       1061
+      ],
       "points": [
        [
-        3109,
-        3160,
+        3111,
+        3159,
         0
        ]
       ],
-      "wikiPage": "Wizards' Tower",
-      "confidence": "wiki-redirect",
-      "pointSource": "wiki",
-      "scattered": false
+      "confidence": "manual",
+      "scattered": false,
+      "borrowedFromNext": true
      },
      "destination": {
       "name": "Wizards' Tower",
@@ -2166,6 +2163,13 @@
       3114,
       3181,
       0
+     ],
+     "arrivesAlso": [
+      [
+       3111,
+       3159,
+       0
+      ]
      ]
     },
     {
@@ -4071,9 +4075,9 @@
       "ids": [],
       "points": [
        [
-        3188,
-        3220,
-        1
+        3222,
+        3218,
+        0
        ]
       ],
       "wikiPage": "Lumbridge",
@@ -5934,7 +5938,13 @@
       "bit": 9,
       "kind": "diary"
      },
-     "diaryTask": "1176:9"
+     "diaryTask": "1176:9",
+     "inventoryAction": {
+      "kind": "interact",
+      "highlightIds": [
+       526
+      ]
+     }
     },
     {
      "id": "38e84a687c",
@@ -6946,6 +6956,12 @@
          1929
         ]
        }
+      ]
+     },
+     "inventoryAction": {
+      "kind": "interact",
+      "highlightIds": [
+       1929
       ]
      },
      "journey": {
@@ -9960,23 +9976,25 @@
      "kind": "step",
      "text": "Head North-East to the Lumberyard",
      "target": {
-      "name": "Lumberyard",
+      "name": "Dying tree",
       "names": [
-       "Lumberyard"
+       "Dying tree"
       ],
-      "kind": "place",
-      "ids": [],
+      "kind": "object",
+      "ids": [
+       3648
+      ],
       "points": [
        [
-        3298,
-        3518,
+        3308,
+        3495,
         0
        ]
       ],
-      "wikiPage": "Lumber Yard",
-      "confidence": "wiki-redirect",
-      "pointSource": "wiki",
-      "scattered": false
+      "wikiPage": "Dying tree",
+      "confidence": "manual",
+      "scattered": false,
+      "borrowedFromNext": true
      },
      "destination": {
       "name": "Lumber Yard",
@@ -10007,6 +10025,11 @@
       [
        3302,
        3487,
+       0
+      ],
+      [
+       3308,
+       3495,
        0
       ]
      ]
@@ -13494,7 +13517,9 @@
       },
       {
        "name": "as many Uncut Rubies as possible",
-       "ids": []
+       "ids": [
+        1619
+       ]
       }
      ],
      "doneWhen": {
@@ -14695,9 +14720,9 @@
       "ids": [],
       "points": [
        [
-        3188,
-        3220,
-        1
+        3222,
+        3218,
+        0
        ]
       ],
       "wikiPage": "Lumbridge",
@@ -14745,8 +14770,8 @@
       "ids": [],
       "points": [
        [
-        3109,
-        3160,
+        3114,
+        3181,
         0
        ]
       ],
@@ -18000,7 +18025,13 @@
        "tag": "Falador Easy Diary",
        "diary": true
       }
-     ]
+     ],
+     "inventoryAction": {
+      "kind": "interact",
+      "highlightIds": [
+       1925
+      ]
+     }
     },
     {
      "id": "6acf05f580",
@@ -19297,8 +19328,8 @@
       "ids": [],
       "points": [
        [
-        3080,
-        3492,
+        3087,
+        3496,
         0
        ]
       ],
@@ -19528,9 +19559,9 @@
       "ids": [],
       "points": [
        [
-        2466,
-        3492,
-        1
+        2465,
+        3495,
+        0
        ]
       ],
       "wikiPage": "Grand Tree",
@@ -19880,6 +19911,11 @@
      ],
      "questHelper": "mourningsendparti",
      "collects": true,
+     "questSideTaskOf": "dea73557d9",
+     "questSideTaskUses": {
+      "count": 1,
+      "until": 6
+     },
      "questContext": "biohazard",
      "pickUps": [
       {
@@ -19953,13 +19989,17 @@
      ],
      "questHelper": "onesmallfavour",
      "collects": true,
+     "questSideTaskOf": "dea73557d9",
+     "questSideTaskUses": {
+      "count": 1,
+      "until": 4
+     },
      "questContext": "biohazard",
      "pickUps": [
       {
        "name": "Pigeon cage",
        "ids": [
-        424,
-        425
+        424
        ]
       }
      ],
@@ -20881,6 +20921,15 @@
         ]
        }
       ]
+     },
+     "inventoryAction": {
+      "kind": "interact",
+      "highlightIds": [
+       415,
+       416,
+       417
+      ],
+      "word": "Give"
      }
     },
     {
@@ -20890,22 +20939,25 @@
      "kind": "step",
      "text": "Head to Port Sarim",
      "target": {
-      "name": "Port Sarim",
+      "name": "Wydin",
       "names": [
-       "Port Sarim"
+       "Wydin"
       ],
-      "kind": "place",
-      "ids": [],
+      "kind": "npc",
+      "ids": [
+       2890
+      ],
       "points": [
        [
-        3029,
-        3221,
+        3013,
+        3207,
         0
        ]
       ],
-      "wikiPage": "Port Sarim",
-      "confidence": "wiki-exact",
+      "wikiPage": "Wydin",
+      "confidence": "linked",
       "pointSource": "wiki",
+      "borrowedFromNext": true,
       "scattered": false
      },
      "destination": {
@@ -20942,6 +20994,11 @@
       [
        3055,
        3245,
+       0
+      ],
+      [
+       3013,
+       3207,
        0
       ]
      ]
@@ -21238,6 +21295,12 @@
         10
        ]
       ]
+     },
+     "teleport": {
+      "via": "Falador teleport (tablet)",
+      "ids": [
+       8009
+      ]
      }
     },
     {
@@ -21324,6 +21387,17 @@
       ],
       "source": "manual"
      },
+     "questContext": "theknightssword",
+     "questLead": {
+      "untilHave": [
+       {
+        "name": "Blurite sword",
+        "ids": [
+         667
+        ]
+       }
+      ]
+     },
      "doneWhen": {
       "have": [
        {
@@ -21378,9 +21452,9 @@
       "ids": [],
       "points": [
        [
-        3188,
-        3220,
-        1
+        3222,
+        3218,
+        0
        ]
       ],
       "wikiPage": "Lumbridge",
@@ -21420,22 +21494,25 @@
      "kind": "step",
      "text": "Head to Al Kharid",
      "target": {
-      "name": "Al Kharid",
+      "name": "Chancellor Hassan",
       "names": [
-       "Al Kharid"
+       "Chancellor Hassan"
       ],
-      "kind": "place",
-      "ids": [],
+      "kind": "npc",
+      "ids": [
+       4285
+      ],
       "points": [
        [
-        3290,
-        3185,
-        1
+        3302,
+        3163,
+        0
        ]
       ],
-      "wikiPage": "Al Kharid",
-      "confidence": "wiki-exact",
+      "wikiPage": "Chancellor Hassan",
+      "confidence": "linked",
       "pointSource": "wiki",
+      "borrowedFromNext": true,
       "scattered": false
      },
      "destination": {
@@ -21457,6 +21534,13 @@
       3293,
       3163,
       0
+     ],
+     "arrivesAlso": [
+      [
+       3302,
+       3163,
+       0
+      ]
      ]
     },
     {
@@ -25061,9 +25145,9 @@
       "ids": [],
       "points": [
        [
-        2577,
-        3090,
-        2
+        2544,
+        3095,
+        0
        ]
       ],
       "wikiPage": "Yanille",
@@ -25916,23 +26000,41 @@
      "kind": "step",
      "text": "Head to Port Khazard",
      "target": {
-      "name": "Port Khazard",
+      "name": "Clay rocks",
       "names": [
-       "Port Khazard"
+       "Clay rocks"
       ],
-      "kind": "place",
-      "ids": [],
+      "kind": "object",
+      "ids": [
+       11362,
+       11363
+      ],
       "points": [
        [
-        2653,
-        3159,
+        2629,
+        3145,
+        0
+       ],
+       [
+        2629,
+        3143,
+        0
+       ],
+       [
+        2630,
+        3143,
+        0
+       ],
+       [
+        2632,
+        3139,
         0
        ]
       ],
-      "wikiPage": "Port Khazard",
-      "confidence": "wiki-exact",
-      "pointSource": "wiki",
-      "scattered": false
+      "wikiPage": "Clay rocks",
+      "confidence": "manual",
+      "scattered": false,
+      "borrowedFromNext": true
      },
      "destination": {
       "name": "Port Khazard",
@@ -25953,6 +26055,28 @@
       2653,
       3159,
       0
+     ],
+     "arrivesAlso": [
+      [
+       2629,
+       3145,
+       0
+      ],
+      [
+       2629,
+       3143,
+       0
+      ],
+      [
+       2630,
+       3143,
+       0
+      ],
+      [
+       2632,
+       3139,
+       0
+      ]
      ]
     },
     {
@@ -26517,16 +26641,15 @@
      "kind": "step",
      "text": "Buy 100 Soda ash + 100 Buckets of sand, 1x Glassblowing pipe, 20x Pineapples (Can also buy at Catherby/Lands End later if stock is bad)",
      "target": {
-      "name": "Soda",
+      "name": "Soda ash",
       "names": [
-       "Soda"
+       "Soda ash"
       ],
       "kind": "item",
       "ids": [
        1781
       ],
       "points": [],
-      "wikiPage": "Soda ash",
       "confidence": "wiki-redirect",
       "scattered": false
      },
@@ -27693,20 +27816,15 @@
       "ids": [],
       "points": [
        [
-        2533,
+        2520,
         3571,
-        0
-       ],
-       [
-        2593,
-        5280,
         0
        ]
       ],
       "wikiPage": "Barbarian Assault",
       "confidence": "wiki-exact",
       "pointSource": "wiki",
-      "scattered": true
+      "scattered": false
      },
      "destination": {
       "name": "Barbarian Assault",
@@ -28593,22 +28711,25 @@
      "kind": "step",
      "text": "Head South to East Ardougne",
      "target": {
-      "name": "Ardougne",
+      "name": "Bartender (Flying Horse Inn)",
       "names": [
-       "Ardougne"
+       "Bartender (Flying Horse Inn)"
       ],
-      "kind": "place",
-      "ids": [],
+      "kind": "npc",
+      "ids": [
+       1319
+      ],
       "points": [
        [
-        2570,
-        3300,
+        2574,
+        3323,
         0
        ]
       ],
-      "wikiPage": "Ardougne",
-      "confidence": "wiki-exact",
+      "wikiPage": "Bartender (Flying Horse Inn)",
+      "confidence": "linked",
       "pointSource": "wiki",
+      "borrowedFromNext": true,
       "scattered": false
      },
      "destination": {
@@ -28630,6 +28751,13 @@
       2664,
       3306,
       0
+     ],
+     "arrivesAlso": [
+      [
+       2574,
+       3323,
+       0
+      ]
      ]
     },
     {
@@ -28668,7 +28796,10 @@
       "talk": [
        "Bartender"
       ]
-     }
+     },
+     "answers": [
+      "I'm doing Alfred Grimhand's Barcrawl."
+     ]
     },
     {
      "id": "851ff6ea0b",
@@ -28929,7 +29060,15 @@
        ]
       ],
       "source": "manual"
-     }
+     },
+     "pickUps": [
+      {
+       "name": "bones",
+       "ids": [
+        526
+       ]
+      }
+     ]
     },
     {
      "id": "3dab9ac3e1",
@@ -30632,9 +30771,9 @@
       "ids": [],
       "points": [
        [
-        2577,
-        3090,
-        2
+        2544,
+        3095,
+        0
        ]
       ],
       "wikiPage": "Yanille",
@@ -30677,22 +30816,22 @@
      "kind": "step",
      "text": "Do the Barcrawl by talking to the Bartender in Dragon Inn Barcrawl step (4)",
      "target": {
-      "name": "Dragon Inn",
+      "name": "Bartender",
       "names": [
-       "Dragon Inn"
+       "Bartender"
       ],
-      "kind": "place",
-      "ids": [],
+      "kind": "npc",
+      "ids": [
+       1320
+      ],
       "points": [
        [
-        2553,
-        3080,
+        2556,
+        3079,
         0
        ]
       ],
-      "wikiPage": "Dragon Inn",
       "confidence": "linked",
-      "pointSource": "wiki",
       "scattered": false
      },
      "questHelper": "alfredgrimhandsbarcrawl",
@@ -30705,7 +30844,10 @@
       "talk": [
        "Bartender"
       ]
-     }
+     },
+     "answers": [
+      "I'm doing Alfred Grimhand's Barcrawl."
+     ]
     },
     {
      "id": "038cd4c986",
@@ -30863,7 +31005,10 @@
       "talk": [
        "Bartender"
       ]
-     }
+     },
+     "answers": [
+      "I'm doing Alfred Grimhand's Barcrawl."
+     ]
     },
     {
      "id": "4e32c297e5",
@@ -34584,8 +34729,8 @@
       "name": "Shipyard",
       "points": [
        [
-        2078,
-        2720,
+        3001,
+        3032,
         0
        ]
       ],
@@ -34593,7 +34738,7 @@
        "place"
       ],
       "ambiguous": false,
-      "source": "wiki/Shipyard"
+      "source": "the steps around it"
      }
     },
     {
@@ -35486,9 +35631,9 @@
       "ids": [],
       "points": [
        [
-        3188,
-        3220,
-        1
+        3222,
+        3218,
+        0
        ]
       ],
       "wikiPage": "Lumbridge",
@@ -36775,9 +36920,6 @@
      "kind": "step",
      "text": "Complete the Barcrawl at Port Sarim",
      "questHelper": "alfredgrimhandsbarcrawl",
-     "questStep": true,
-     "questFollow": true,
-     "questPart": "ALFRED_GRIMHANDS_BARCRAWL",
      "doneWhen": {
       "talk": [
        "Bartender"
@@ -36787,7 +36929,29 @@
        "id": 77,
        "value": 4096
       }
-     }
+     },
+     "target": {
+      "name": "Bartender",
+      "names": [
+       "Bartender"
+      ],
+      "kind": "npc",
+      "ids": [
+       1313
+      ],
+      "points": [
+       [
+        3046,
+        3257,
+        0
+       ]
+      ],
+      "confidence": "linked",
+      "scattered": false
+     },
+     "answers": [
+      "I'm doing Alfred Grimhand's Barcrawl."
+     ]
     },
     {
      "id": "998f1d445f",
@@ -38005,8 +38169,12 @@
       ]
      ],
      "questDoneAt": 1,
-     "questDoneAtPanel": 7,
-     "questPart": "CLIENT_OF_KOUREND"
+     "questPart": "CLIENT_OF_KOUREND",
+     "doneWhen": {
+      "talk": [
+       "Regath"
+      ]
+     }
     },
     {
      "id": "1d5ae4c921",
@@ -38777,6 +38945,10 @@
       "source": "wiki/Arceuus"
      },
      "questHelper": "clientofkourend",
+     "questContext": "clientofkourend",
+     "questLead": {
+      "until": 5
+     },
      "doneWhen": {
       "have": [
        {
@@ -40499,23 +40671,24 @@
      "kind": "step",
      "text": "Head to Aldarin",
      "target": {
-      "name": "Aldarin",
+      "name": "Patzi",
       "names": [
-       "Aldarin"
+       "Patzi"
       ],
-      "kind": "place",
-      "ids": [],
+      "kind": "npc",
+      "ids": [
+       13818
+      ],
       "points": [
        [
-        1391,
-        2935,
+        1414,
+        2937,
         0
        ]
       ],
-      "wikiPage": "Aldarin",
-      "confidence": "wiki-exact",
-      "pointSource": "wiki",
-      "scattered": false
+      "confidence": "linked",
+      "scattered": false,
+      "borrowedFromNext": true
      },
      "destination": {
       "name": "Aldarin",
@@ -40546,6 +40719,11 @@
       [
        1455,
        2968,
+       0
+      ],
+      [
+       1414,
+       2937,
        0
       ]
      ]
@@ -41150,9 +41328,6 @@
      "kind": "step",
      "text": "Complete the Barcrawl at Musa Point",
      "questHelper": "alfredgrimhandsbarcrawl",
-     "questStep": true,
-     "questFollow": true,
-     "questPart": "ALFRED_GRIMHANDS_BARCRAWL",
      "doneWhen": {
       "talk": [
        "Zembo"
@@ -41162,7 +41337,29 @@
        "id": 77,
        "value": 5120
       }
-     }
+     },
+     "target": {
+      "name": "Zembo",
+      "names": [
+       "Zembo"
+      ],
+      "kind": "npc",
+      "ids": [
+       13655
+      ],
+      "points": [
+       [
+        2927,
+        3144,
+        0
+       ]
+      ],
+      "confidence": "linked",
+      "scattered": false
+     },
+     "answers": [
+      "I'm doing Alfred Grimhand's barcrawl."
+     ]
     },
     {
      "id": "500488e3c1",
@@ -43596,9 +43793,16 @@
      ],
      "questHelper": "merlinscrystal",
      "questStep": true,
-     "questDoneAt": 4,
-     "questDoneAtPanel": 15,
-     "questPart": "MERLINS_CRYSTAL"
+     "questPart": "MERLINS_CRYSTAL",
+     "questStopItems": [
+      {
+       "name": "Bat bones",
+       "count": 1,
+       "ids": [
+        530
+       ]
+      }
+     ]
     },
     {
      "id": "00fee899ca",
@@ -44741,9 +44945,6 @@
      "kind": "step",
      "text": "Complete the Barcrawl during the quest",
      "questHelper": "alfredgrimhandsbarcrawl",
-     "questStep": true,
-     "questFollow": true,
-     "questPart": "ALFRED_GRIMHANDS_BARCRAWL",
      "doneWhen": {
       "talk": [
        "Bartender"
@@ -44753,7 +44954,29 @@
        "id": 77,
        "value": 5376
       }
-     }
+     },
+     "target": {
+      "name": "Bartender",
+      "names": [
+       "Bartender"
+      ],
+      "kind": "npc",
+      "ids": [
+       1318
+      ],
+      "points": [
+       [
+        2690,
+        3494,
+        0
+       ]
+      ],
+      "confidence": "linked",
+      "scattered": false
+     },
+     "answers": [
+      "I'm doing Alfred Grimhand's Barcrawl."
+     ]
     },
     {
      "id": "a105dbea91",
@@ -44771,7 +44994,9 @@
      "items": [
       {
        "name": "stew during the quest also",
-       "ids": []
+       "ids": [
+        2003
+       ]
       }
      ],
      "tags": [
@@ -44860,8 +45085,8 @@
       "ids": [],
       "points": [
        [
-        2814,
-        3443,
+        2802,
+        3449,
         0
        ]
       ],
@@ -45460,9 +45685,9 @@
       "ids": [],
       "points": [
        [
-        3188,
-        3220,
-        1
+        3222,
+        3218,
+        0
        ]
       ],
       "wikiPage": "Lumbridge",
@@ -45510,9 +45735,9 @@
       "ids": [],
       "points": [
        [
-        3290,
-        3185,
-        1
+        3293,
+        3163,
+        0
        ]
       ],
       "wikiPage": "Al Kharid",
@@ -45626,7 +45851,9 @@
      "items": [
       {
        "name": "Khardian Headpiece",
-       "ids": []
+       "ids": [
+        4591
+       ]
       },
       {
        "name": "Fake Beard",
@@ -50916,9 +51143,9 @@
       "ids": [],
       "points": [
        [
-        3188,
-        3220,
-        1
+        3222,
+        3218,
+        0
        ]
       ],
       "wikiPage": "Lumbridge",
@@ -52286,22 +52513,26 @@
      "kind": "step",
      "text": "Head South to Al Kharid",
      "target": {
-      "name": "Al Kharid",
+      "name": "Ali Morrisane",
       "names": [
-       "Al Kharid"
+       "Ali Morrisane"
       ],
-      "kind": "place",
-      "ids": [],
+      "kind": "npc",
+      "ids": [
+       3533,
+       4585
+      ],
       "points": [
        [
-        3290,
-        3185,
-        1
+        3304,
+        3211,
+        0
        ]
       ],
-      "wikiPage": "Al Kharid",
-      "confidence": "wiki-exact",
+      "wikiPage": "Ali Morrisane",
+      "confidence": "linked",
       "pointSource": "wiki",
+      "borrowedFromNext": true,
       "scattered": false
      },
      "destination": {
@@ -52323,6 +52554,13 @@
       3293,
       3163,
       0
+     ],
+     "arrivesAlso": [
+      [
+       3304,
+       3211,
+       0
+      ]
      ]
     },
     {
@@ -53544,23 +53782,50 @@
      "kind": "step",
      "text": "Head to Pollnivneach",
      "target": {
-      "name": "Pollnivneach",
+      "name": "Bandit (bearded)",
       "names": [
-       "Pollnivneach"
+       "Bandit (bearded)"
       ],
-      "kind": "place",
-      "ids": [],
+      "kind": "npc",
+      "ids": [
+       736,
+       737
+      ],
       "points": [
        [
-        3358,
-        2974,
+        3354,
+        2987,
+        0
+       ],
+       [
+        3354,
+        2994,
+        0
+       ],
+       [
+        3354,
+        3000,
+        0
+       ],
+       [
+        3357,
+        3001,
+        0
+       ],
+       [
+        3360,
+        2999,
+        0
+       ],
+       [
+        3362,
+        2988,
         0
        ]
       ],
-      "wikiPage": "Pollnivneach",
-      "confidence": "wiki-exact",
-      "pointSource": "wiki",
-      "scattered": false
+      "confidence": "manual",
+      "scattered": false,
+      "borrowedFromNext": true
      },
      "destination": {
       "name": "Pollnivneach",
@@ -53581,6 +53846,38 @@
       3340,
       3004,
       0
+     ],
+     "arrivesAlso": [
+      [
+       3354,
+       2987,
+       0
+      ],
+      [
+       3354,
+       2994,
+       0
+      ],
+      [
+       3354,
+       3000,
+       0
+      ],
+      [
+       3357,
+       3001,
+       0
+      ],
+      [
+       3360,
+       2999,
+       0
+      ],
+      [
+       3362,
+       2988,
+       0
+      ]
      ]
     },
     {
@@ -56600,6 +56897,10 @@
         6
        ]
       ]
+     },
+     "spell": {
+      "name": "ARDOUGNE_TELEPORT",
+      "widget": 14286892
      }
     },
     {
@@ -58137,28 +58438,29 @@
      "kind": "step",
      "text": "Complete the Barcrawl in Rising Sun Inn",
      "target": {
-      "name": "Rising Sun Inn",
+      "name": "Kaylee",
       "names": [
-       "Rising Sun Inn"
+       "Kaylee",
+       "Emily",
+       "Tina"
       ],
-      "kind": "place",
-      "ids": [],
+      "kind": "npc",
+      "ids": [
+       1316,
+       1315,
+       1317
+      ],
       "points": [
        [
-        2955,
-        3379,
+        2956,
+        3370,
         0
        ]
       ],
-      "wikiPage": "Rising Sun Inn",
       "confidence": "linked",
-      "pointSource": "wiki",
       "scattered": false
      },
      "questHelper": "alfredgrimhandsbarcrawl",
-     "questStep": true,
-     "questFollow": true,
-     "questPart": "ALFRED_GRIMHANDS_BARCRAWL",
      "doneWhen": {
       "talk": [
        "Kaylee",
@@ -58170,7 +58472,10 @@
        "id": 77,
        "value": 6144
       }
-     }
+     },
+     "answers": [
+      "I'm doing Alfred Grimhand's barcrawl."
+     ]
     },
     {
      "id": "30b5453a66",
@@ -58279,6 +58584,10 @@
         10
        ]
       ]
+     },
+     "spell": {
+      "name": "TELEPORT_TO_YOUR_HOUSE",
+      "widget": 14286882
      }
     },
     {
@@ -58450,9 +58759,8 @@
      ],
      "questHelper": "merlinscrystal",
      "questStep": true,
-     "questDoneAt": 6,
-     "questDoneAtPanel": 28,
-     "questPart": "MERLINS_CRYSTAL"
+     "questPart": "MERLINS_CRYSTAL",
+     "questStopUnresolved": true
     },
     {
      "id": "cb27f46d88",
@@ -58568,8 +58876,8 @@
       "ids": [],
       "points": [
        [
-        2758,
-        3507,
+        2757,
+        3477,
         0
        ]
       ],
@@ -59404,8 +59712,8 @@
       "ids": [],
       "points": [
        [
-        3210,
-        3448,
+        3213,
+        3424,
         0
        ]
       ],
@@ -61503,6 +61811,10 @@
       "scattered": false
      },
      "questHelper": "alfredgrimhandsbarcrawl",
+     "questContext": "priestinperil",
+     "questLead": {
+      "until": 3
+     },
      "questFinish": [
       "ALFRED_GRIMHANDS_BARCRAWL"
      ],
@@ -61545,6 +61857,10 @@
       "talk": [
        "King Roald"
       ]
+     },
+     "spell": {
+      "name": "VARROCK_TELEPORT",
+      "widget": 14286874
      }
     },
     {
@@ -63100,9 +63416,9 @@
       "ids": [],
       "points": [
        [
-        3188,
-        3220,
-        1
+        3222,
+        3218,
+        0
        ]
       ],
       "wikiPage": "Lumbridge",
@@ -64490,7 +64806,14 @@
        "tag": "Lumbridge Easy Diary",
        "diary": true
       }
-     ]
+     ],
+     "inventoryAction": {
+      "kind": "interact",
+      "highlightIds": [
+       590,
+       1521
+      ]
+     }
     },
     {
      "id": "65f1a1edcc",
@@ -65306,7 +65629,52 @@
      "items": [
       {
        "name": "seeds",
-       "ids": []
+       "ids": [
+        5096,
+        5097,
+        5098,
+        5099,
+        5100,
+        5101,
+        5102,
+        5103,
+        5104,
+        5105,
+        5106,
+        5280,
+        5281,
+        5282,
+        5291,
+        5292,
+        5293,
+        5294,
+        5295,
+        5296,
+        5297,
+        5298,
+        5299,
+        5300,
+        5301,
+        5302,
+        5303,
+        5304,
+        5305,
+        5306,
+        5307,
+        5308,
+        5309,
+        5310,
+        5311,
+        5318,
+        5319,
+        5320,
+        5321,
+        5322,
+        5323,
+        5324,
+        22873,
+        22879
+       ]
       }
      ],
      "doneWhen": {
@@ -66743,8 +67111,8 @@
       "ids": [],
       "points": [
        [
-        3210,
-        3448,
+        3213,
+        3424,
         0
        ]
       ],
@@ -67161,13 +67529,8 @@
       "ids": [],
       "points": [
        [
-        3000,
-        3360,
-        0
-       ],
-       [
-        2966,
-        3395,
+        2965,
+        3381,
         0
        ]
       ],
@@ -67267,9 +67630,9 @@
       "ids": [],
       "points": [
        [
-        3188,
-        3220,
-        1
+        3222,
+        3218,
+        0
        ]
       ],
       "wikiPage": "Lumbridge",
@@ -68681,6 +69044,12 @@
         ]
        }
       ]
+     },
+     "inventoryAction": {
+      "kind": "interact",
+      "highlightIds": [
+       952
+      ]
      }
     },
     {
@@ -68709,10 +69078,6 @@
      "destination": {
       "name": "Fishing Contest",
       "points": []
-     },
-     "teleport": {
-      "via": "Slimy Eel: Sea Slug",
-      "ids": []
      },
      "questHelper": "fishingcontest",
      "tip": "above"
@@ -70113,9 +70478,9 @@
       "ids": [],
       "points": [
        [
-        3188,
-        3220,
-        1
+        3222,
+        3218,
+        0
        ]
       ],
       "wikiPage": "Lumbridge",
@@ -70519,8 +70884,8 @@
       "ids": [],
       "points": [
        [
-        2570,
-        3300,
+        2664,
+        3306,
         0
        ]
       ],
@@ -75212,13 +75577,8 @@
       "ids": [],
       "points": [
        [
-        3000,
-        3360,
-        0
-       ],
-       [
-        2966,
-        3395,
+        2965,
+        3381,
         0
        ]
       ],
@@ -76028,9 +76388,9 @@
       "ids": [],
       "points": [
        [
-        3188,
-        3220,
-        1
+        3222,
+        3218,
+        0
        ]
       ],
       "wikiPage": "Lumbridge",
@@ -76111,13 +76471,8 @@
       "ids": [],
       "points": [
        [
-        3000,
-        3360,
-        0
-       ],
-       [
-        2966,
-        3395,
+        2965,
+        3381,
         0
        ]
       ],
@@ -77102,7 +77457,13 @@
        "tag": "Kourend Easy Diary",
        "diary": true
       }
-     ]
+     ],
+     "inventoryAction": {
+      "kind": "interact",
+      "highlightIds": [
+       952
+      ]
+     }
     },
     {
      "id": "4b553d5eed",
@@ -78078,12 +78439,6 @@
       "name": "Run North",
       "points": []
      },
-     "teleport": {
-      "via": "Ardougne: Ardy Cloak 1",
-      "ids": [
-       13121
-      ]
-     },
      "tip": "above"
     },
     {
@@ -78106,12 +78461,6 @@
       ],
       "ambiguous": false,
       "source": "runelite/FairyRingLocation"
-     },
-     "teleport": {
-      "via": "Hosidius: Ardy Cloak 1",
-      "ids": [
-       13121
-      ]
      },
      "fairyRing": "AKR",
      "tip": "above"
@@ -78871,8 +79220,8 @@
       "ids": [],
       "points": [
        [
-        3210,
-        3448,
+        3213,
+        3424,
         0
        ]
       ],
@@ -81114,16 +81463,15 @@
      "kind": "step",
      "text": "Buy 10 Limestone bricks from the Stonemason Shop [Fremennik Easy Diary][Song of the Elves]",
      "target": {
-      "name": "Limestone",
+      "name": "Limestone bricks",
       "names": [
-       "Limestone"
+       "Limestone bricks"
       ],
       "kind": "item",
       "ids": [
-       3211
+       3420
       ],
       "points": [],
-      "wikiPage": "Limestone",
       "confidence": "wiki-exact",
       "scattered": false
      },
@@ -85216,7 +85564,11 @@
       2662,
       3305,
       0
-     ]
+     ],
+     "spell": {
+      "name": "ARDOUGNE_TELEPORT",
+      "widget": 14286892
+     }
     },
     {
      "id": "fcfa1d779a",
@@ -88326,8 +88678,8 @@
       "ids": [],
       "points": [
        [
-        2758,
-        3507,
+        2757,
+        3477,
         0
        ]
       ],
@@ -88569,19 +88921,6 @@
       ],
       "ambiguous": false,
       "source": "runelite/TeleportLocationData"
-     },
-     "teleport": {
-      "via": "Birdhouse Run Method: Duelling Ring",
-      "ids": [
-       2566,
-       2564,
-       2562,
-       2560,
-       2558,
-       2556,
-       2554,
-       2552
-      ]
      },
      "minigame": "Tithe Farm",
      "tip": "above"
@@ -89155,8 +89494,8 @@
       "ids": [],
       "points": [
        [
-        3210,
-        3448,
+        3213,
+        3424,
         0
        ]
       ],
@@ -90129,6 +90468,12 @@
         "Flower Patch"
        ]
       }
+     },
+     "inventoryAction": {
+      "kind": "interact",
+      "highlightIds": [
+       5100
+      ]
      }
     },
     {
@@ -90920,7 +91265,7 @@
       "points": [
        [
         1249,
-        3737,
+        3717,
         0
        ]
       ],
@@ -91331,6 +91676,10 @@
        "id": 4774,
        "value": 4
       }
+     },
+     "spell": {
+      "name": "CAMELOT_TELEPORT",
+      "widget": 14286885
      }
     },
     {
@@ -91372,6 +91721,10 @@
        "id": 4774,
        "value": 4
       }
+     },
+     "spell": {
+      "name": "ARDOUGNE_TELEPORT",
+      "widget": 14286892
      }
     },
     {
@@ -91413,6 +91766,10 @@
        "id": 4774,
        "value": 4
       }
+     },
+     "spell": {
+      "name": "FALADOR_TELEPORT",
+      "widget": 14286880
      }
     },
     {
@@ -92201,6 +92558,12 @@
         ]
        }
       ]
+     },
+     "inventoryAction": {
+      "kind": "interact",
+      "highlightIds": [
+       952
+      ]
      }
     },
     {
@@ -92235,7 +92598,13 @@
        "tag": "Kandarin Easy Diary",
        "diary": true
       }
-     ]
+     ],
+     "inventoryAction": {
+      "kind": "interact",
+      "highlightIds": [
+       5306
+      ]
+     }
     },
     {
      "id": "7b03f4e4d0",
@@ -92523,9 +92892,9 @@
       "ids": [],
       "points": [
        [
-        3188,
-        3220,
-        1
+        3222,
+        3218,
+        0
        ]
       ],
       "wikiPage": "Lumbridge",
@@ -92573,8 +92942,8 @@
       "ids": [],
       "points": [
        [
-        3114,
-        3331,
+        3108,
+        3352,
         0
        ]
       ],
@@ -92667,8 +93036,8 @@
       "ids": [],
       "points": [
        [
-        2570,
-        3300,
+        2664,
+        3306,
         0
        ]
       ],
@@ -93184,6 +93553,10 @@
        ]
       ],
       "source": "manual"
+     },
+     "questContext": "holygrail",
+     "questLead": {
+      "until": 9
      },
      "doneWhen": {
       "at": [
@@ -94468,8 +94841,8 @@
       "ids": [],
       "points": [
        [
-        3210,
-        3448,
+        3213,
+        3424,
         0
        ]
       ],
@@ -95150,23 +95523,24 @@
      "kind": "step",
      "text": "Head to Barbarian Village",
      "target": {
-      "name": "Barbarian Village",
+      "name": "Fishing spot",
       "names": [
-       "Barbarian Village"
+       "Rod Fishing spot"
       ],
-      "kind": "place",
-      "ids": [],
+      "kind": "npc",
+      "ids": [
+       1526
+      ],
       "points": [
        [
-        3080,
-        3427,
+        3106,
+        3428,
         0
        ]
       ],
-      "wikiPage": "Barbarian Village",
-      "confidence": "wiki-exact",
-      "pointSource": "wiki",
-      "scattered": false
+      "confidence": "manual",
+      "scattered": false,
+      "borrowedFromNext": true
      },
      "destination": {
       "name": "Barbarian Village",
@@ -95192,6 +95566,11 @@
       [
        3109,
        3415,
+       0
+      ],
+      [
+       3106,
+       3428,
        0
       ]
      ]
@@ -96376,6 +96755,19 @@
         12
        ]
       ]
+     },
+     "teleport": {
+      "via": "Ring of dueling",
+      "ids": [
+       2552,
+       2554,
+       2556,
+       2558,
+       2560,
+       2562,
+       2564,
+       2566
+      ]
      }
     },
     {
@@ -96570,8 +96962,8 @@
       "ids": [],
       "points": [
        [
-        3210,
-        3448,
+        3213,
+        3424,
         0
        ]
       ],
@@ -96742,6 +97134,19 @@
         0,
         10
        ]
+      ]
+     },
+     "teleport": {
+      "via": "Ring of dueling",
+      "ids": [
+       2552,
+       2554,
+       2556,
+       2558,
+       2560,
+       2562,
+       2564,
+       2566
       ]
      }
     },
@@ -97011,6 +97416,10 @@
        ]
       ],
       "source": "manual"
+     },
+     "spell": {
+      "name": "CAMELOT_TELEPORT",
+      "widget": 14286885
      }
     }
    ]
@@ -98244,9 +98653,9 @@
       "ids": [],
       "points": [
        [
-        3188,
-        3220,
-        1
+        3222,
+        3218,
+        0
        ]
       ],
       "wikiPage": "Lumbridge",
@@ -98461,13 +98870,8 @@
       "ids": [],
       "points": [
        [
-        3000,
-        3360,
-        0
-       ],
-       [
-        2966,
-        3395,
+        2965,
+        3381,
         0
        ]
       ],
@@ -98569,13 +98973,8 @@
       "ids": [],
       "points": [
        [
-        3000,
-        3360,
-        0
-       ],
-       [
-        2966,
-        3395,
+        2965,
+        3381,
         0
        ]
       ],
@@ -99105,13 +99504,8 @@
       "ids": [],
       "points": [
        [
-        3000,
-        3360,
-        0
-       ],
-       [
-        2966,
-        3395,
+        2965,
+        3381,
         0
        ]
       ],
@@ -100052,8 +100446,8 @@
       "ids": [],
       "points": [
        [
-        2758,
-        3507,
+        2757,
+        3477,
         0
        ]
       ],
@@ -101022,7 +101416,14 @@
        "tag": "Fremennik Easy Diary",
        "diary": true
       }
-     ]
+     ],
+     "inventoryAction": {
+      "kind": "interact",
+      "highlightIds": [
+       590,
+       1521
+      ]
+     }
     },
     {
      "id": "25410eb45a",
@@ -101061,6 +101462,12 @@
       ],
       "confidence": "manual",
       "scattered": false
+     },
+     "inventoryAction": {
+      "kind": "interact",
+      "highlightIds": [
+       1925
+      ]
      }
     },
     {
@@ -103299,20 +103706,15 @@
       "ids": [],
       "points": [
        [
-        2533,
+        2520,
         3571,
-        0
-       ],
-       [
-        2593,
-        5280,
         0
        ]
       ],
       "wikiPage": "Barbarian Assault",
       "confidence": "wiki-exact",
       "pointSource": "wiki",
-      "scattered": true
+      "scattered": false
      },
      "destination": {
       "name": "Barbarian Assault",
@@ -103345,7 +103747,20 @@
        3569,
        0
       ]
-     ]
+     ],
+     "teleport": {
+      "via": "Games necklace",
+      "ids": [
+       3853,
+       3855,
+       3857,
+       3859,
+       3861,
+       3863,
+       3865,
+       3867
+      ]
+     }
     },
     {
      "id": "9dfa1e4184",
@@ -103394,6 +103809,19 @@
          463
         ]
        }
+      ]
+     },
+     "inventoryAction": {
+      "kind": "interact",
+      "highlightIds": [
+       456,
+       457,
+       458,
+       459,
+       460,
+       461,
+       462,
+       463
       ]
      }
     },
@@ -104224,10 +104652,6 @@
       "name": "Stiletto Fortre",
       "points": []
      },
-     "teleport": {
-      "via": "Mould Order: Flamberge Blade",
-      "ids": []
-     },
      "tip": "above"
     },
     {
@@ -104863,7 +105287,15 @@
         "count": 3
        }
       ]
-     }
+     },
+     "pickUps": [
+      {
+       "name": "Logs",
+       "ids": [
+        1511
+       ]
+      }
+     ]
     },
     {
      "id": "c665fb95cb",
@@ -105054,7 +105486,15 @@
        ]
       ],
       "source": "manual"
-     }
+     },
+     "pickUps": [
+      {
+       "name": "Logs",
+       "ids": [
+        1511
+       ]
+      }
+     ]
     },
     {
      "id": "089f25baf7",
@@ -105071,8 +105511,8 @@
       "ids": [],
       "points": [
        [
-        2407,
-        3105,
+        2441,
+        3091,
         0
        ]
       ],
@@ -105100,7 +105540,20 @@
       2441,
       3091,
       0
-     ]
+     ],
+     "teleport": {
+      "via": "Ring of dueling",
+      "ids": [
+       2552,
+       2554,
+       2556,
+       2558,
+       2560,
+       2562,
+       2564,
+       2566
+      ]
+     }
     },
     {
      "id": "1e5c2233b1",
@@ -105912,8 +106365,8 @@
       "ids": [],
       "points": [
        [
-        3210,
-        3448,
+        3213,
+        3424,
         0
        ]
       ],
@@ -106683,6 +107136,12 @@
          6745
         ]
        }
+      ]
+     },
+     "inventoryAction": {
+      "kind": "interact",
+      "highlightIds": [
+       233
       ]
      }
     },
@@ -107705,9 +108164,9 @@
       "ids": [],
       "points": [
        [
-        3188,
-        3220,
-        1
+        3222,
+        3218,
+        0
        ]
       ],
       "wikiPage": "Lumbridge",
@@ -107961,13 +108420,8 @@
       "ids": [],
       "points": [
        [
-        3000,
-        3360,
-        0
-       ],
-       [
-        2966,
-        3395,
+        2965,
+        3381,
         0
        ]
       ],
@@ -108211,7 +108665,14 @@
        "tag": "Falador Medium Diary",
        "diary": true
       }
-     ]
+     ],
+     "inventoryAction": {
+      "kind": "interact",
+      "highlightIds": [
+       590,
+       1519
+      ]
+     }
     },
     {
      "id": "0b7a287c4e",
@@ -108294,8 +108755,8 @@
       "ids": [],
       "points": [
        [
-        2570,
-        3300,
+        2664,
+        3306,
         0
        ]
       ],
@@ -108919,8 +109380,8 @@
       "ids": [],
       "points": [
        [
-        2758,
-        3507,
+        2757,
+        3477,
         0
        ]
       ],
@@ -110062,8 +110523,8 @@
       "ids": [],
       "points": [
        [
-        2758,
-        3507,
+        2757,
+        3477,
         0
        ]
       ],
@@ -110674,8 +111135,8 @@
       "ids": [],
       "points": [
        [
-        3210,
-        3448,
+        3213,
+        3424,
         0
        ]
       ],
@@ -112578,13 +113039,8 @@
       "ids": [],
       "points": [
        [
-        3000,
-        3360,
-        0
-       ],
-       [
-        2966,
-        3395,
+        2965,
+        3381,
         0
        ]
       ],
@@ -112992,9 +113448,9 @@
       "ids": [],
       "points": [
        [
-        3188,
-        3220,
-        1
+        3222,
+        3218,
+        0
        ]
       ],
       "wikiPage": "Lumbridge",
@@ -113096,9 +113552,9 @@
       "ids": [],
       "points": [
        [
-        3188,
-        3220,
-        1
+        3222,
+        3218,
+        0
        ]
       ],
       "wikiPage": "Lumbridge",
@@ -116250,6 +116706,12 @@
         ]
        }
       ]
+     },
+     "inventoryAction": {
+      "kind": "interact",
+      "highlightIds": [
+       952
+      ]
      }
     },
     {
@@ -116259,22 +116721,25 @@
      "kind": "step",
      "text": "Return to Port Phasmatys",
      "target": {
-      "name": "Port Phasmatys",
+      "name": "Ak-Haranu",
       "names": [
-       "Port Phasmatys"
+       "Ak-Haranu"
       ],
-      "kind": "place",
-      "ids": [],
+      "kind": "npc",
+      "ids": [
+       2989
+      ],
       "points": [
        [
-        3703,
-        3487,
+        3690,
+        3497,
         0
        ]
       ],
-      "wikiPage": "Port Phasmatys",
-      "confidence": "wiki-exact",
+      "wikiPage": "Ak-Haranu",
+      "confidence": "linked",
       "pointSource": "wiki",
+      "borrowedFromNext": true,
       "scattered": false
      },
      "destination": {
@@ -116316,7 +116781,14 @@
        3487,
        0
       ]
-     }
+     },
+     "arrivesAlso": [
+      [
+       3690,
+       3497,
+       0
+      ]
+     ]
     },
     {
      "id": "84b88caee0",
@@ -118325,8 +118797,8 @@
       "ids": [],
       "points": [
        [
-        3210,
-        3448,
+        3213,
+        3424,
         0
        ]
       ],
@@ -118367,22 +118839,25 @@
      "kind": "step",
      "text": "Head to Barbarian Village",
      "target": {
-      "name": "Barbarian Village",
+      "name": "Checkal",
       "names": [
-       "Barbarian Village"
+       "Checkal"
       ],
-      "kind": "place",
-      "ids": [],
+      "kind": "npc",
+      "ids": [
+       10657
+      ],
       "points": [
        [
-        3080,
-        3427,
+        3087,
+        3415,
         0
        ]
       ],
-      "wikiPage": "Barbarian Village",
-      "confidence": "wiki-exact",
+      "wikiPage": "Checkal",
+      "confidence": "linked",
       "pointSource": "wiki",
+      "borrowedFromNext": true,
       "scattered": false
      },
      "destination": {
@@ -118408,6 +118883,11 @@
      "arrivesAlso": [
       [
        3109,
+       3415,
+       0
+      ],
+      [
+       3087,
        3415,
        0
       ]
@@ -118877,6 +119357,19 @@
       ],
       "constant": "LADDER",
       "source": "map"
+     },
+     "inventoryAction": {
+      "kind": "interact",
+      "highlightIds": [
+       456,
+       457,
+       458,
+       459,
+       460,
+       461,
+       462,
+       463
+      ]
      }
     },
     {
@@ -119856,13 +120349,8 @@
       "ids": [],
       "points": [
        [
-        3000,
-        3360,
-        0
-       ],
-       [
-        2966,
-        3395,
+        2965,
+        3381,
         0
        ]
       ],
@@ -120120,6 +120608,10 @@
         8
        ]
       ]
+     },
+     "spell": {
+      "name": "TELEPORT_TO_YOUR_HOUSE",
+      "widget": 14286882
      }
     },
     {
@@ -120201,23 +120693,24 @@
      "kind": "step",
      "text": "Head South to Nardah",
      "target": {
-      "name": "Nardah",
+      "name": "Awusah",
       "names": [
-       "Nardah"
+       "Awusah"
       ],
-      "kind": "place",
-      "ids": [],
+      "kind": "npc",
+      "ids": [
+       4756
+      ],
       "points": [
        [
-        3427,
-        2911,
+        3443,
+        2915,
         0
        ]
       ],
-      "wikiPage": "Nardah",
-      "confidence": "wiki-exact",
-      "pointSource": "wiki",
-      "scattered": false
+      "confidence": "linked",
+      "scattered": false,
+      "borrowedFromNext": true
      },
      "destination": {
       "name": "Nardah",
@@ -120243,6 +120736,11 @@
       [
        3401,
        2918,
+       0
+      ],
+      [
+       3443,
+       2915,
        0
       ]
      ]
@@ -121302,8 +121800,8 @@
       "ids": [],
       "points": [
        [
-        2570,
-        3300,
+        2664,
+        3306,
         0
        ]
       ],
@@ -122240,22 +122738,42 @@
      "kind": "step",
      "text": "Head to Canifis",
      "target": {
-      "name": "Canifis",
+      "name": "Vanstrom Klause",
       "names": [
-       "Canifis"
+       "Vanstrom Klause"
       ],
-      "kind": "place",
-      "ids": [],
+      "kind": "npc",
+      "ids": [
+       5056,
+       3733,
+       8238,
+       3734,
+       3735,
+       3736,
+       3737,
+       3738,
+       3739,
+       8239,
+       8240,
+       9566,
+       9567,
+       9568,
+       9569,
+       9570,
+       9571,
+       9632
+      ],
       "points": [
        [
-        3493,
-        3488,
+        3503,
+        3477,
         0
        ]
       ],
-      "wikiPage": "Canifis",
-      "confidence": "wiki-exact",
+      "wikiPage": "Vanstrom Klause",
+      "confidence": "linked",
       "pointSource": "wiki",
+      "borrowedFromNext": true,
       "scattered": false
      },
      "destination": {
@@ -122277,6 +122795,13 @@
       3493,
       3488,
       0
+     ],
+     "arrivesAlso": [
+      [
+       3503,
+       3477,
+       0
+      ]
      ]
     },
     {
@@ -122398,22 +122923,25 @@
      "kind": "step",
      "text": "Head to Morton",
      "target": {
-      "name": "Morton",
+      "name": "Cyreg Paddlehorn",
       "names": [
-       "Morton"
+       "Cyreg Paddlehorn"
       ],
-      "kind": "place",
-      "ids": [],
+      "kind": "npc",
+      "ids": [
+       5046
+      ],
       "points": [
        [
-        3487,
-        3288,
+        3519,
+        3284,
         0
        ]
       ],
-      "wikiPage": "Mort'ton",
-      "confidence": "wiki-redirect",
+      "wikiPage": "Cyreg Paddlehorn",
+      "confidence": "linked",
       "pointSource": "wiki",
+      "borrowedFromNext": true,
       "scattered": false
      },
      "destination": {
@@ -122435,6 +122963,13 @@
       3487,
       3288,
       0
+     ],
+     "arrivesAlso": [
+      [
+       3519,
+       3284,
+       0
+      ]
      ]
     },
     {
@@ -123185,22 +123720,25 @@
      "kind": "step",
      "text": "Head to Barrows",
      "target": {
-      "name": "Barrows",
+      "name": "Strange Old Man",
       "names": [
-       "Barrows"
+       "Strange Old Man"
       ],
-      "kind": "place",
-      "ids": [],
+      "kind": "npc",
+      "ids": [
+       1671
+      ],
       "points": [
        [
-        3567,
-        3291,
+        3565,
+        3292,
         0
        ]
       ],
-      "wikiPage": "Barrows",
-      "confidence": "wiki-exact",
+      "wikiPage": "Strange Old Man",
+      "confidence": "linked",
       "pointSource": "wiki",
+      "borrowedFromNext": true,
       "scattered": false
      },
      "destination": {
@@ -123222,6 +123760,13 @@
       3565,
       3315,
       0
+     ],
+     "arrivesAlso": [
+      [
+       3565,
+       3292,
+       0
+      ]
      ]
     },
     {
@@ -125136,8 +125681,8 @@
       "ids": [],
       "points": [
        [
-        3210,
-        3448,
+        3213,
+        3424,
         0
        ]
       ],
@@ -125383,8 +125928,8 @@
       "ids": [],
       "points": [
        [
-        2570,
-        3300,
+        2664,
+        3306,
         0
        ]
       ],
@@ -127972,8 +128517,8 @@
       "ids": [],
       "points": [
        [
-        3080,
-        3492,
+        3087,
+        3496,
         0
        ]
       ],
@@ -128513,8 +129058,8 @@
       "ids": [],
       "points": [
        [
-        2570,
-        3300,
+        2664,
+        3306,
         0
        ]
       ],
@@ -128703,8 +129248,8 @@
       "ids": [],
       "points": [
        [
-        2758,
-        3507,
+        2757,
+        3477,
         0
        ]
       ],
@@ -130529,8 +131074,8 @@
       "ids": [],
       "points": [
        [
-        3360,
-        3233,
+        3315,
+        3235,
         0
        ]
       ],
@@ -130558,7 +131103,20 @@
       3315,
       3235,
       0
-     ]
+     ],
+     "teleport": {
+      "via": "Ring of dueling",
+      "ids": [
+       2552,
+       2554,
+       2556,
+       2558,
+       2560,
+       2562,
+       2564,
+       2566
+      ]
+     }
     },
     {
      "id": "94233c925b",
@@ -130755,13 +131313,8 @@
       "ids": [],
       "points": [
        [
-        3000,
-        3360,
-        0
-       ],
-       [
-        2966,
-        3395,
+        2965,
+        3381,
         0
        ]
       ],
@@ -130839,6 +131392,12 @@
        "id": 976,
        "value": 2
       }
+     },
+     "inventoryAction": {
+      "kind": "interact",
+      "highlightIds": [
+       5329
+      ]
      }
     },
     {
@@ -130990,8 +131549,8 @@
       "ids": [],
       "points": [
        [
-        3210,
-        3448,
+        3213,
+        3424,
         0
        ]
       ],
@@ -132133,6 +132692,19 @@
         12
        ]
       ]
+     },
+     "teleport": {
+      "via": "Games necklace",
+      "ids": [
+       3853,
+       3855,
+       3857,
+       3859,
+       3861,
+       3863,
+       3865,
+       3867
+      ]
      }
     },
     {
@@ -132605,6 +133177,19 @@
         12
        ]
       ]
+     },
+     "teleport": {
+      "via": "Games necklace",
+      "ids": [
+       3853,
+       3855,
+       3857,
+       3859,
+       3861,
+       3863,
+       3865,
+       3867
+      ]
      }
     },
     {
@@ -132924,13 +133509,8 @@
       "ids": [],
       "points": [
        [
-        3000,
-        3360,
-        0
-       ],
-       [
-        2966,
-        3395,
+        2965,
+        3381,
         0
        ]
       ],
@@ -133139,8 +133719,8 @@
       "ids": [],
       "points": [
        [
-        2570,
-        3300,
+        2664,
+        3306,
         0
        ]
       ],
@@ -133239,8 +133819,8 @@
       "ids": [],
       "points": [
        [
-        2570,
-        3300,
+        2664,
+        3306,
         0
        ]
       ],
@@ -133309,13 +133889,8 @@
       "ids": [],
       "points": [
        [
-        3000,
-        3360,
-        0
-       ],
-       [
-        2966,
-        3395,
+        2965,
+        3381,
         0
        ]
       ],
@@ -133530,8 +134105,8 @@
       "ids": [],
       "points": [
        [
-        3360,
-        3233,
+        3315,
+        3235,
         0
        ]
       ],
@@ -133559,7 +134134,20 @@
       3315,
       3235,
       0
-     ]
+     ],
+     "teleport": {
+      "via": "Ring of dueling",
+      "ids": [
+       2552,
+       2554,
+       2556,
+       2558,
+       2560,
+       2562,
+       2564,
+       2566
+      ]
+     }
     },
     {
      "id": "42c7c65604",
@@ -133618,8 +134206,8 @@
       "ids": [],
       "points": [
        [
-        3210,
-        3448,
+        3213,
+        3424,
         0
        ]
       ],
@@ -134356,7 +134944,28 @@
       "source": "quest-helper/familycrest"
      },
      "questDoneAt": 10,
-     "questPart": "FAMILY_CREST"
+     "questPart": "FAMILY_CREST",
+     "inventoryAction": {
+      "kind": "interact",
+      "highlightIds": [
+       175,
+       177,
+       179,
+       181,
+       183,
+       185,
+       2446,
+       2448,
+       5943,
+       5945,
+       5947,
+       5949,
+       5952,
+       5954,
+       5956,
+       5958
+      ]
+     }
     },
     {
      "id": "0fdb57185c",
@@ -134566,8 +135175,8 @@
       "ids": [],
       "points": [
        [
-        2570,
-        3300,
+        2664,
+        3306,
         0
        ]
       ],
@@ -135501,22 +136110,25 @@
      "kind": "step",
      "text": "Head to Ardougne Zoo",
      "target": {
-      "name": "Ardougne Zoo",
+      "name": "Charlie",
       "names": [
-       "Ardougne Zoo"
+       "Charlie"
       ],
-      "kind": "place",
-      "ids": [],
+      "kind": "npc",
+      "ids": [
+       1495
+      ],
       "points": [
        [
-        2615,
-        3272,
+        2606,
+        3264,
         0
        ]
       ],
-      "wikiPage": "Ardougne Zoo",
-      "confidence": "wiki-exact",
+      "wikiPage": "Charlie",
+      "confidence": "linked",
       "pointSource": "wiki",
+      "borrowedFromNext": true,
       "scattered": false
      },
      "destination": {
@@ -135538,6 +136150,13 @@
       2615,
       3272,
       0
+     ],
+     "arrivesAlso": [
+      [
+       2606,
+       3264,
+       0
+      ]
      ]
     },
     {
@@ -135848,8 +136467,8 @@
       "ids": [],
       "points": [
        [
-        3210,
-        3448,
+        3213,
+        3424,
         0
        ]
       ],
@@ -136233,7 +136852,13 @@
        "diary": true
       }
      ],
-     "questHelper": "eaglespeak"
+     "questHelper": "eaglespeak",
+     "inventoryAction": {
+      "kind": "interact",
+      "highlightIds": [
+       954
+      ]
+     }
     },
     {
      "id": "721a4d73fe",
@@ -136720,7 +137345,13 @@
        "diary": true
       }
      ],
-     "questHelper": "eaglespeak"
+     "questHelper": "eaglespeak",
+     "inventoryAction": {
+      "kind": "interact",
+      "highlightIds": [
+       954
+      ]
+     }
     },
     {
      "id": "73751b6bd2",
@@ -136742,7 +137373,13 @@
        "asWritten": "Western Province Medium Diary"
       }
      ],
-     "questHelper": "eaglespeak"
+     "questHelper": "eaglespeak",
+     "inventoryAction": {
+      "kind": "interact",
+      "highlightIds": [
+       954
+      ]
+     }
     },
     {
      "id": "0344af9953",
@@ -136801,13 +137438,8 @@
       "ids": [],
       "points": [
        [
-        3000,
-        3360,
-        0
-       ],
-       [
-        2966,
-        3395,
+        2965,
+        3381,
         0
        ]
       ],
@@ -137837,13 +138469,8 @@
       "ids": [],
       "points": [
        [
-        3000,
-        3360,
-        0
-       ],
-       [
-        2966,
-        3395,
+        2965,
+        3381,
         0
        ]
       ],
@@ -138238,8 +138865,8 @@
       "ids": [],
       "points": [
        [
-        2910,
-        3451,
+        2894,
+        3465,
         0
        ]
       ],
@@ -138336,9 +138963,9 @@
       "ids": [],
       "points": [
        [
-        3188,
-        3220,
-        1
+        3222,
+        3218,
+        0
        ]
       ],
       "wikiPage": "Lumbridge",
@@ -138481,8 +139108,8 @@
       "ids": [],
       "points": [
        [
-        3210,
-        3448,
+        3213,
+        3424,
         0
        ]
       ],
@@ -139417,8 +140044,8 @@
       "ids": [],
       "points": [
        [
-        2570,
-        3300,
+        2664,
+        3306,
         0
        ]
       ],
@@ -139493,6 +140120,10 @@
      "kind": "step",
      "text": "Read Directions to the Mansion & catch the rats (Ratcatchers)",
      "questHelper": "ratcatchers",
+     "questContext": "ratcatchers",
+     "questLead": {
+      "until": 35
+     },
      "inventoryAction": {
       "kind": "interact",
       "highlightIds": [
@@ -139522,8 +140153,8 @@
       "ids": [],
       "points": [
        [
-        2570,
-        3300,
+        2664,
+        3306,
         0
        ]
       ],
@@ -140403,8 +141034,8 @@
       "ids": [],
       "points": [
        [
-        3360,
-        3233,
+        3315,
+        3235,
         0
        ]
       ],
@@ -140432,7 +141063,20 @@
       3315,
       3235,
       0
-     ]
+     ],
+     "teleport": {
+      "via": "Ring of dueling",
+      "ids": [
+       2552,
+       2554,
+       2556,
+       2558,
+       2560,
+       2562,
+       2564,
+       2566
+      ]
+     }
     },
     {
      "id": "dcbee92c3b",
@@ -141790,22 +142434,25 @@
      "kind": "step",
      "text": "Head North to the Quarry",
      "target": {
-      "name": "Quarry",
+      "name": "Drew",
       "names": [
-       "Quarry"
+       "Drew"
       ],
-      "kind": "place",
-      "ids": [],
+      "kind": "npc",
+      "ids": [
+       6771
+      ],
       "points": [
        [
-        3172,
-        2912,
+        3152,
+        2909,
         0
        ]
       ],
-      "wikiPage": "Quarry",
-      "confidence": "wiki-exact",
+      "wikiPage": "Drew",
+      "confidence": "linked",
       "pointSource": "wiki",
+      "borrowedFromNext": true,
       "scattered": false
      },
      "destination": {
@@ -141832,6 +142479,11 @@
       [
        3191,
        2924,
+       0
+      ],
+      [
+       3152,
+       2909,
        0
       ]
      ]
@@ -142090,7 +142742,7 @@
       "ids": [],
       "points": [
        [
-        2906,
+        2905,
         3537,
         0
        ]
@@ -142243,8 +142895,8 @@
       "ids": [],
       "points": [
        [
-        3080,
-        3492,
+        3087,
+        3496,
         0
        ]
       ],
@@ -145434,7 +146086,13 @@
      "questFollow": true,
      "questFinish": [
       "THE_FORSAKEN_TOWER"
-     ]
+     ],
+     "inventoryAction": {
+      "kind": "interact",
+      "highlightIds": [
+       21760
+      ]
+     }
     },
     {
      "id": "4c51eb2e80",
@@ -145863,7 +146521,13 @@
      "questFollow": true,
      "questFinish": [
       "THE_ASCENT_OF_ARCEUUS"
-     ]
+     ],
+     "inventoryAction": {
+      "kind": "interact",
+      "highlightIds": [
+       21760
+      ]
+     }
     },
     {
      "id": "48ee5aaec8",
@@ -146796,7 +147460,13 @@
      "questFollow": true,
      "questFinish": [
       "TALE_OF_THE_RIGHTEOUS"
-     ]
+     ],
+     "inventoryAction": {
+      "kind": "interact",
+      "highlightIds": [
+       21760
+      ]
+     }
     },
     {
      "id": "aa47464ec4",
@@ -146820,8 +147490,10 @@
       "source": "wiki/Port Piscarilius"
      },
      "teleport": {
-      "via": "Kharedst's Memoirs",
-      "ids": []
+      "via": "Kharedst's memoirs",
+      "ids": [
+       21760
+      ]
      },
      "dialogue": [
       [
@@ -147096,17 +147768,14 @@
      "kind": "step",
      "text": "Kill a Sand crab as you pass [Kourend Easy Diary]",
      "target": {
-      "name": "Sand",
+      "name": "Sand crab",
       "names": [
-       "Sand"
+       "Sand crab"
       ],
-      "kind": "item",
-      "ids": [
-       6958
-      ],
+      "kind": "npc",
+      "ids": [],
       "points": [],
-      "wikiPage": "Sand",
-      "confidence": "wiki-exact",
+      "confidence": "inferred",
       "scattered": false
      },
      "completion": {
@@ -147189,7 +147858,13 @@
      "questFollow": true,
      "questFinish": [
       "THE_DEPTHS_OF_DESPAIR"
-     ]
+     ],
+     "inventoryAction": {
+      "kind": "interact",
+      "highlightIds": [
+       21760
+      ]
+     }
     },
     {
      "id": "fd561650ca",
@@ -147209,7 +147884,13 @@
        "tag": "Kourend Medium Diary",
        "diary": true
       }
-     ]
+     ],
+     "teleport": {
+      "via": "Kharedst's memoirs",
+      "ids": [
+       21760
+      ]
+     }
     },
     {
      "id": "a0c4d543e1",
@@ -147343,8 +148024,8 @@
       "ids": [],
       "points": [
        [
-        1630,
-        3730,
+        1643,
+        3672,
         0
        ]
       ],
@@ -147379,7 +148060,11 @@
        3673,
        0
       ]
-     ]
+     ],
+     "spell": {
+      "name": "KOUREND_TELEPORT",
+      "widget": 14286887
+     }
     },
     {
      "id": "e5bcaa4af0",
@@ -148354,6 +149039,15 @@
         10
        ]
       ]
+     },
+     "teleport": {
+      "via": "Rada's blessing",
+      "ids": [
+       22941,
+       22943,
+       22945,
+       22947
+      ]
      }
     },
     {
@@ -148445,8 +149139,8 @@
       "ids": [],
       "points": [
        [
-        3210,
-        3448,
+        3213,
+        3424,
         0
        ]
       ],
@@ -149153,8 +149847,8 @@
       "ids": [],
       "points": [
        [
-        2758,
-        3507,
+        2757,
+        3477,
         0
        ]
       ],
@@ -149275,6 +149969,19 @@
         0,
         12
        ]
+      ]
+     },
+     "teleport": {
+      "via": "Games necklace",
+      "ids": [
+       3853,
+       3855,
+       3857,
+       3859,
+       3861,
+       3863,
+       3865,
+       3867
       ]
      }
     },
@@ -150198,6 +150905,10 @@
         8
        ]
       ]
+     },
+     "spell": {
+      "name": "ARDOUGNE_TELEPORT",
+      "widget": 14286892
      }
     },
     {
@@ -150377,13 +151088,8 @@
       "ids": [],
       "points": [
        [
-        3000,
-        3360,
-        0
-       ],
-       [
-        2966,
-        3395,
+        2965,
+        3381,
         0
        ]
       ],
@@ -150608,22 +151314,27 @@
      "kind": "step",
      "text": "Head east towards Black Knights Base",
      "target": {
-      "name": "Black Knights Base",
+      "name": "Lord Daquarius",
       "names": [
-       "Black Knights Base"
+       "Lord Daquarius"
       ],
-      "kind": "place",
-      "ids": [],
+      "kind": "npc",
+      "ids": [
+       4929,
+       4932,
+       4935
+      ],
       "points": [
        [
-        2906,
-        9691,
+        2892,
+        9680,
         0
        ]
       ],
-      "wikiPage": "Black Knights' Base",
-      "confidence": "wiki-redirect",
+      "wikiPage": "Lord Daquarius",
+      "confidence": "wiki-exact",
       "pointSource": "wiki",
+      "borrowedFromNext": true,
       "scattered": false
      },
      "destination": {
@@ -150645,6 +151356,13 @@
       2906,
       9691,
       0
+     ],
+     "arrivesAlso": [
+      [
+       2892,
+       9680,
+       0
+      ]
      ]
     },
     {
@@ -151206,9 +151924,29 @@
      ],
      "questHelper": "scorpioncatcher",
      "questStep": true,
-     "questDoneAt": 2,
-     "questDoneAtPanel": 9,
-     "questPart": "SCORPION_CATCHER"
+     "questPart": "SCORPION_CATCHER",
+     "inventoryAction": {
+      "kind": "interact",
+      "highlightIds": [
+       456,
+       457,
+       458,
+       459,
+       460,
+       461,
+       462,
+       463
+      ]
+     },
+     "questStopItems": [
+      {
+       "name": "Scorpion Cage",
+       "count": 1,
+       "ids": [
+        463
+       ]
+      }
+     ]
     },
     {
      "id": "850b89a8ba",
@@ -151301,8 +152039,8 @@
       "ids": [],
       "points": [
        [
-        2758,
-        3507,
+        2757,
+        3477,
         0
        ]
       ],
@@ -152263,6 +153001,19 @@
         12
        ]
       ]
+     },
+     "teleport": {
+      "via": "Ring of dueling",
+      "ids": [
+       2552,
+       2554,
+       2556,
+       2558,
+       2560,
+       2562,
+       2564,
+       2566
+      ]
      }
     },
     {
@@ -152527,8 +153278,8 @@
       "ids": [],
       "points": [
        [
-        2570,
-        3300,
+        2664,
+        3306,
         0
        ]
       ],
@@ -152945,9 +153696,9 @@
       "ids": [],
       "points": [
        [
-        3188,
-        3220,
-        1
+        3222,
+        3218,
+        0
        ]
       ],
       "wikiPage": "Lumbridge",
@@ -153232,22 +153983,26 @@
      "kind": "step",
      "text": "Head to Brimhaven",
      "target": {
-      "name": "Brimhaven",
+      "name": "Pirate Jackie the Fruit",
       "names": [
-       "Brimhaven"
+       "Pirate Jackie the Fruit"
       ],
-      "kind": "place",
-      "ids": [],
+      "kind": "npc",
+      "ids": [
+       7650,
+       7651
+      ],
       "points": [
        [
-        2760,
-        3195,
+        2809,
+        3193,
         0
        ]
       ],
-      "wikiPage": "Brimhaven",
-      "confidence": "wiki-exact",
+      "wikiPage": "Pirate Jackie the Fruit",
+      "confidence": "linked",
       "pointSource": "wiki",
+      "borrowedFromNext": true,
       "scattered": false
      },
      "travel": {
@@ -153308,6 +154063,11 @@
       [
        2760,
        3238,
+       0
+      ],
+      [
+       2809,
+       3193,
        0
       ]
      ]
@@ -153389,6 +154149,17 @@
       ],
       "confidence": "manual",
       "scattered": false
+     },
+     "questContext": "heroesquest",
+     "questLead": {
+      "untilHave": [
+       {
+        "name": "Pete's candlestick",
+        "ids": [
+         1577
+        ]
+       }
+      ]
      },
      "doneWhen": {
       "have": [
@@ -153474,8 +154245,8 @@
       "ids": [],
       "points": [
        [
-        3210,
-        3448,
+        3213,
+        3424,
         0
        ]
       ],
@@ -154144,6 +154915,19 @@
         0,
         12
        ]
+      ]
+     },
+     "teleport": {
+      "via": "Games necklace",
+      "ids": [
+       3853,
+       3855,
+       3857,
+       3859,
+       3861,
+       3863,
+       3865,
+       3867
       ]
      }
     },
@@ -155075,6 +155859,19 @@
         0,
         12
        ]
+      ]
+     },
+     "teleport": {
+      "via": "Games necklace",
+      "ids": [
+       3853,
+       3855,
+       3857,
+       3859,
+       3861,
+       3863,
+       3865,
+       3867
       ]
      }
     },
@@ -157334,8 +158131,8 @@
       "ids": [],
       "points": [
        [
-        2758,
-        3507,
+        2757,
+        3477,
         0
        ]
       ],
@@ -157430,8 +158227,8 @@
       "ids": [],
       "points": [
        [
-        2758,
-        3507,
+        2757,
+        3477,
         0
        ]
       ],
@@ -157780,8 +158577,8 @@
       "ids": [],
       "points": [
        [
-        2570,
-        3300,
+        2664,
+        3306,
         0
        ]
       ],
@@ -157888,6 +158685,16 @@
         15
        ]
       ]
+     },
+     "teleport": {
+      "via": "Ardougne cloak",
+      "ids": [
+       13121,
+       13122,
+       13123,
+       13124,
+       20760
+      ]
      }
     },
     {
@@ -157951,9 +158758,9 @@
       "ids": [],
       "points": [
        [
-        3188,
-        3220,
-        1
+        3222,
+        3218,
+        0
        ]
       ],
       "wikiPage": "Lumbridge",
@@ -158780,6 +159587,37 @@
        "id": 1904,
        "value": 70
       }
+     },
+     "inventoryAction": {
+      "kind": "interact",
+      "highlightIds": [
+       1349,
+       1351,
+       1353,
+       1355,
+       1357,
+       1359,
+       1361,
+       6739,
+       13241,
+       13242,
+       20011,
+       23279,
+       23673,
+       25066,
+       25110,
+       25371,
+       25378,
+       28196,
+       28199,
+       28202,
+       28205,
+       28208,
+       28211,
+       28214,
+       28217,
+       28220
+      ]
      },
      "questRun": "recipefordisasterskrachuglogwee"
     },
@@ -159616,8 +160454,8 @@
       "ids": [],
       "points": [
        [
-        2570,
-        3300,
+        2664,
+        3306,
         0
        ]
       ],
@@ -160369,8 +161207,8 @@
       "ids": [],
       "points": [
        [
-        3210,
-        3448,
+        3213,
+        3424,
         0
        ]
       ],
@@ -161188,8 +162026,8 @@
       "ids": [],
       "points": [
        [
-        3210,
-        3448,
+        3213,
+        3424,
         0
        ]
       ],
@@ -162341,6 +163179,14 @@
         ]
        }
       ]
+     },
+     "inventoryAction": {
+      "kind": "interact",
+      "highlightIds": [
+       431,
+       946,
+       1963
+      ]
      }
     },
     {
@@ -162358,8 +163204,8 @@
       "ids": [],
       "points": [
        [
-        2570,
-        3300,
+        2664,
+        3306,
         0
        ]
       ],
@@ -165493,6 +166339,12 @@
         ]
        }
       ]
+     },
+     "inventoryAction": {
+      "kind": "interact",
+      "highlightIds": [
+       975
+      ]
      }
     },
     {
@@ -166423,13 +167275,8 @@
       "ids": [],
       "points": [
        [
-        3000,
-        3360,
-        0
-       ],
-       [
-        2966,
-        3395,
+        2965,
+        3381,
         0
        ]
       ],
@@ -167327,8 +168174,8 @@
       "ids": [],
       "points": [
        [
-        2900,
-        3566,
+        2898,
+        3554,
         0
        ]
       ],
@@ -167356,7 +168203,20 @@
       2898,
       3554,
       0
-     ]
+     ],
+     "teleport": {
+      "via": "Games necklace",
+      "ids": [
+       3853,
+       3855,
+       3857,
+       3859,
+       3861,
+       3863,
+       3865,
+       3867
+      ]
+     }
     },
     {
      "id": "8d7d801c64",
@@ -167465,6 +168325,16 @@
         0,
         10
        ]
+      ]
+     },
+     "teleport": {
+      "via": "Ardougne cloak",
+      "ids": [
+       13121,
+       13122,
+       13123,
+       13124,
+       20760
       ]
      }
     },
@@ -167626,6 +168496,26 @@
       "confidence": "manual",
       "scattered": false
      },
+     "questContext": "eadgarsruse",
+     "questLead": {
+      "after": [
+       {
+        "name": "Grain",
+        "count": 10,
+        "ids": [
+         1947
+        ]
+       }
+      ],
+      "untilHave": [
+       {
+        "name": "Robe",
+        "ids": [
+         3267
+        ]
+       }
+      ]
+     },
      "doneWhen": {
       "have": [
        {
@@ -167639,6 +168529,10 @@
       "talk": [
        "Tegid"
       ]
+     },
+     "spell": {
+      "name": "FALADOR_TELEPORT",
+      "widget": 14286880
      }
     },
     {
@@ -167722,6 +168616,17 @@
       ],
       "confidence": "manual",
       "scattered": false
+     },
+     "questContext": "eadgarsruse",
+     "questLead": {
+      "untilHave": [
+       {
+        "name": "Goutweed",
+        "ids": [
+         3261
+        ]
+       }
+      ]
      },
      "pickUps": [
       {
@@ -168466,6 +169371,13 @@
       "wikiPage": "Teak tree",
       "confidence": "manual",
       "scattered": false
+     },
+     "inventoryAction": {
+      "kind": "interact",
+      "highlightIds": [
+       590,
+       6333
+      ]
      }
     }
    ]
@@ -169054,7 +169966,13 @@
      },
      "teleport": {
       "via": "Teleport to Trollheim if you can (58+ mindbomb) else Ardy Cloak",
-      "ids": []
+      "ids": [
+       13121,
+       13122,
+       13123,
+       13124,
+       20760
+      ]
      },
      "doneWhen": {
       "at": [
@@ -169072,7 +169990,11 @@
        ]
       ]
      },
-     "fairyRing": "AJR"
+     "fairyRing": "AJR",
+     "spell": {
+      "name": "TROLLHEIM_TELEPORT",
+      "widget": 14286905
+     }
     },
     {
      "id": "d07bf63376",
@@ -172142,8 +173064,8 @@
       "ids": [],
       "points": [
        [
-        3360,
-        3233,
+        3315,
+        3235,
         0
        ]
       ],
@@ -172171,7 +173093,20 @@
       3315,
       3235,
       0
-     ]
+     ],
+     "teleport": {
+      "via": "Ring of dueling",
+      "ids": [
+       2552,
+       2554,
+       2556,
+       2558,
+       2560,
+       2562,
+       2564,
+       2566
+      ]
+     }
     },
     {
      "id": "56b312927c",
@@ -172818,7 +173753,13 @@
        "tag": "Desert Medium Diary",
        "diary": true
       }
-     ]
+     ],
+     "teleport": {
+      "via": "Camulet",
+      "ids": [
+       6707
+      ]
+     }
     },
     {
      "id": "47469d28b4",
@@ -174562,6 +175503,15 @@
         10
        ]
       ]
+     },
+     "teleport": {
+      "via": "Rada's blessing",
+      "ids": [
+       22941,
+       22943,
+       22945,
+       22947
+      ]
      }
     },
     {
@@ -176020,9 +176970,9 @@
       "ids": [],
       "points": [
        [
-        3188,
-        3220,
-        1
+        3222,
+        3218,
+        0
        ]
       ],
       "wikiPage": "Lumbridge",
@@ -177027,8 +177977,8 @@
       "ids": [],
       "points": [
        [
-        3210,
-        3448,
+        3213,
+        3424,
         0
        ]
       ],
@@ -178229,8 +179179,8 @@
       "ids": [],
       "points": [
        [
-        3210,
-        3448,
+        3213,
+        3424,
         0
        ]
       ],
@@ -178334,8 +179284,8 @@
       "ids": [],
       "points": [
        [
-        3210,
-        3448,
+        3213,
+        3424,
         0
        ]
       ],
@@ -178423,8 +179373,8 @@
       "ids": [],
       "points": [
        [
-        3210,
-        3448,
+        3213,
+        3424,
         0
        ]
       ],
@@ -179491,6 +180441,19 @@
         0,
         12
        ]
+      ]
+     },
+     "teleport": {
+      "via": "Games necklace",
+      "ids": [
+       3853,
+       3855,
+       3857,
+       3859,
+       3861,
+       3863,
+       3865,
+       3867
       ]
      }
     },
@@ -184243,13 +185206,8 @@
       "ids": [],
       "points": [
        [
-        3000,
-        3360,
-        0
-       ],
-       [
-        2966,
-        3395,
+        2965,
+        3381,
         0
        ]
       ],
@@ -184655,13 +185613,8 @@
       "ids": [],
       "points": [
        [
-        3000,
-        3360,
-        0
-       ],
-       [
-        2966,
-        3395,
+        2965,
+        3381,
         0
        ]
       ],
@@ -184758,13 +185711,8 @@
       "ids": [],
       "points": [
        [
-        3000,
-        3360,
-        0
-       ],
-       [
-        2966,
-        3395,
+        2965,
+        3381,
         0
        ]
       ],
@@ -184998,9 +185946,9 @@
       "ids": [],
       "points": [
        [
-        3188,
-        3220,
-        1
+        3222,
+        3218,
+        0
        ]
       ],
       "wikiPage": "Lumbridge",
@@ -186276,10 +187224,9 @@
      "text": "Continue Underground Pass",
      "questHelper": "undergroundpass",
      "questStep": true,
-     "questDoneAt": 10,
-     "questDoneAtPanel": 42,
      "questFollow": true,
-     "questPart": "UNDERGROUND_PASS"
+     "questPart": "UNDERGROUND_PASS",
+     "questStopUnresolved": true
     },
     {
      "id": "cc83bcdee4",
@@ -187284,23 +188231,35 @@
      "kind": "step",
      "text": "Head back to Ape Atoll",
      "target": {
-      "name": "Ape Atoll",
+      "name": "Teak tree",
       "names": [
-       "Ape Atoll"
+       "Teak tree"
       ],
-      "kind": "place",
-      "ids": [],
+      "kind": "object",
+      "ids": [
+       9036
+      ],
       "points": [
        [
-        2750,
-        2750,
+        2773,
+        2698,
+        0
+       ],
+       [
+        2773,
+        2700,
+        0
+       ],
+       [
+        2776,
+        2698,
         0
        ]
       ],
-      "wikiPage": "Ape Atoll",
-      "confidence": "wiki-exact",
-      "pointSource": "wiki",
-      "scattered": false
+      "wikiPage": "Teak tree",
+      "confidence": "manual",
+      "scattered": false,
+      "borrowedFromNext": true
      },
      "travel": {
       "place": "Ape Atoll",
@@ -187370,6 +188329,21 @@
        2797,
        2798,
        1
+      ],
+      [
+       2773,
+       2698,
+       0
+      ],
+      [
+       2773,
+       2700,
+       0
+      ],
+      [
+       2776,
+       2698,
+       0
       ]
      ],
      "questContext": "monkeymadnessi"
@@ -187424,7 +188398,14 @@
       "confidence": "manual",
       "scattered": false
      },
-     "questContext": "monkeymadnessi"
+     "questContext": "monkeymadnessi",
+     "inventoryAction": {
+      "kind": "interact",
+      "highlightIds": [
+       590,
+       6333
+      ]
+     }
     },
     {
      "id": "8e7ae639f4",
@@ -187466,7 +188447,14 @@
        "asWritten": "Western Province Hard Diary"
       }
      ],
-     "questContext": "monkeymadnessi"
+     "questContext": "monkeymadnessi",
+     "inventoryAction": {
+      "kind": "interact",
+      "highlightIds": [
+       590,
+       6332
+      ]
+     }
     },
     {
      "id": "993d8a5d5e",
@@ -188333,13 +189321,8 @@
       "ids": [],
       "points": [
        [
-        3000,
-        3360,
-        0
-       ],
-       [
-        2966,
-        3395,
+        2965,
+        3381,
         0
        ]
       ],
@@ -188422,8 +189405,8 @@
       "ids": [],
       "points": [
        [
-        2570,
-        3300,
+        2664,
+        3306,
         0
        ]
       ],
@@ -189825,6 +190808,10 @@
         10
        ]
       ]
+     },
+     "spell": {
+      "name": "VARROCK_TELEPORT",
+      "widget": 14286874
      }
     },
     {
@@ -190590,8 +191577,8 @@
       "ids": [],
       "points": [
        [
-        2407,
-        3105,
+        2441,
+        3091,
         0
        ]
       ],
@@ -190628,22 +191615,26 @@
      "kind": "step",
      "text": "Head to Yanille",
      "target": {
-      "name": "Yanille",
+      "name": "Bert",
       "names": [
-       "Yanille"
+       "Bert"
       ],
-      "kind": "place",
-      "ids": [],
+      "kind": "npc",
+      "ids": [
+       5815,
+       5819
+      ],
       "points": [
        [
-        2577,
-        3090,
-        2
+        2551,
+        3100,
+        0
        ]
       ],
-      "wikiPage": "Yanille",
-      "confidence": "wiki-exact",
+      "wikiPage": "Bert",
+      "confidence": "linked",
       "pointSource": "wiki",
+      "borrowedFromNext": true,
       "scattered": false
      },
      "destination": {
@@ -190670,6 +191661,11 @@
       [
        2584,
        3097,
+       0
+      ],
+      [
+       2551,
+       3100,
        0
       ]
      ]
@@ -191710,6 +192706,10 @@
        ]
       ],
       "source": "manual"
+     },
+     "spell": {
+      "name": "ARDOUGNE_TELEPORT",
+      "widget": 14286892
      }
     }
    ]
@@ -192428,8 +193428,8 @@
       "ids": [],
       "points": [
        [
-        2407,
-        3105,
+        2441,
+        3091,
         0
        ]
       ],
@@ -192457,7 +193457,20 @@
       2441,
       3091,
       0
-     ]
+     ],
+     "teleport": {
+      "via": "Ring of dueling",
+      "ids": [
+       2552,
+       2554,
+       2556,
+       2558,
+       2560,
+       2562,
+       2564,
+       2566
+      ]
+     }
     },
     {
      "id": "96ab8f8e6d",
@@ -193630,8 +194643,8 @@
       "ids": [],
       "points": [
        [
-        2407,
-        3105,
+        2441,
+        3091,
         0
        ]
       ],
@@ -193659,7 +194672,20 @@
       2441,
       3091,
       0
-     ]
+     ],
+     "teleport": {
+      "via": "Ring of dueling",
+      "ids": [
+       2552,
+       2554,
+       2556,
+       2558,
+       2560,
+       2562,
+       2564,
+       2566
+      ]
+     }
     }
    ]
   },
@@ -194444,22 +195470,25 @@
      "kind": "step",
      "text": "Return to Yanille",
      "target": {
-      "name": "Yanille",
+      "name": "Zavistic Rarve",
       "names": [
-       "Yanille"
+       "Zavistic Rarve"
       ],
-      "kind": "place",
-      "ids": [],
+      "kind": "npc",
+      "ids": [
+       881
+      ],
       "points": [
        [
-        2577,
-        3090,
-        2
+        2591,
+        3088,
+        0
        ]
       ],
-      "wikiPage": "Yanille",
-      "confidence": "wiki-exact",
+      "wikiPage": "Zavistic Rarve",
+      "confidence": "linked",
       "pointSource": "wiki",
+      "borrowedFromNext": true,
       "scattered": false
      },
      "destination": {
@@ -194486,6 +195515,11 @@
       [
        2584,
        3097,
+       0
+      ],
+      [
+       2591,
+       3088,
        0
       ]
      ]
@@ -194684,8 +195718,13 @@
       "source": "wiki/Kourend Woodland"
      },
      "teleport": {
-      "via": "Teleport Blessing",
-      "ids": []
+      "via": "Rada's blessing",
+      "ids": [
+       22941,
+       22943,
+       22945,
+       22947
+      ]
      },
      "doneWhen": {
       "at": [
@@ -195632,7 +196671,16 @@
      },
      "teleport": {
       "via": "Ring of dueling",
-      "ids": []
+      "ids": [
+       2552,
+       2554,
+       2556,
+       2558,
+       2560,
+       2562,
+       2564,
+       2566
+      ]
      },
      "doneWhen": {
       "at": [
@@ -195803,9 +196851,9 @@
       "ids": [],
       "points": [
        [
-        3188,
-        3220,
-        1
+        3222,
+        3218,
+        0
        ]
       ],
       "wikiPage": "Lumbridge",
@@ -196687,6 +197735,10 @@
        ]
       ],
       "source": "manual"
+     },
+     "spell": {
+      "name": "FALADOR_TELEPORT",
+      "widget": 14286880
      }
     },
     {
@@ -197637,8 +198689,8 @@
       "ids": [],
       "points": [
        [
-        3210,
-        3448,
+        3213,
+        3424,
         0
        ]
       ],
@@ -197830,9 +198882,9 @@
       "ids": [],
       "points": [
        [
-        3188,
-        3220,
-        1
+        3222,
+        3218,
+        0
        ]
       ],
       "wikiPage": "Lumbridge",
@@ -199840,13 +200892,8 @@
       "ids": [],
       "points": [
        [
-        3000,
-        3360,
-        0
-       ],
-       [
-        2966,
-        3395,
+        2965,
+        3381,
         0
        ]
       ],
@@ -199977,7 +201024,17 @@
       2437,
       3346,
       0
-     ]
+     ],
+     "teleport": {
+      "via": "Necklace of passage",
+      "ids": [
+       21146,
+       21149,
+       21151,
+       21153,
+       21155
+      ]
+     }
     },
     {
      "id": "ddf416b7ce",
@@ -200112,6 +201169,19 @@
         0,
         5
        ]
+      ]
+     },
+     "teleport": {
+      "via": "Ring of dueling",
+      "ids": [
+       2552,
+       2554,
+       2556,
+       2558,
+       2560,
+       2562,
+       2564,
+       2566
       ]
      }
     },
@@ -200475,13 +201545,8 @@
       "ids": [],
       "points": [
        [
-        3000,
-        3360,
-        0
-       ],
-       [
-        2966,
-        3395,
+        2965,
+        3381,
         0
        ]
       ],
@@ -200530,8 +201595,8 @@
       "ids": [],
       "points": [
        [
-        2910,
-        3451,
+        2894,
+        3465,
         0
        ]
       ],
@@ -200782,6 +201847,17 @@
         0,
         12
        ]
+      ]
+     },
+     "teleport": {
+      "via": "Teleport crystal",
+      "ids": [
+       6099,
+       6100,
+       6101,
+       6102,
+       13102,
+       23946
       ]
      }
     },
@@ -203177,7 +204253,13 @@
        "tag": "Fremennik Medium Diary",
        "diary": true
       }
-     ]
+     ],
+     "inventoryAction": {
+      "kind": "interact",
+      "highlightIds": [
+       3695
+      ]
+     }
     },
     {
      "id": "fe3a823e05",
@@ -203194,8 +204276,8 @@
       "ids": [],
       "points": [
        [
-        2570,
-        3300,
+        2664,
+        3306,
         0
        ]
       ],
@@ -203293,7 +204375,16 @@
        "tag": "Falador Medium Diary",
        "diary": true
       }
-     ]
+     ],
+     "inventoryAction": {
+      "kind": "interact",
+      "highlightIds": [
+       590,
+       1939,
+       4548,
+       4550
+      ]
+     }
     },
     {
      "id": "121a3650bf",
@@ -203899,9 +204990,9 @@
       "ids": [],
       "points": [
        [
-        3188,
-        3220,
-        1
+        3222,
+        3218,
+        0
        ]
       ],
       "wikiPage": "Lumbridge",
@@ -205578,9 +206669,9 @@
       "ids": [],
       "points": [
        [
-        3188,
-        3220,
-        1
+        3222,
+        3218,
+        0
        ]
       ],
       "wikiPage": "Lumbridge",
@@ -206254,6 +207345,16 @@
         10
        ]
       ]
+     },
+     "teleport": {
+      "via": "Necklace of passage",
+      "ids": [
+       21146,
+       21149,
+       21151,
+       21153,
+       21155
+      ]
      }
     },
     {
@@ -206385,7 +207486,11 @@
       2662,
       3305,
       0
-     ]
+     ],
+     "spell": {
+      "name": "ARDOUGNE_TELEPORT",
+      "widget": 14286892
+     }
     },
     {
      "id": "a562c495a4",
@@ -208719,8 +209824,8 @@
       "ids": [],
       "points": [
        [
-        2570,
-        3300,
+        2664,
+        3306,
         0
        ]
       ],
@@ -212204,9 +213309,9 @@
       "ids": [],
       "points": [
        [
-        3188,
-        3220,
-        1
+        3222,
+        3218,
+        0
        ]
       ],
       "wikiPage": "Lumbridge",
@@ -214145,9 +215250,9 @@
       "ids": [],
       "points": [
        [
-        3188,
-        3220,
-        1
+        3222,
+        3218,
+        0
        ]
       ],
       "wikiPage": "Lumbridge",
@@ -214217,22 +215322,14 @@
      "kind": "step",
      "text": "Cook guide cake and use it on Lumbridge guide",
      "target": {
-      "name": "Lumbridge",
+      "name": "Lumbridge guide",
       "names": [
-       "Lumbridge"
+       "Lumbridge guide"
       ],
-      "kind": "place",
+      "kind": "npc",
       "ids": [],
-      "points": [
-       [
-        3188,
-        3220,
-        1
-       ]
-      ],
-      "wikiPage": "Lumbridge",
-      "confidence": "wiki-exact",
-      "pointSource": "wiki",
+      "points": [],
+      "confidence": "inferred",
       "scattered": false
      },
      "questFinish": [
@@ -214875,42 +215972,14 @@
      "kind": "step",
      "text": "Catch Gourmet implings until Chef's Delight",
      "target": {
-      "name": "Gourmet",
+      "name": "Gourmet impling",
       "names": [
-       "Gourmet"
+       "Gourmet impling"
       ],
       "kind": "npc",
-      "ids": [
-       2305,
-       2307,
-       2306,
-       2304
-      ],
-      "points": [
-       [
-        2718,
-        5313,
-        0
-       ],
-       [
-        2716,
-        5310,
-        0
-       ],
-       [
-        2715,
-        5313,
-        0
-       ],
-       [
-        2720,
-        5309,
-        0
-       ]
-      ],
-      "wikiPage": "Gourmet",
-      "confidence": "wiki-exact",
-      "pointSource": "wiki",
+      "ids": [],
+      "points": [],
+      "confidence": "inferred",
       "scattered": false
      },
      "itemGoal": {
@@ -215095,7 +216164,11 @@
        "diary": true,
        "asWritten": "Western Province Hard Diary"
       }
-     ]
+     ],
+     "spell": {
+      "name": "APE_TELEPORT",
+      "widget": 14286908
+     }
     },
     {
      "id": "b1e0ac8ded",
@@ -216457,8 +217530,13 @@
       "points": []
      },
      "teleport": {
-      "via": "Blessing",
-      "ids": []
+      "via": "Rada's blessing",
+      "ids": [
+       22941,
+       22943,
+       22945,
+       22947
+      ]
      },
      "dialogue": [
       [
@@ -217258,8 +218336,8 @@
       "ids": [],
       "points": [
        [
-        3210,
-        3448,
+        3213,
+        3424,
         0
        ]
       ],
@@ -218764,6 +219842,12 @@
         10
        ]
       ]
+     },
+     "inventoryAction": {
+      "kind": "interact",
+      "highlightIds": [
+       952
+      ]
      }
     },
     {
@@ -218822,8 +219906,8 @@
       "ids": [],
       "points": [
        [
-        3210,
-        3448,
+        3213,
+        3424,
         0
        ]
       ],
@@ -219675,6 +220759,10 @@
         12
        ]
       ]
+     },
+     "spell": {
+      "name": "KOUREND_TELEPORT",
+      "widget": 14286887
      }
     },
     {
@@ -219861,7 +220949,14 @@
        "tag": "Morytania Hard Diary",
        "diary": true
       }
-     ]
+     ],
+     "inventoryAction": {
+      "kind": "interact",
+      "highlightIds": [
+       590,
+       6332
+      ]
+     }
     },
     {
      "id": "2519474046",
@@ -223140,7 +224235,18 @@
        6123,
        0
       ]
-     ]
+     ],
+     "teleport": {
+      "via": "Teleport crystal",
+      "ids": [
+       6099,
+       6100,
+       6101,
+       6102,
+       13102,
+       23946
+      ]
+     }
     },
     {
      "id": "d6a3ac9f0c",
@@ -223499,22 +224605,25 @@
      "kind": "step",
      "text": "Head to Hunter Guild",
      "target": {
-      "name": "Hunter Guild",
+      "name": "Pellem",
       "names": [
-       "Hunter Guild"
+       "Pellem"
       ],
-      "kind": "place",
-      "ids": [],
+      "kind": "npc",
+      "ids": [
+       13130
+      ],
       "points": [
        [
-        1559,
-        3048,
+        1562,
+        3035,
         0
        ]
       ],
-      "wikiPage": "Hunter Guild",
-      "confidence": "wiki-exact",
+      "wikiPage": "Pellem",
+      "confidence": "linked",
       "pointSource": "wiki",
+      "borrowedFromNext": true,
       "scattered": false
      },
      "destination": {
@@ -223541,6 +224650,11 @@
       [
        1585,
        3053,
+       0
+      ],
+      [
+       1562,
+       3035,
        0
       ]
      ]
@@ -225819,7 +226933,9 @@
       },
       {
        "name": "Iron",
-       "ids": []
+       "ids": [
+        440
+       ]
       }
      ],
      "inventoryAction": {
@@ -227048,9 +228164,9 @@
       "ids": [],
       "points": [
        [
-        2577,
-        3090,
-        2
+        2544,
+        3095,
+        0
        ]
       ],
       "wikiPage": "Yanille",
@@ -227178,13 +228294,8 @@
       "ids": [],
       "points": [
        [
-        3000,
-        3360,
-        0
-       ],
-       [
-        2966,
-        3395,
+        2965,
+        3381,
         0
        ]
       ],
@@ -230084,7 +231195,20 @@
       3315,
       3235,
       0
-     ]
+     ],
+     "teleport": {
+      "via": "Ring of dueling",
+      "ids": [
+       2552,
+       2554,
+       2556,
+       2558,
+       2560,
+       2562,
+       2564,
+       2566
+      ]
+     }
     },
     {
      "id": "e060b0ab50",
@@ -230513,8 +231637,8 @@
       "ids": [],
       "points": [
        [
-        3427,
-        2911,
+        3425,
+        2928,
         0
        ]
       ],
@@ -234562,7 +235686,11 @@
        ]
       ]
      },
-     "fairyRing": "AJP"
+     "fairyRing": "AJP",
+     "spell": {
+      "name": "TELEPORT_TO_YOUR_HOUSE",
+      "widget": 14286882
+     }
     },
     {
      "id": "12ed68b4e7",
@@ -235178,8 +236306,8 @@
       "ids": [],
       "points": [
        [
-        2570,
-        3300,
+        2664,
+        3306,
         0
        ]
       ],
@@ -240448,13 +241576,8 @@
       "ids": [],
       "points": [
        [
-        3000,
-        3360,
-        0
-       ],
-       [
-        2966,
-        3395,
+        2965,
+        3381,
         0
        ]
       ],
@@ -240604,6 +241727,19 @@
         15
        ]
       ]
+     },
+     "teleport": {
+      "via": "Games necklace",
+      "ids": [
+       3853,
+       3855,
+       3857,
+       3859,
+       3861,
+       3863,
+       3865,
+       3867
+      ]
      }
     },
     {
@@ -240705,7 +241841,11 @@
        ]
       ]
      },
-     "fairyRing": "BLP"
+     "fairyRing": "BLP",
+     "spell": {
+      "name": "TELEPORT_TO_YOUR_HOUSE",
+      "widget": 14286882
+     }
     },
     {
      "id": "d88580074d",
@@ -241665,6 +242805,13 @@
         0,
         12
        ]
+      ]
+     },
+     "teleport": {
+      "via": "Karamja gloves",
+      "ids": [
+       11140,
+       13103
       ]
      }
     },
@@ -244426,7 +245573,11 @@
        ]
       ]
      },
-     "fairyRing": "BIP"
+     "fairyRing": "BIP",
+     "spell": {
+      "name": "TELEPORT_TO_YOUR_HOUSE",
+      "widget": 14286882
+     }
     },
     {
      "id": "5d6683a425",
@@ -244582,6 +245733,10 @@
      "teleport": {
       "via": "Teleport to POH",
       "ids": []
+     },
+     "spell": {
+      "name": "TELEPORT_TO_YOUR_HOUSE",
+      "widget": 14286882
      }
     },
     {
@@ -244947,7 +246102,11 @@
        ]
       ]
      },
-     "fairyRing": "CKS"
+     "fairyRing": "CKS",
+     "spell": {
+      "name": "TELEPORT_TO_YOUR_HOUSE",
+      "widget": 14286882
+     }
     },
     {
      "id": "4828da0471",
@@ -245007,8 +246166,8 @@
       "ids": [],
       "points": [
        [
-        2338,
-        3171,
+        2330,
+        3172,
         0
        ]
       ],
@@ -245036,7 +246195,18 @@
       2330,
       3172,
       0
-     ]
+     ],
+     "teleport": {
+      "via": "Teleport crystal",
+      "ids": [
+       6099,
+       6100,
+       6101,
+       6102,
+       13102,
+       23946
+      ]
+     }
     },
     {
      "id": "8c20db3ae7",
@@ -245172,7 +246342,11 @@
        ]
       ]
      },
-     "fairyRing": "DLQ"
+     "fairyRing": "DLQ",
+     "spell": {
+      "name": "TELEPORT_TO_YOUR_HOUSE",
+      "widget": 14286882
+     }
     },
     {
      "id": "9ae9b685ca",
@@ -246663,7 +247837,16 @@
        3466,
        0
       ]
-     ]
+     ],
+     "teleport": {
+      "via": "Rada's blessing",
+      "ids": [
+       22941,
+       22943,
+       22945,
+       22947
+      ]
+     }
     },
     {
      "id": "c50eb70a19",
@@ -246951,6 +248134,12 @@
         10
        ]
       ]
+     },
+     "teleport": {
+      "via": "Book of the dead",
+      "ids": [
+       25818
+      ]
      }
     },
     {
@@ -247171,6 +248360,12 @@
         10
        ]
       ]
+     },
+     "teleport": {
+      "via": "Book of the dead",
+      "ids": [
+       25818
+      ]
      }
     },
     {
@@ -247242,6 +248437,12 @@
         12
        ]
       ]
+     },
+     "teleport": {
+      "via": "Book of the dead",
+      "ids": [
+       25818
+      ]
      }
     },
     {
@@ -247276,7 +248477,13 @@
        "tag": "Kourend Hard Diary",
        "diary": true
       }
-     ]
+     ],
+     "inventoryAction": {
+      "kind": "interact",
+      "highlightIds": [
+       13425
+      ]
+     }
     },
     {
      "id": "70d01bea21",
@@ -247326,6 +248533,12 @@
         0,
         12
        ]
+      ]
+     },
+     "teleport": {
+      "via": "Book of the dead",
+      "ids": [
+       25818
       ]
      }
     },
@@ -247456,6 +248669,12 @@
         0,
         10
        ]
+      ]
+     },
+     "teleport": {
+      "via": "Book of the dead",
+      "ids": [
+       25818
       ]
      }
     },
@@ -247625,6 +248844,12 @@
         0,
         10
        ]
+      ]
+     },
+     "teleport": {
+      "via": "Book of the dead",
+      "ids": [
+       25818
       ]
      }
     },
@@ -248713,7 +249938,11 @@
        ]
       ]
      },
-     "fairyRing": "CIR"
+     "fairyRing": "CIR",
+     "spell": {
+      "name": "TELEPORT_TO_YOUR_HOUSE",
+      "widget": 14286882
+     }
     },
     {
      "id": "f0efeb76bc",
@@ -248855,7 +250084,13 @@
        "tag": "Kourend Hard Diary",
        "diary": true
       }
-     ]
+     ],
+     "teleport": {
+      "via": "Xeric's talisman",
+      "ids": [
+       13393
+      ]
+     }
     },
     {
      "id": "b644d4460b",
@@ -249419,10 +250654,6 @@
       "name": "Suffering",
       "points": []
      },
-     "teleport": {
-      "via": "Zenyte Order: Anguish",
-      "ids": []
-     },
      "tip": "above"
     },
     {
@@ -249434,10 +250665,6 @@
      "destination": {
       "name": "Scorching Bow",
       "points": []
-     },
-     "teleport": {
-      "via": "Tormented Synapse Order: Purging Staff",
-      "ids": []
      },
      "tip": "above"
     },
@@ -250043,8 +251270,8 @@
       "ids": [],
       "points": [
        [
-        1725,
-        3128,
+        1681,
+        3133,
         0
        ]
       ],
@@ -250444,8 +251671,8 @@
       "ids": [],
       "points": [
        [
-        1725,
-        3128,
+        1681,
+        3133,
         0
        ]
       ],
@@ -250664,22 +251891,25 @@
      "kind": "step",
      "text": "Head North-West to Ortus Farm",
      "target": {
-      "name": "Ortus Farm",
+      "name": "Alba",
       "names": [
-       "Ortus Farm"
+       "Alba"
       ],
-      "kind": "place",
-      "ids": [],
+      "kind": "npc",
+      "ids": [
+       13807
+      ],
       "points": [
        [
-        1569,
+        1586,
         3126,
         0
        ]
       ],
-      "wikiPage": "Ortus Farm",
-      "confidence": "linked",
+      "wikiPage": "Alba",
+      "confidence": "wiki-exact",
       "pointSource": "wiki",
+      "borrowedFromNext": true,
       "scattered": false
      },
      "destination": {
@@ -250701,6 +251931,13 @@
       1569,
       3126,
       0
+     ],
+     "arrivesAlso": [
+      [
+       1586,
+       3126,
+       0
+      ]
      ]
     },
     {
@@ -250800,6 +252037,10 @@
         10
        ]
       ]
+     },
+     "spell": {
+      "name": "FORTIS_TELEPORT",
+      "widget": 14286894
      }
     },
     {
@@ -251097,8 +252338,8 @@
       "ids": [],
       "points": [
        [
-        1725,
-        3128,
+        1681,
+        3133,
         0
        ]
       ],
@@ -252327,8 +253568,8 @@
       "ids": [],
       "points": [
        [
-        1725,
-        3128,
+        1681,
+        3133,
         0
        ]
       ],
@@ -252998,8 +254239,8 @@
       "ids": [],
       "points": [
        [
-        1725,
-        3128,
+        1681,
+        3133,
         0
        ]
       ],
@@ -256016,7 +257257,11 @@
        "varbit": 4070,
        "value": 2
       }
-     ]
+     ],
+     "spell": {
+      "name": "TELEPORT_TO_YOUR_HOUSE",
+      "widget": 14286882
+     }
     },
     {
      "id": "8ceb6c67e2",
@@ -256054,6 +257299,12 @@
       ],
       "talk": [
        "Lazim"
+      ]
+     },
+     "teleport": {
+      "via": "Camulet",
+      "ids": [
+       6707
       ]
      }
     },
@@ -256938,7 +258189,13 @@
        "varbit": 4070,
        "value": 0
       }
-     ]
+     ],
+     "teleport": {
+      "via": "Teleport to house (tablet)",
+      "ids": [
+       8013
+      ]
+     }
     },
     {
      "id": "d79e8df5a4",
@@ -257407,10 +258664,6 @@
       "ambiguous": false,
       "source": "wiki/Tombs of Amascut"
      },
-     "teleport": {
-      "via": "Rapier",
-      "ids": []
-     },
      "tip": "above"
     },
     {
@@ -257422,10 +258675,6 @@
      "destination": {
       "name": "CoX until Prayer Scrolls",
       "points": []
-     },
-     "teleport": {
-      "via": "Sang",
-      "ids": []
      },
      "tip": "above"
     },
@@ -933617,6 +934866,6 @@
   "7c396bee61": "ea173ac709",
   "366fc46af3": "024da5ddc7"
  },
- "contentHash": "bbce9b90404e3f07",
- "generatedAt": "2026-12-25T06:44:19+00:00"
+ "contentHash": "1b5f89882dbd50d9",
+ "generatedAt": "2026-12-25T10:02:19+00:00"
 }

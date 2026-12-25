@@ -1,7 +1,9 @@
 package com.b0atyguide.path;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
 
 import java.awt.Point;
 import java.util.List;
@@ -43,5 +45,19 @@ public class DoubleDoorTest
 		assertEquals(15, PathFinder.routeTo(flags, doors, doors, null, 20, 10, chest).getEntrance().y);
 		assertEquals(18, PathFinder.routeTo(flags, doors, doors, null, 20, 16, chest).getEntrance().y);
 		assertNull(PathFinder.routeTo(flags, doors, doors, null, 20, 19, chest).getEntrance());
+	}
+
+	/** The chest in Al Kharid palace's kitchen opens, and is still no way in. */
+	@Test
+	public void aChestIsNoDoor()
+	{
+		for (String name : new String[]{"Closed chest", "Chest", "Drawers", "Wardrobe", "Cupboard"})
+		{
+			assertTrue(name, PathTracker.isStorage(name));
+		}
+		for (String name : new String[]{"Large door", "Gate", "Door", "Web", "Chest room door", null})
+		{
+			assertFalse(String.valueOf(name), PathTracker.isStorage(name));
+		}
 	}
 }

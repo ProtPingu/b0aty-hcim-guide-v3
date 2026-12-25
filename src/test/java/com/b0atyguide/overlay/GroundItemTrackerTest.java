@@ -182,6 +182,23 @@ public class GroundItemTrackerTest
 		assertEquals(Collections.singletonList(1739), marked());
 	}
 
+	/** One rotten apple is for the cauldron, so the next is still marked with that one in the bag. */
+	@Test
+	public void theExtraAppleStaysMarkedWhileTheQuestRuns() throws Exception
+	{
+		final int apple = 1984;
+		tracker.setStep(step("dea73557d9"));
+		drop(item(apple, TileItem.OWNERSHIP_NONE));
+		assertTrue(marked().isEmpty());
+		tracker.setAlongside(Collections.singleton(apple));
+		tracker.onTick(Collections.singletonMap(apple, 1));
+		assertEquals(Collections.singletonList(apple), marked());
+		tracker.setStep(step("dea73557d9"));
+		assertEquals("the quest moved on", Collections.singletonList(apple), marked());
+		tracker.setAlongside(Collections.emptySet());
+		assertTrue(marked().isEmpty());
+	}
+
 	@Test
 	public void theLabelSaysWhatToTake()
 	{

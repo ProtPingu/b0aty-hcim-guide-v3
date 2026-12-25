@@ -185,7 +185,21 @@ public class GuideLoader
 					throw new GuideLoadException("invalid setup on " + step.getId());
 				}
 				validateMilestone(guide, step);
+				validateLead(guide, step);
 			}
+		}
+	}
+
+	private static void validateLead(Guide guide, Step step) throws GuideLoadException
+	{
+		final Step.QuestLead lead = step.getQuestLead();
+		if (lead == null) { return; }
+		final QuestHelperSteps quest = step.getQuestContext() == null
+			? null : guide.getQuestHelpers().get(step.getQuestContext());
+		if (step.isQuestStep() || quest == null || !lead.isBounded()
+			|| (lead.getUntil() != null && lead.getUntil() > quest.getLastValue()))
+		{
+			throw new GuideLoadException("invalid quest lead on " + step.getId());
 		}
 	}
 

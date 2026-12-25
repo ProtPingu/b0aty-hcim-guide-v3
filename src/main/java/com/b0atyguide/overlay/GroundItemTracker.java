@@ -98,8 +98,14 @@ public class GroundItemTracker
 	/** Ids the current step asks for; empty when it asks for nothing. */
 	private Set<Integer> wanted = new HashSet<>();
 
+	/** The same without what is wanted alongside. */
+	private Set<Integer> stepWanted = new HashSet<>();
+
 	/** What the quest wants off the floor, however many are already carried. */
 	private Set<Integer> questWanted = new HashSet<>();
+
+	/** What errands beside the quest still want, whatever the step itself has enough of. */
+	private Set<Integer> alongside = Collections.emptySet();
 
 	/** The step being gathered for, or null. */
 	private Step gathering;
@@ -182,8 +188,20 @@ public class GroundItemTracker
 			for (ItemRef item : step.getPickUps()) { ids.addAll(item.getIds()); }
 		}
 		ids.addAll(questWanted);
-		wanted = ids;
+		stepWanted = ids;
+		wanted = new HashSet<>(ids);
+		wanted.addAll(alongside);
 		gathering = step;
+		rescan();
+	}
+
+	/** Items for an errand to do while the quest runs, until it is done. */
+	public void setAlongside(Set<Integer> ids)
+	{
+		if (alongside.equals(ids)) { return; }
+		alongside = new HashSet<>(ids);
+		wanted = new HashSet<>(stepWanted);
+		wanted.addAll(alongside);
 		rescan();
 	}
 
@@ -211,7 +229,7 @@ public class GroundItemTracker
 		{
 			return false;
 		}
-		if (gathering == null || questWanted.contains(id))
+		if (gathering == null || questWanted.contains(id) || alongside.contains(id))
 		{
 			return true;
 		}
@@ -321,6 +339,8 @@ public class GroundItemTracker
 	public void clear()
 	{
 		wanted = new HashSet<>();
+		stepWanted = new HashSet<>();
+		alongside = Collections.emptySet();
 		questWanted = new HashSet<>();
 		gathering = null;
 		held = Collections.emptyMap();

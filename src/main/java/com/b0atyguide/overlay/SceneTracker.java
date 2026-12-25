@@ -83,6 +83,9 @@ public class SceneTracker
 	/** How near the spot a namesake has to be, when nobody there has the right id. */
 	private static final int BESIDE = 15;
 
+	/** Somebody or something of the same name further off than this from the only spot is another one. */
+	private static final int SAME_NAME = 64;
+
 	/**
 	 * How far {@code showAllInArea} reaches for scenery.
 	 *
@@ -649,8 +652,8 @@ public class SceneTracker
 		{
 			return true;
 		}
-		return nameMatches(npc.getName())
-			|| (composition != null && nameMatches(composition.getName()));
+		return (nameMatches(npc.getName()) || composition != null && nameMatches(composition.getName()))
+			&& namedHere(realPointOf(npc));
 	}
 
 	private boolean objectMatches(TileObject object, ObjectComposition composition)
@@ -676,7 +679,15 @@ public class SceneTracker
 		// definitionOf resolves multi-state scenery through its impostor, and
 		// must run on the client thread -- which every caller here already does.
 		return composition != null
-			&& (wantedIds.contains(composition.getId()) || nameMatches(composition.getName()));
+			&& (wantedIds.contains(composition.getId())
+				|| nameMatches(composition.getName()) && namedHere(realPointOf(object)));
+	}
+
+	/** An altar in the desert is not the Nature Altar: one place, and this is nowhere near it. */
+	private boolean namedHere(WorldPoint at)
+	{
+		return spread || wantedAt.isEmpty() || at == null
+			|| wantedAt.stream().anyMatch(there -> there.distanceTo2D(at) <= SAME_NAME);
 	}
 
 	// --- scene scanning ----------------------------------------------------
