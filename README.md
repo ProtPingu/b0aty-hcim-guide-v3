@@ -21,21 +21,25 @@ colour.*
 <!-- stats: counted from guide.json, refresh with each version -->
 ## How far along it is
 
-| | Version 0.4 |
-| --- | --- |
-| Quests with step-by-step guidance | **161**, counting miniquests and the parts of Recipe for Disaster |
-| Quest instructions with something marked | **5,245** of 5,341 (98%) |
-| Guide steps with something to follow | **2,678** of 2,731 (98%) |
-| Guide steps that can tick themselves | **2,550** of 2,731 (93%) |
-| Achievement diary tasks guided | **217** |
-| Bank trips with a list of what to take or put away | **298** |
-| Agility courses marked | **12** |
-| Played through in game so far | **Up to Bank 4** |
+| | This version (0.4) | Original (1.3.4) |
+| --- | --- | --- |
+| Quests with step-by-step guidance | **161** | 158 |
+| Quest instructions with something marked | **5,245** of 5,341 (98%) | 5,124 of 5,232 (97%) |
+| Guide steps with something to follow | **2,679** of 2,731 (98%) | 2,232 of 2,792 (79%) |
+| Guide steps that can tick themselves | **2,551** of 2,731 (93%) | 1,318 of 2,792 (47%) |
+| Achievement diary tasks guided | **217** | 217 |
+| Bank trips with a list of what to take or put away | **298** | 229 |
+| Agility courses marked | **12** | 0 |
+| Played through in game so far | Up to Bank 4 | Not stated |
 
-These are counted from the plugin's own data. The rest of the guide's 2,939 lines are
-tips and notes, with nothing to do. Most of it is checked against game data but not
-played yet, so [tell me](https://github.com/ProtPingu/b0aty-hcim-guide-v3/issues) if something is off. The quest
-instructions come from [Quest Helper](https://github.com/Zoinkwiz/quest-helper).
+Both are counted the same way, from the data inside each plugin. Quests include miniquests
+and the parts of Recipe for Disaster. Tips and notes with nothing to do are left out. The
+step totals differ because this version uses a newer copy of the guide and sorts out more
+of those tips. Most of this version is checked against game data but not
+played yet, so [tell me](https://github.com/ProtPingu/b0aty-hcim-guide-v3/issues) if something is off.
+
+This version is built on [Previn's original][original], so much of it is Previn's work. The
+quest instructions in both come from [Quest Helper](https://github.com/Zoinkwiz/quest-helper).
 
 <details>
 <summary><b>All 161 quests</b></summary>
