@@ -82,6 +82,7 @@ public class QuestHelperSteps
 		private String constant;
 		private List<Integer> point;
 		private List<List<Integer>> tiles;
+		private String tileSays;
 		private List<List<Integer>> linePoints;
 		private boolean questRoute;
 		private Integer panel;
@@ -388,6 +389,12 @@ public class QuestHelperSteps
 		public List<List<Integer>> getTiles()
 		{
 			return tiles == null ? Collections.emptyList() : tiles;
+		}
+
+		/** What those tiles are for, written on them, or null. */
+		public String getTileSays()
+		{
+			return tileSays;
 		}
 
 		/**
