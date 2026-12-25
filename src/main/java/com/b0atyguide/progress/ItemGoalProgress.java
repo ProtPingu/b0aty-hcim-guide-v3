@@ -62,6 +62,13 @@ public final class ItemGoalProgress
 	 */
 	public boolean observe(Step step, Map<Integer, Integer> held, boolean nothingCarried, boolean bankOpen)
 	{
+		return observe(step, held, held, nothingCarried, bankOpen);
+	}
+
+	/** @param got what counts towards what the step should leave the player with */
+	public boolean observe(Step step, Map<Integer, Integer> held, Map<Integer, Integer> got,
+		boolean nothingCarried, boolean bankOpen)
+	{
 		if (step != watched)
 		{
 			clear();
@@ -101,7 +108,7 @@ public final class ItemGoalProgress
 		}
 		for (ItemRef item : goal.getHave())
 		{
-			if (HeldItems.heldCount(item, held) < item.getCount()) { return false; }
+			if (HeldItems.heldCount(item, got) < item.getCount()) { return false; }
 		}
 		return true;
 	}

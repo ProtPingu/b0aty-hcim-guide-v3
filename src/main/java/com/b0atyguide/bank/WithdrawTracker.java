@@ -342,6 +342,18 @@ public class WithdrawTracker
 		return carried;
 	}
 
+	/** What is carried, out of its notes: a noted rope has been bought too. */
+	public Map<Integer, Integer> unnoted()
+	{
+		final Map<Integer, Integer> plain = new HashMap<>();
+		for (Map.Entry<Integer, Integer> one : carried.entrySet())
+		{
+			final net.runelite.api.ItemComposition item = client.getItemDefinition(one.getKey());
+			plain.merge(item.getNote() == -1 ? one.getKey() : item.getLinkedNoteId(), one.getValue(), Integer::sum);
+		}
+		return plain;
+	}
+
 	/**
 	 * What is carried, and how many of each.
 	 *

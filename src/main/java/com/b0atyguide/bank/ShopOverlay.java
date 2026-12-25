@@ -30,12 +30,15 @@ import com.b0atyguide.data.Step;
 import com.b0atyguide.data.Target;
 import com.b0atyguide.overlay.Ring;
 import com.b0atyguide.overlay.SceneTracker;
+import com.b0atyguide.progress.BuyProgress;
 import com.b0atyguide.progress.HeldItems;
 import java.awt.Dimension;
 import java.awt.Graphics2D;
 import java.awt.Rectangle;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -43,7 +46,10 @@ import java.util.Set;
 import java.util.function.Predicate;
 import javax.inject.Inject;
 import net.runelite.api.Client;
+import net.runelite.api.Item;
+import net.runelite.api.ItemContainer;
 import net.runelite.api.gameval.InterfaceID;
+import net.runelite.api.gameval.InventoryID;
 import net.runelite.api.widgets.Widget;
 import net.runelite.client.ui.overlay.Overlay;
 import net.runelite.client.ui.overlay.OverlayLayer;
@@ -92,19 +98,57 @@ public class ShopOverlay extends Overlay
 	private final B0atyGuideConfig config;
 	private final SceneTracker tracker;
 	private final WithdrawTracker withdrawTracker;
-
+	private final BuyProgress buyProgress;
+	private final BankHelper.JustTook justBought = new BankHelper.JustTook();
+	private Step bought;
 
 	@Inject
 	ShopOverlay(Client client, B0atyGuideConfig config, SceneTracker tracker,
-		WithdrawTracker withdrawTracker)
+		WithdrawTracker withdrawTracker, BuyProgress buyProgress)
 	{
 		this.client = client;
 		this.config = config;
 		this.tracker = tracker;
 		this.withdrawTracker = withdrawTracker;
+		this.buyProgress = buyProgress;
 		setPosition(OverlayPosition.DYNAMIC);
 		// The shop is a widget, so anything below this layer is drawn under it.
 		setLayer(OverlayLayer.ABOVE_WIDGETS);
+	}
+
+	/** Whether any kind of shop is on screen. */
+	public boolean isOpen()
+	{
+		return Arrays.stream(SHOP_WIDGETS).anyMatch(this::isShown) || Arrays.stream(REWARD_SHOPS).anyMatch(this::isShown);
+	}
+
+	private boolean isShown(int component)
+	{
+		final Widget root = client.getWidget(component);
+		return root != null && !root.isHidden();
+	}
+
+	/** How many of this the step still wants bought. Clicks can come faster than the bag fills. */
+	public int left(int itemId)
+	{
+		final Step step = tracker.getStep();
+		if (step == null) { return 0; }
+		if (step != bought)
+		{
+			bought = step;
+			justBought.clear();
+		}
+		final int left = left(step, held(step), banked(step), itemId);
+		// Counted downwards, as what is left is what is known here.
+		return Math.max(0, -justBought.counted(itemId, -left, client.getTickCount()));
+	}
+
+	/** The player chose to buy some of it. */
+	public void buying(String option, int itemId)
+	{
+		final int amount = ShiftAmount.bought(option);
+		final int left = amount > 0 ? left(itemId) : 0;
+		if (left > 0) { justBought.took(itemId, amount, -left, client.getTickCount()); }
 	}
 
 	@Override
@@ -205,10 +249,64 @@ public class ShopOverlay extends Overlay
 	 */
 	private Set<Integer> wantedIds()
 	{
-		return wantedIds(tracker.getStep(), withdrawTracker.carried());
+		final Step step = tracker.getStep();
+		return step == null ? Collections.emptySet() : wantedIds(step, held(step), banked(step));
+	}
+
+	private Map<Integer, Integer> held(Step step)
+	{
+		return step.isBuying() ? buyProgress.counted(step, withdrawTracker.unnoted(), false) : withdrawTracker.carried();
+	}
+
+	/** The bank as last seen, for the steps that go by all the player has. */
+	private Map<Integer, Integer> banked(Step step)
+	{
+		final ItemContainer bank = step.getDoneWhen() == null || step.getDoneWhen().getOwned().isEmpty()
+			? null : client.getItemContainer(InventoryID.BANK);
+		if (bank == null) { return Collections.emptyMap(); }
+		final Map<Integer, Integer> all = new HashMap<>();
+		for (Item item : bank.getItems()) { all.merge(item.getId(), item.getQuantity(), Integer::sum); }
+		return buyProgress.counted(step, all, true);
 	}
 
 	static Set<Integer> wantedIds(Step step, Map<Integer, Integer> held)
+	{
+		return wantedIds(step, held, Collections.emptyMap());
+	}
+
+	/** Everything the step wants bought, with how many of each are still owed. */
+	private static Map<ItemRef, Integer> owed(Step step, Map<Integer, Integer> held, Map<Integer, Integer> banked)
+	{
+		final Map<ItemRef, Integer> owed = new java.util.IdentityHashMap<>();
+		final List<ItemRef> here = new ArrayList<>(step.getItems());
+		// "Head to the Forester and buy the kit" is no list, so what it leaves
+		// the player carrying is written down as the step's goal instead.
+		if (step.getItemGoal() != null) { here.addAll(step.getItemGoal().getHave()); }
+		final Set<Integer> settled = new HashSet<>();
+		if (step.isBuying() && step.getDoneWhen() != null)
+		{
+			here.addAll(step.getDoneWhen().getHave());
+			for (ItemRef item : step.getDoneWhen().getOwned())
+			{
+				// What ticks the step decides, so what is in the bank already is not marked.
+				settled.addAll(item.getIds());
+				owed.put(item, item.getCount() - HeldItems.heldCount(item, held) - HeldItems.heldCount(item, banked));
+			}
+		}
+		for (ItemRef item : here)
+		{
+			if (Collections.disjoint(settled, item.getIds())) { owed.put(item, item.getCount() - HeldItems.heldCount(item, held)); }
+		}
+		return owed;
+	}
+
+	static int left(Step step, Map<Integer, Integer> held, Map<Integer, Integer> banked, int itemId)
+	{
+		return owed(step, held, banked).entrySet().stream()
+			.filter(one -> one.getKey().getIds().contains(itemId)).mapToInt(Map.Entry::getValue).max().orElse(0);
+	}
+
+	static Set<Integer> wantedIds(Step step, Map<Integer, Integer> held, Map<Integer, Integer> banked)
 	{
 		if (step == null)
 		{
@@ -216,12 +314,12 @@ public class ShopOverlay extends Overlay
 		}
 
 		final Set<Integer> ids = new HashSet<>();
-		addOwed(step.getItems(), held, ids);
-		// "Head to the Forester and buy the kit" is no list, so what it leaves
-		// the player carrying is written down as the step's goal instead.
+		// Only what is still owed. A ring that stays on after the item is bought
+		// reads as "buy another", and a step asking for three things kept marking
+		// all three until the player left the shop.
+		owed(step, held, banked).forEach((item, left) -> { if (left > 0) { ids.addAll(item.getIds()); } });
 		final List<ItemRef> goal = step.getItemGoal() == null
 			? Collections.emptyList() : step.getItemGoal().getHave();
-		addOwed(goal, held, ids);
 
 		final Target target = step.getTarget();
 		// The parsed purchase list is authoritative. Re-adding its target here
@@ -231,19 +329,6 @@ public class ShopOverlay extends Overlay
 			ids.addAll(target.getIds());
 		}
 		return ids;
-	}
-
-	/**
-	 * Only what is still owed. A ring that stays on after the item is bought
-	 * reads as "buy another", and a step asking for three things kept marking
-	 * all three until the player left the shop.
-	 */
-	private static void addOwed(List<ItemRef> items, Map<Integer, Integer> held, Set<Integer> ids)
-	{
-		for (ItemRef item : items)
-		{
-			if (HeldItems.heldCount(item, held) < item.getCount()) { ids.addAll(item.getIds()); }
-		}
 	}
 
 	/**
@@ -272,6 +357,8 @@ public class ShopOverlay extends Overlay
 			if (bounds != null)
 			{
 				Ring.draw(graphics, bounds, config.highlightColor(), PADDING);
+				final int left = config.describeHighlightedItems() ? left(widget.getItemId()) : 0;
+				if (left > 1) { Ring.drawWord(graphics, bounds, "Buy " + left, config.highlightColor()); }
 			}
 		}
 

@@ -105,6 +105,7 @@ public class CurrentStepOverlay extends OverlayPanel
 	private final B0atyGuideConfig config;
 	private final Client client;
 	private final WithdrawTracker withdrawTracker;
+	private final com.b0atyguide.progress.BuyProgress buyProgress;
 	private final BankHelper bankHelper;
 	private final SetupProgress setupProgress;
 	private final ApproachTracker approachTracker;
@@ -211,7 +212,8 @@ public class CurrentStepOverlay extends OverlayPanel
 	@Inject
 	CurrentStepOverlay(SceneTracker tracker, B0atyGuideConfig config, Client client,
 		WithdrawTracker withdrawTracker, BankHelper bankHelper, SetupProgress setupProgress,
-		ApproachTracker approachTracker, PathTracker pathTracker, QuickRoute quickRoute, SlayerTask slayerTask)
+		ApproachTracker approachTracker, PathTracker pathTracker, QuickRoute quickRoute, SlayerTask slayerTask,
+		com.b0atyguide.progress.BuyProgress buyProgress)
 	{
 		this.tracker = tracker;
 		this.config = config;
@@ -223,6 +225,7 @@ public class CurrentStepOverlay extends OverlayPanel
 		this.pathTracker = pathTracker;
 		this.quickRoute = quickRoute;
 		this.slayerTask = slayerTask;
+		this.buyProgress = buyProgress;
 		setPosition(OverlayPosition.TOP_LEFT);
 	}
 
@@ -266,6 +269,10 @@ public class CurrentStepOverlay extends OverlayPanel
 		renderTeleport(step);
 		renderQuickRoute(step);
 		names("Still need", stillNeed, MAX_MISSING_SHOWN, Look.BEAK);
+		if (step.isBuying())
+		{
+			names("Still to buy", buyProgress.stillToBuy(step, withdrawTracker.unnoted()), MAX_MISSING_SHOWN, Look.BEAK);
+		}
 		if (advice != null)
 		{
 			card.text(verdict(advice, bankHelper.isBankOpen(), config.markDeposits()), config.highlightColor());

@@ -1,53 +1,54 @@
-# 0.5 - Pingu's B0aty HCIM Guide v3
+# 0.6 - Pingu's B0aty HCIM Guide v3
 
-Everything new and fixed since 0.4. The guide's own words are never edited.
+Everything new and fixed since 0.5. The guide's own words are never edited.
 
 Many of the new markers and ticks are checked against the game's data but have not all been played through yet. If a step ticks too early, does not tick or points to the wrong place, please [open an issue](https://github.com/ProtPingu/b0aty-hcim-guide-v3/issues).
 
 ## New
 
-**What to wear**
-
-- When a bank step has gear on its list, the step box now tells you what to put on, like an air staff, gloves or a ghostspeak amulet, and it is marked "Wear" in your bag. The step waits until it is on. This covers 114 bank steps.
-- At a fairy ring step with a Dramen or Lunar staff in your bag, you are told to wield it.
-
-**Steps that tick themselves**
-
-- Every step you have to do now has a way to tick itself. Steps the guide leaves up to you, like "OPTIONAL: ..." or "If ...", are still yours to tick.
-- The plugin can now tell more things apart: what you own in your bag and bank together, using up the last of something, a full bag, a click like ringing a bell or pulling a lever, rooms built in your house, stat boosts, combat achievements, and having left a place.
-- About 60 more lines that are only advice, a video link or a safespot are now shown as "Good to know" and no longer wait for you.
-
-**Something to follow on every step**
-
-- The steps that still showed nothing now point somewhere: the Fremennik Trials tasks, Zooknock, Mudfoot, the nest on top of Aldarin's windmill and more.
-
-**Quests**
-
-- Quest lines that only had words now have something marked: puzzles, items to use, emotes, worn items and people. What is left are cutscenes and waits.
-- Puzzles are now solved press by press in Lunar Diplomacy, Dream Mentor, Enlightened Journey and While Guthix Sleeps.
+- **Shift-click the right amount.** Hold shift in a shop or the bank, and a click on an item the step needs uses the biggest amount that is not too many. Shops only sell in 1, 5, 10 or 50, so larger numbers take a few clicks. In the bank, an amount that would take many clicks opens Withdraw-X for you to type it. You can turn this off in the settings.
+- When the bank asks how many to withdraw, the number the step still needs appears in the box. Click it to fill it in, then press Enter.
+- Highlighted shop items show how many are left to buy.
+- On a step where the guide recommends a Plugin Hub plugin you do not have, like Mahogany Homes, the chatbox asks once whether to install it. Nothing is installed unless you say yes.
 
 ## Fixed
 
-**Banks**
+**Buying**
 
-- "Head South to Mistrock & deposit all there" and "Head North to Draynor and Deposit all" did not mark the bank. They now lead you to it and outline it, and so do the other steps worded like that. "Bank South and Deposit all" at Bank 6 had no marker either.
-- Where you only have to put things away, deposit boxes are outlined too.
+- A step that says to buy 200 mind runes now wants 200 bought, even if you already carry some. The item stays highlighted, and the step does not tick, until you have bought them all. This covers every step that asks for a number of something, except those that give a total or say to buy only what you are missing.
+- An unopened pack counts as the 100 items inside it, and noted items count too.
+- Shopkeepers were left out when many shops sell the same thing. Nearly all of them are included now.
 
-**Shopping**
+**Port Sarim and Karamja (Bank 9)**
 
-- The Bank 7 step for the Steel Pickaxe, 150 wines, 20 mind bombs and 20 stews leads you to Necto, then to the bartender, with your coins marked. It ticks once you own it all, bag and bank together. Before, it wanted all 190 items in your bag at once.
-- The same tick for other shopping that does not fit in one bag, like 300 Mithril Claws and 40 Coal.
-- The owner of the gem store at Bank 7 is highlighted, and so are the shopkeepers of other steps that only pointed at the shop.
+- Gerrant, who sells the raw sardines, is now highlighted.
+- The deposit box on the Entrana dock is now highlighted.
+- "Buy 3x Buckets & Shears" now marks the Rimmington shopkeepers and the charter crew at Port Sarim.
+- The white apron on the wall of the fishing shop is now highlighted.
+- The ship to Karamja now marks the seamen at Port Sarim and the "Yes please." answer. The boat back marks the customs officer.
+- The banana crate next to Luthas is marked, not another crate nearby.
+- "Make sure to speak to Luthas again" now ticks once you have talked to Luthas.
+- Pirate's Treasure now guides you through getting the rum to Port Sarim. It only told you to open the quest journal before.
 
-**Finding things**
+**Rides**
 
-- "Collect 1 Sweetcorn" at Bank 5 now shows where the sweetcorn grows.
-- "Enter Guildmaster Apatura's building and go up both ladders" highlights the ladders, not the person inside.
-- The Rune Essence Mine now has the nearest portal highlighted when it is time to leave, whoever sent you in.
+- Sailors who change after Pandemonium are recognised both before and after it, on every trip.
+- The boats to Keldagrim, Unkah and Rimmington, the Lovakengj minecart, the cart to Shilo Village, the balloon, the quetzals and the Al Kharid glider now have the right thing marked.
 
-**Step box**
+**Things marked in the wrong place**
 
-- In fixed mode the step box no longer sits on top of your inventory.
+- Every object the guide's steps mark was checked against the game's map. Fixed: the ruins outside the Mind and Fire Altars, the Mushtrees, the Dense Jungle and the empty museum display.
+- Twelve more steps now mark who to talk to, what to kill or what to click, like the Lumbridge Cook, the Fight Caves entrance and Advisor Ghrim.
+- People the game keeps two versions of, like Betty and Wydin, are highlighted whichever one is standing there.
+
+**Dialogue**
+
+- The Mahogany Homes contract from Amy (Bank 10) now has its answers highlighted. It ticks when Amy gives you a contract, not after any chat.
+- Getting a task from Mazchna, Vannaka, Duradel or Aya, and asking the estate agent to move your house, now have their answers highlighted too.
+
+**Steps that did not tick**
+
+- Nine more lines worded as advice are now steps that tick themselves, like bringing the star amulet, cutting 11 yew logs or getting 44 Runecraft.
 
 ## Credits
 

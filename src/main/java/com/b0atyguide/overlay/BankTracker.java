@@ -158,6 +158,7 @@ public class BankTracker
 		lastScanFrom = here;
 		// Nothing to take out: a deposit box does as well as a booth.
 		depositing = !current.isWithdraw() && (current.isDepositsAll()
+			|| current.getBankPlan() != null && current.getBankPlan().getDeposit() != null
 			|| current.getItemGoal() != null && (current.getItemGoal().isDeposit() || current.getItemGoal().isEmpty()));
 
 		for (NPC npc : view.npcs())

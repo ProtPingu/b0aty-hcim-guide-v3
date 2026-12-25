@@ -147,9 +147,11 @@ public final class SetupProgress
 	public void heard(Step step, String line)
 	{
 		final List<SetupPart> parts = step.getSetup();
+		// A long line is broken over several rows, anywhere.
+		final String words = line.replaceAll("<[^>]*>", " ").replaceAll("\\s+", " ");
 		for (int i = 0; i < parts.size(); i++)
 		{
-			if (parts.get(i).getSaid().stream().anyMatch(line::contains)) { mark(step, i, true); }
+			if (parts.get(i).getSaid().stream().anyMatch(words::contains)) { mark(step, i, true); }
 		}
 	}
 

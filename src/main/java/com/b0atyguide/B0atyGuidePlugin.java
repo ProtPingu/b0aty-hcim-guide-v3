@@ -35,10 +35,12 @@ import net.runelite.client.events.PluginMessage;
 
 import net.runelite.client.eventbus.EventBus;
 
+import com.b0atyguide.bank.AmountBox;
 import com.b0atyguide.bank.BankButtonOverlay;
 import com.b0atyguide.bank.BankHelper;
 import com.b0atyguide.bank.GuideBankTags;
 import com.b0atyguide.bank.SetupReminder;
+import com.b0atyguide.bank.ShiftAmount;
 import com.b0atyguide.bank.ShopOverlay;
 import com.b0atyguide.bank.WithdrawOverlay;
 import com.b0atyguide.bank.WithdrawTracker;
@@ -66,6 +68,7 @@ import net.runelite.api.ItemContainer;
 import com.b0atyguide.progress.QuestObservations;
 import net.runelite.client.util.Text;
 import net.runelite.api.gameval.InterfaceID;
+import net.runelite.api.gameval.VarClientID;
 import net.runelite.api.events.WidgetClosed;
 import net.runelite.api.events.ChatMessage;
 import net.runelite.api.ChatMessageType;
@@ -90,6 +93,7 @@ import com.b0atyguide.overlay.WorldMapMarker;
 import com.b0atyguide.path.PathTracker;
 import com.b0atyguide.path.RealPoint;
 import com.b0atyguide.progress.AutoTick;
+import com.b0atyguide.progress.BuyProgress;
 import com.b0atyguide.progress.CourseProgress;
 import com.b0atyguide.progress.DoneProgress;
 import com.b0atyguide.quest.QuestGuide;
@@ -134,6 +138,12 @@ import net.runelite.api.NPC;
 import net.runelite.api.events.GameTick;
 import net.runelite.api.events.ItemContainerChanged;
 import net.runelite.api.events.MenuOptionClicked;
+import net.runelite.api.events.PostMenuSort;
+import net.runelite.api.events.VarClientIntChanged;
+import net.runelite.api.KeyCode;
+import net.runelite.api.Menu;
+import net.runelite.api.MenuAction;
+import net.runelite.api.MenuEntry;
 import net.runelite.api.events.VarbitChanged;
 import net.runelite.api.events.GroundObjectDespawned;
 import net.runelite.api.events.GroundObjectSpawned;
@@ -196,6 +206,7 @@ import net.runelite.client.util.ImageUtil;
 public class B0atyGuidePlugin extends Plugin
 {
 	private static final String PROGRESS_KEY = "progress";
+	private static final String BUYING_KEY = "bought";
 	private static final String MANUAL_KEY = "manualProgress";
 	private static final String HIGHLIGHT_MIGRATED_KEY = "highlightColorMigrated";
 	/** What Quest Helper would have remembered for this account, as JSON. */
@@ -357,6 +368,15 @@ public class B0atyGuidePlugin extends Plugin
 
 	@Inject
 	private ItemGoalProgress itemGoalProgress;
+
+	@Inject
+	private BuyProgress buyProgress;
+
+	@Inject
+	private AmountBox amountBox;
+
+	@Inject
+	private HubOffer hubOffer;
 
 	@Inject
 	private RewardWatch rewardWatch;
@@ -551,6 +571,9 @@ public class B0atyGuidePlugin extends Plugin
 		final Set<String> setUp = progressProfile == null ? Collections.emptySet()
 			: parseIds(configManager.getConfiguration(B0atyGuideConfig.GROUP, progressProfile, SETUP_KEY));
 		clientThread.invokeLater(() -> setupProgress.load(setUp));
+		final String bought = progressProfile == null ? null
+			: configManager.getConfiguration(B0atyGuideConfig.GROUP, progressProfile, BUYING_KEY);
+		clientThread.invokeLater(() -> buyProgress.load(bought));
 		if (!progressReady)
 		{
 			progress = new Progress(Collections.emptySet(), Collections.emptySet());
@@ -1406,6 +1429,7 @@ public class B0atyGuidePlugin extends Plugin
 			routeWatch.reset();
 			quickRoute.reset();
 			sceneTracker.setQuiet(false);
+			buyProgress.pause();
 			doneProgress.clear();
 			rewardWatch.clear();
 			progressReady = false;
@@ -1480,11 +1504,13 @@ public class B0atyGuidePlugin extends Plugin
 			? resolveInstruction(currentStep) : null);
 		syncSetup();
 		syncArrived();
+		syncBuying();
 		syncAcquired();
 		syncItemGoal();
 		syncDone();
 		syncBankTrip();
 		syncInventoryAction();
+		hubOffer.onTick(currentStep, dialogueHighlighter.talking() || atBank() || shopOverlay.isOpen());
 		// Acquiring an explicit quest item need not move a varbit (Waterfall's
 		// book is received before it is read). Check the fresh carried snapshot
 		// each game tick as well as responding to quest progress events.
@@ -1660,12 +1686,77 @@ public class B0atyGuidePlugin extends Plugin
 		final Map<Integer, Integer> held = new HashMap<>();
 		tally(held, client.getItemContainer(InventoryID.INV));
 		tally(held, client.getItemContainer(InventoryID.WORN));
-		if (HeldItems.satisfied(current, held))
+		if (HeldItems.satisfied(current, current.isBuying() ? buyProgress.counted(current, unnoted(held), false) : held))
 		{
 			progress.setComplete(current.getId(), true);
 			saveProgress();
 			selectCurrentStep();
 		}
+	}
+
+	@Subscribe
+	public void onVarClientIntChanged(VarClientIntChanged event)
+	{
+		// Later, as the box writes its question only after saying it is open.
+		if (event.getIndex() == VarClientID.MESLAYERMODE) { clientThread.invokeLater(amountBox::changed); }
+	}
+
+	/** Keep count of what is bought, which is not the same as what is carried. */
+	private void syncBuying()
+	{
+		final ItemContainer inventory = client.getItemContainer(InventoryID.INV);
+		if (inventory == null)
+		{
+			buyProgress.pause();
+			return;
+		}
+		final Step current = progress.firstIncompleteStep(guide);
+		final Map<Integer, Integer> held = new HashMap<>();
+		tally(held, inventory);
+		tally(held, client.getItemContainer(InventoryID.WORN));
+		buyProgress.observe(current == null ? null : progress.sectionOf(guide, current), current, unnoted(held),
+			shopOverlay.isOpen(), atBank());
+		if (buyProgress.isDirty() && progressProfile != null && progressProfile.equals(configManager.getRSProfileKey()))
+		{
+			configManager.setConfiguration(B0atyGuideConfig.GROUP, progressProfile, BUYING_KEY, buyProgress.save());
+		}
+	}
+
+	/**
+	 * With shift held, a click on something this step needs takes the right amount.
+	 *
+	 * <p>Only brings one of the game's own options to the top: one click is
+	 * still one action, and the player's.
+	 */
+	@Subscribe(priority = -1)
+	public void onPostMenuSort(PostMenuSort event)
+	{
+		// The menu on screen is not to change under the pointer.
+		if (!progressReady || !config.shiftClickAmount() || client.isMenuOpen()
+			|| !client.isKeyPressed(KeyCode.KC_SHIFT)) { return; }
+		final Menu menu = client.getMenu();
+		final MenuEntry[] entries = menu.getMenuEntries();
+		final Widget slot = entries.length == 0 ? null : entries[entries.length - 1].getWidget();
+		if (slot == null) { return; }
+		final List<String> options = new ArrayList<>();
+		for (MenuEntry entry : entries) { options.add(Text.removeTags(entry.getOption())); }
+		final int best;
+		if (slot.getId() == InterfaceID.Bankmain.ITEMS)
+		{
+			best = bankHelper.bestOption(options, slot.getItemId(), slot.getItemQuantity());
+		}
+		else if (slot.getId() == InterfaceID.Shopmain.ITEMS)
+		{
+			best = ShiftAmount.pick(options, shopOverlay.left(slot.getItemId()), ShiftAmount::bought);
+		}
+		else { return; }
+		if (best < 0) { return; }
+		final MenuEntry chosen = entries[best];
+		// The later options are marked as ones a left click skips.
+		if (chosen.getType() == MenuAction.CC_OP_LOW_PRIORITY) { chosen.setType(MenuAction.CC_OP); }
+		System.arraycopy(entries, best + 1, entries, best, entries.length - best - 1);
+		entries[entries.length - 1] = chosen;
+		menu.setMenuEntries(entries);
 	}
 
 	/** Tick the current step once it has been seen to happen: arrived, talked, killed, made. */
@@ -1715,6 +1806,12 @@ public class B0atyGuidePlugin extends Plugin
 		{
 			final ItemContainer inventory = client.getItemContainer(InventoryID.INV);
 			return inventory == null ? 28 : 28 - inventory.count();
+		}
+
+		@Override
+		public Map<Integer, Integer> bought(Step step, Map<Integer, Integer> held, boolean inBank)
+		{
+			return buyProgress.counted(step, held, inBank);
 		}
 
 		@Override
@@ -1795,7 +1892,8 @@ public class B0atyGuidePlugin extends Plugin
 		tally(held, inventory);
 		final boolean nothingCarried = held.isEmpty();
 		tally(held, client.getItemContainer(InventoryID.WORN));
-		if (itemGoalProgress.observe(current, unnoted(held), nothingCarried, atBank())
+		if (itemGoalProgress.observe(current, unnoted(held),
+			buyProgress.counted(current, unnoted(held), false), nothingCarried, atBank())
 			&& config.autoTickAcquired() && questsFinished(current) && isDressed(current))
 		{
 			progress.setComplete(current.getId(), true);
@@ -2077,6 +2175,14 @@ public class B0atyGuidePlugin extends Plugin
 			event.consume();
 			return;
 		}
+		if (clicked != null && clicked.getId() == InterfaceID.Bankmain.ITEMS)
+		{
+			amountBox.clicked(event.getMenuOption(), clicked.getItemId(), clicked.getItemQuantity());
+		}
+		else if (clicked != null && clicked.getId() == InterfaceID.Shopmain.ITEMS)
+		{
+			shopOverlay.buying(Text.removeTags(event.getMenuOption()), clicked.getItemId());
+		}
 		if (event.getMenuAction() != null)
 		{
 			doneProgress.clicked(event.getMenuOption(), Text.removeTags(event.getMenuTarget()), clickedWhere(event));
@@ -2167,6 +2273,7 @@ public class B0atyGuidePlugin extends Plugin
 		bankTags.clear();
 		// It may have to give the open bank its own view back.
 		clientThread.invokeLater(bankHelper::shutDown);
+		clientThread.invokeLater(amountBox::clear);
 		withdrawTracker.clear();
 		withdrawOverlay.clear();
 		pathTracker.clear();

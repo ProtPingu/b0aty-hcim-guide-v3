@@ -21,16 +21,16 @@ colour.*
 <!-- stats: counted from guide.json, refresh with each version -->
 ## How far along it is
 
-| | This version (0.5) | Original (1.3.4) |
+| | This version (0.6) | Original (1.3.4) |
 | --- | --- | --- |
 | Quests with step-by-step guidance | **161** | 158 |
-| Quest instructions with something marked | **5,472** of 5,472 (100%) | 5,124 of 5,223 (98%) |
-| Guide steps with something to follow | **2,671** of 2,671 (100%) | 2,115 of 2,792 (75%) |
-| Guide steps that can tick themselves | **2,671** of 2,671 (100%) | 1,318 of 2,792 (47%) |
+| Quest instructions with something marked | **5,477** of 5,477 (100%) | 5,124 of 5,223 (98%) |
+| Guide steps with something to follow | **2,681** of 2,681 (100%) | 2,115 of 2,792 (75%) |
+| Guide steps that can tick themselves | **2,681** of 2,681 (100%) | 1,318 of 2,792 (47%) |
 | Achievement diary tasks guided | **217** | 217 |
 | Bank trips with a list of what to take or put away | **298** | 229 |
 | Agility courses marked | **12** | 0 |
-| Played through in game so far | Up to Bank 7 | Not stated |
+| Played through in game so far | Up to Bank 9 | Not stated |
 
 Both are counted the same way, from the data inside each plugin. Quests include miniquests
 and the parts of Recipe for Disaster. Tips, notes and optional steps are left out. The

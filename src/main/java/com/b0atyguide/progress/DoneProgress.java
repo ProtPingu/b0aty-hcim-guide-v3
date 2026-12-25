@@ -57,6 +57,12 @@ public final class DoneProgress
 
 		public int freeSlots() { return 28; }
 
+		/** What is held as the step counts it, where some of it is to be bought. */
+		public Map<Integer, Integer> bought(Step step, Map<Integer, Integer> held, boolean inBank)
+		{
+			return step.isBuying() ? HeldItems.opened(held) : held;
+		}
+
 		public boolean shopping() { return false; }
 
 		public boolean sees(DoneWhen.Room room) { return false; }
@@ -219,7 +225,7 @@ public final class DoneProgress
 			&& (done.getTalk().isEmpty() || talked)
 			&& (done.getKill() == null || kills >= done.getKill().getCount())
 			&& (!done.isHouse() || inHouse)
-			&& holds(done.getHave(), carried)
+			&& holds(done.getHave(), around.bought(watched, carried, false))
 			&& holds(done.getWear(), worn)
 			&& done.getGone().stream().allMatch(item ->
 				hadToUse.contains(item) && HeldItems.heldCount(item, carried) == 0)
@@ -254,8 +260,10 @@ public final class DoneProgress
 			return false;
 		}
 		// Enough in the hand needs no bank to prove it.
-		return rule.getOwned().stream().allMatch(item -> HeldItems.heldCount(item, carried)
-			+ (banked == null ? 0 : HeldItems.heldCount(item, banked)) >= item.getCount());
+		final Map<Integer, Integer> hand = around.bought(watched, carried, false);
+		final Map<Integer, Integer> kept = banked == null ? null : around.bought(watched, banked, true);
+		return rule.getOwned().stream().allMatch(item -> HeldItems.heldCount(item, hand)
+			+ (kept == null ? 0 : HeldItems.heldCount(item, kept)) >= item.getCount());
 	}
 
 	private boolean learnt(DoneWhen.Xp wanted, ToIntFunction<String> experience)

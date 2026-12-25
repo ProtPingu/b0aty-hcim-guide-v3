@@ -465,6 +465,34 @@ public interface B0atyGuideConfig extends Config
 	}
 
 	@ConfigItem(
+		keyName = "shiftClickAmount",
+		name = "Shift-click the right amount",
+		description =
+			"Holding shift in a shop or the bank makes a click on an item this step needs use the "
+				+ "biggest amount the game offers that is not too many. You make every click yourself.",
+		section = bankSection,
+		position = 10
+	)
+	default boolean shiftClickAmount()
+	{
+		return true;
+	}
+
+	@ConfigItem(
+		keyName = "offerAmount",
+		name = "Offer the amount to type",
+		description =
+			"When the bank asks how many to withdraw, show the number this step still needs. "
+				+ "Click it to fill it in, then press Enter yourself.",
+		section = bankSection,
+		position = 11
+	)
+	default boolean offerAmount()
+	{
+		return true;
+	}
+
+	@ConfigItem(
 		keyName = "filterBank",
 		name = "Show only what you need",
 		description =
@@ -575,6 +603,20 @@ public interface B0atyGuideConfig extends Config
 		position = 9
 	)
 	default boolean autoTickArrival()
+	{
+		return true;
+	}
+
+	@ConfigItem(
+		keyName = "offerPlugins",
+		name = "Offer plugins the guide recommends",
+		description =
+			"On a step where the guide recommends a Plugin Hub plugin you do not have, ask once in the "
+				+ "chatbox whether to install it. Nothing is installed unless you say yes.",
+		section = panelSection,
+		position = 30
+	)
+	default boolean offerPlugins()
 	{
 		return true;
 	}

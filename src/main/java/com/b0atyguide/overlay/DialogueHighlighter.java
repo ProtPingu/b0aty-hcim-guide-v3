@@ -182,6 +182,11 @@ public class DialogueHighlighter
 		}
 
 		final Step step = tracker.getStep();
+		if (step != null && !step.getAnswers().isEmpty() && colourMatching(options, step.getAnswers()))
+		{
+			shutFor = 0;
+			return;
+		}
 		if (step == null || step.getDialogue().isEmpty())
 		{
 			diagnoseMenu(options, instruction, said);

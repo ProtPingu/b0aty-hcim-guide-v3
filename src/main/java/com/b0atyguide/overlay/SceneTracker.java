@@ -80,6 +80,9 @@ public class SceneTracker
 	 */
 	private static final int ROAM = 48;
 
+	/** How near the spot a namesake has to be, when nobody there has the right id. */
+	private static final int BESIDE = 15;
+
 	/**
 	 * How far {@code showAllInArea} reaches for scenery.
 	 *
@@ -115,6 +118,8 @@ public class SceneTracker
 	private QuestHelperSteps.Instruction instruction;
 	private boolean quiet;
 
+	private List<Step.Seller> wantedSellers = Collections.emptyList();
+	private Set<String> namesakes = Collections.emptySet();
 	private boolean wantNpc;
 	private boolean wantObject;
 
@@ -344,12 +349,16 @@ public class SceneTracker
 			}
 		}
 
+		wantedSellers = Collections.emptyList();
+		namesakes = client != null && wantNpc && activeTravel == null && !wantedAt.isEmpty()
+			? namesOf(wantedIds) : Collections.emptySet();
 		// Whoever sells what the step says to buy. Every shop that stocks it,
 		// because which one is right depends on where the player is standing --
 		// and that is settled below, by keeping the matches nearest to them.
 		if (!sellers.isEmpty() && !usable && !hasInstruction && travel == null)
 		{
 			source = "shopkeepers who sell it";
+			wantedSellers = sellers;
 			for (Step.Seller seller : sellers)
 			{
 				wantedIds.addAll(seller.getIds());
@@ -434,6 +443,8 @@ public class SceneTracker
 		transforms.clear();
 		objectsDirty = false;
 		wantedNames = Collections.emptyList();
+		wantedSellers = Collections.emptyList();
+		namesakes = Collections.emptySet();
 		wantedIds = Collections.emptySet();
 		wantedAt = Collections.emptyList();
 		spread = false;
@@ -565,6 +576,48 @@ public class SceneTracker
 	private static String normalise(String value)
 	{
 		return value.replace('\u00a0', ' ').trim().toLowerCase(Locale.ROOT);
+	}
+
+	/**
+	 * Everybody in the scene who may be the one.
+	 *
+	 * <p>Somebody with the right name on the right spot will do, but only where
+	 * nobody has the right id: the game keeps two of some people.
+	 */
+	private void collectNpcs()
+	{
+		final List<NPC> named = new ArrayList<>();
+		for (NPC npc : client.getTopLevelWorldView().npcs())
+		{
+			if (npc == null) { continue; }
+			if (npcMatches(npc)) { npcs.add(npc); }
+			else if (isNamesake(npc)) { named.add(npc); }
+		}
+		if (npcs.isEmpty()) { npcs.addAll(named); }
+	}
+
+	private boolean isNamesake(NPC npc)
+	{
+		if (activeTravel != null || npc.getName() == null) { return false; }
+		final WorldPoint at = realPointOf(npc);
+		for (Step.Seller seller : wantedSellers)
+		{
+			if (seller.isAt(npc.getName(), at, BESIDE)) { return true; }
+		}
+		return namesakes.contains(normalise(npc.getName())) && distance(at) <= BESIDE;
+	}
+
+	/** What the game calls the people looked for by id. */
+	private Set<String> namesOf(Set<Integer> ids)
+	{
+		final Set<String> names = new HashSet<>();
+		for (Integer id : ids)
+		{
+			final NPCComposition composition = client.getNpcDefinition(id);
+			final String name = composition == null ? null : composition.getName();
+			if (name != null && !name.isEmpty() && !"null".equals(name)) { names.add(normalise(name)); }
+		}
+		return names;
 	}
 
 	private boolean npcMatches(NPC npc)
@@ -746,13 +799,7 @@ public class SceneTracker
 
 		if (wantNpc)
 		{
-			for (NPC npc : client.getTopLevelWorldView().npcs())
-			{
-				if (npc != null && npcMatches(npc))
-				{
-					npcs.add(npc);
-				}
-			}
+			collectNpcs();
 		}
 
 		if (wantObject)
@@ -1022,10 +1069,7 @@ public class SceneTracker
 		if (wantNpc)
 		{
 			npcs.clear();
-			for (NPC npc : client.getTopLevelWorldView().npcs())
-			{
-				if (npc != null && npcMatches(npc)) { npcs.add(npc); }
-			}
+			collectNpcs();
 			if (exactly) { keepWithinRoamRange(npcs); }
 			else { keepNearest(npcs, this::realPointOf); }
 		}

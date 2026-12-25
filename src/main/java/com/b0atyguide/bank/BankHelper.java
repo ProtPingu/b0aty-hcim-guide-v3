@@ -409,6 +409,35 @@ public class BankHelper
 		return false;
 	}
 
+	/**
+	 * Which option on an item in the bank takes out what the step still needs.
+	 *
+	 * @return its place in the list, or -1 when the list sets no number for it
+	 */
+	public int bestOption(List<String> options, int shownId, int banked)
+	{
+		final int left = stillNeeded(shownId);
+		if (left < 0) { return -1; }
+		final int itemId = plain(shownId);
+		final boolean oneSpace = client.getVarbitValue(VarbitID.BANK_WITHDRAWNOTES) != 0
+			|| client.getItemDefinition(itemId).isStackable();
+		final int room = oneSpace ? Integer.MAX_VALUE : BAG - filled(client.getItemContainer(InventoryID.INV));
+		return ShiftAmount.pick(options, left, option -> WithdrawLimit.asked(option, banked, room));
+	}
+
+	/** How many more of an item in the bank the step's list wants, or -1 when it sets no number. */
+	public int stillNeeded(int shownId)
+	{
+		if (step == null || step.getBankPlan() == null || shownId < 0) { return -1; }
+		final int itemId = plain(shownId);
+		if (isWantedElsewhere(itemId)) { return -1; }
+		final Map<Integer, Integer> carried = count(client.getItemContainer(InventoryID.INV), 1);
+		count(client.getItemContainer(InventoryID.WORN), 1).forEach((id, amount) -> carried.merge(id, amount, Integer::sum));
+		carried.put(itemId, justTook.counted(itemId, carried.getOrDefault(itemId, 0), client.getTickCount()));
+		final WithdrawLimit current = limitFor(carried);
+		return current.total(itemId) == null ? -1 : current.left(itemId);
+	}
+
 	private static int filled(ItemContainer bag)
 	{
 		return bag == null ? 0 : bag.count();

@@ -85,6 +85,30 @@ public class Step
 		{
 			return points == null ? Collections.emptyList() : points;
 		}
+
+		/**
+		 * Whether somebody of this name stands where this shopkeeper does.
+		 *
+		 * <p>The game keeps two of some people -- Port Sarim has a second
+		 * Gerrant, Betty, Grum and Wydin -- and the wiki lists one of them.
+		 */
+		public boolean isAt(String who, net.runelite.api.coords.WorldPoint at, int reach)
+		{
+			if (who == null || at == null || !getName().replaceAll("\\s*\\(.*\\)$", "")
+				.equalsIgnoreCase(who.replace('\u00a0', ' ').trim()))
+			{
+				return false;
+			}
+			for (List<Integer> point : getPoints())
+			{
+				if (point != null && point.size() >= 3 && point.get(2) == at.getPlane()
+					&& Math.max(Math.abs(point.get(0) - at.getX()), Math.abs(point.get(1) - at.getY())) <= reach)
+				{
+					return true;
+				}
+			}
+			return false;
+		}
 	}
 
 	/**
@@ -507,6 +531,8 @@ public class Step
 	private List<ItemRef> items;
 	private List<Tag> tags;
 	private List<List<Integer>> dialogue;
+	private List<String> answers;
+	private HubPlugin hubPlugin;
 	private List<String> videoIds;
 	private List<String> urls;
 
@@ -583,6 +609,15 @@ public class Step
 	{
 		final SetupPart now = setupNow;
 		return banking || now != null && now.isAtBank();
+	}
+
+	private static final java.util.regex.Pattern BUYING =
+		java.util.regex.Pattern.compile("\\b(?:buy|purchase)\\b", java.util.regex.Pattern.CASE_INSENSITIVE);
+
+	/** Whether the step is about buying, where a pack or a note is as good as the thing itself. */
+	public boolean isBuying()
+	{
+		return !withdraw && text != null && BUYING.matcher(text).find();
 	}
 
 	/** Whether any of it is done at a bank, whichever words the guide has for that. */
@@ -822,6 +857,29 @@ public class Step
 	public List<Tag> getTags()
 	{
 		return tags == null ? Collections.emptyList() : tags;
+	}
+
+	/** What to answer, in the game's own words, where the options move about too much to number. */
+	public List<String> getAnswers()
+	{
+		return answers == null ? Collections.emptyList() : answers;
+	}
+
+	/** A Plugin Hub plugin the guide recommends for this step, or null. */
+	public HubPlugin getHubPlugin()
+	{
+		return hubPlugin;
+	}
+
+	public static final class HubPlugin
+	{
+		private String id;
+		private String name;
+
+		/** The hub's own name for it, as in its address. */
+		public String getId() { return id; }
+
+		public String getName() { return name; }
 	}
 
 	public List<List<Integer>> getDialogue()
