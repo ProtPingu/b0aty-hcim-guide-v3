@@ -2506,6 +2506,9 @@
       "pointSource": "wiki",
       "scattered": true
      },
+     "answers": [
+      "I'd like to trade with you."
+     ],
      "itemGoal": {
       "have": [
        {
@@ -3263,6 +3266,9 @@
        ],
        "count": 5
       }
+     ],
+     "answers": [
+      "Yes, what are you selling?"
      ],
      "itemGoal": {
       "have": [
@@ -4145,7 +4151,10 @@
        ]
       }
      ],
-     "acquires": true
+     "acquires": true,
+     "answers": [
+      "Have you anything to sell?"
+     ]
     },
     {
      "id": "64c83f7e13",
@@ -16223,6 +16232,9 @@
       "pointSource": "wiki",
       "scattered": false
      },
+     "answers": [
+      "Thank you, I'll be on my way"
+     ],
      "doneWhen": {
       "talk": [
        "Luthas"
@@ -21653,6 +21665,10 @@
       "pointSource": "wiki",
       "scattered": false
      },
+     "answers": [
+      "No. I think I know everything I need to.",
+      "I'll get going."
+     ],
      "doneWhen": {
       "talk": [
        "Osman"
@@ -27912,6 +27928,9 @@
       "pointSource": "wiki",
       "scattered": false
      },
+     "answers": [
+      "Let's skip the training, I'm an expert already."
+     ],
      "doneWhen": {
       "talk": [
        "Captain Cain"
@@ -60367,6 +60386,9 @@
       "pointSource": "wiki",
       "scattered": false
      },
+     "answers": [
+      "I have some information which might be of use in your displays."
+     ],
      "inventoryAction": {
       "kind": "interact",
       "highlightIds": [
@@ -91238,6 +91260,9 @@
       "pointSource": "wiki",
       "scattered": false
      },
+     "answers": [
+      "Could you tan something for me?"
+     ],
      "doneWhen": {
       "have": [
        {
@@ -108024,7 +108049,11 @@
        "count": 4
       }
      ],
-     "acquires": true
+     "acquires": true,
+     "answers": [
+      "What ales are you serving?",
+      "One Asgarnian Ale, please."
+     ]
     },
     {
      "id": "37ae9cfc04",
@@ -120355,6 +120384,9 @@
        "diary": true
       }
      ],
+     "answers": [
+      "Please clean all my herbs."
+     ],
      "questContext": "spiritsoftheelid"
     },
     {
@@ -123358,6 +123390,10 @@
       "pointSource": "wiki",
       "scattered": false
      },
+     "answers": [
+      "I'll be back soon.",
+      "Okay, I'll be back soon."
+     ],
      "doneWhen": {
       "talk": [
        "Strange Old Man"
@@ -125731,6 +125767,9 @@
        "tag": "Falador Easy Diary",
        "diary": true
       }
+     ],
+     "answers": [
+      "If you're a security guard, let's talk about security."
      ],
      "approach": {
       "ids": [
@@ -147159,6 +147198,10 @@
        "tag": "Kourend Easy Diary",
        "diary": true
       }
+     ],
+     "answers": [
+      "Can you take me somewhere?",
+      "I'd like to travel to Land's End, please."
      ]
     },
     {
@@ -148665,6 +148708,9 @@
       "confidence": "manual",
       "scattered": false
      },
+     "answers": [
+      "I have some information which might be of use in your displays."
+     ],
      "inventoryAction": {
       "kind": "interact",
       "highlightIds": [
@@ -149375,6 +149421,11 @@
       "pointSource": "wiki",
       "scattered": false
      },
+     "answers": [
+      "Gauntlets",
+      "Can you change my gauntlets for me?",
+      "Great thanks!"
+     ],
      "doneWhen": {
       "have": [
        {
@@ -166128,6 +166179,12 @@
        "tag": "Karamja Medium Diary",
        "diary": true
       }
+     ],
+     "answers": [
+      "What do you do here?",
+      "Yes, I'd like to get a machete.",
+      "Red Topaz machete.",
+      "Order the Red Topaz machete."
      ]
     }
    ]
@@ -224265,6 +224322,9 @@
       "pointSource": "wiki",
       "scattered": false
      },
+     "answers": [
+      "Can you make some armour for me?"
+     ],
      "inventoryAction": {
       "kind": "interact",
       "highlightIds": [
@@ -228010,6 +228070,9 @@
       "pointSource": "wiki",
       "scattered": false
      },
+     "answers": [
+      "Do you sell souvenirs?"
+     ],
      "doneWhen": {
       "have": [
        {
@@ -228166,6 +228229,9 @@
       "pointSource": "wiki",
       "scattered": false
      },
+     "answers": [
+      "Have you got any symbols of your god?"
+     ],
      "doneWhen": {
       "have": [
        {
@@ -245612,6 +245678,9 @@
       "pointSource": "wiki",
       "scattered": true
      },
+     "answers": [
+      "Yes, please."
+     ],
      "doneWhen": {
       "at": [
        [
@@ -595227,6 +595296,10 @@
      "panel": 1,
      "ids": [
       4286
+     ],
+     "dialogue": [
+      "No. I think I know everything I need to.",
+      "I'll get going."
      ]
     },
     "20": {
@@ -934767,6 +934840,6 @@
   "7c396bee61": "ea173ac709",
   "366fc46af3": "024da5ddc7"
  },
- "contentHash": "08609b6a2477d851",
- "generatedAt": "2026-12-25T20:13:42+00:00"
+ "contentHash": "f51e400e8a01e5bc",
+ "generatedAt": "2026-12-25T21:17:27+00:00"
 }
