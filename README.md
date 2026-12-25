@@ -21,21 +21,22 @@ colour.*
 <!-- stats: counted from guide.json, refresh with each version -->
 ## How far along it is
 
-| | This version (0.4) | Original (1.3.4) |
+| | This version (0.5) | Original (1.3.4) |
 | --- | --- | --- |
 | Quests with step-by-step guidance | **161** | 158 |
-| Quest instructions with something marked | **5,245** of 5,341 (98%) | 5,124 of 5,232 (97%) |
-| Guide steps with something to follow | **2,679** of 2,731 (98%) | 2,232 of 2,792 (79%) |
-| Guide steps that can tick themselves | **2,551** of 2,731 (93%) | 1,318 of 2,792 (47%) |
+| Quest instructions with something marked | **5,472** of 5,472 (100%) | 5,124 of 5,223 (98%) |
+| Guide steps with something to follow | **2,671** of 2,671 (100%) | 2,115 of 2,792 (75%) |
+| Guide steps that can tick themselves | **2,671** of 2,671 (100%) | 1,318 of 2,792 (47%) |
 | Achievement diary tasks guided | **217** | 217 |
 | Bank trips with a list of what to take or put away | **298** | 229 |
 | Agility courses marked | **12** | 0 |
-| Played through in game so far | Up to Bank 4 | Not stated |
+| Played through in game so far | Up to Bank 7 | Not stated |
 
 Both are counted the same way, from the data inside each plugin. Quests include miniquests
-and the parts of Recipe for Disaster. Tips and notes with nothing to do are left out. The
+and the parts of Recipe for Disaster. Tips, notes and optional steps are left out. The
 step totals differ because this version uses a newer copy of the guide and sorts out more
-of those tips. Most of this version is checked against game data but not
+of those tips. Quest lines that are only a cutscene or a wait are left out too, since there is
+nothing to mark. Most of this version is checked against game data but not
 played yet, so [tell me](https://github.com/ProtPingu/b0aty-hcim-guide-v3/issues) if something is off.
 
 This version is built on [Previn's original][original], so much of it is Previn's work. The
@@ -70,7 +71,7 @@ Alfred Grimhand's Barcrawl, Animal Magnetism, The Ascent of Arceuus, At First Li
 - Marks what to deposit, what to take out and how many.
 - Has a button that switches between only what you need and your whole bank.
 - Stops a click that takes out more of an item than the step needs.
-- Tells you when you have everything.
+- Tells you which of it to wear, and when you have everything.
 - Search `bank150` in your bank to see everything bank 150 needs.
 
 **Tells you what to do with your items**
@@ -79,8 +80,8 @@ Alfred Grimhand's Barcrawl, Animal Magnetism, The Ascent of Arceuus, At First Li
 - Outlines items to pick up, on the ground or on a table.
 
 **Ticks steps off for you**
-- Most steps tick themselves once the game shows they are done. Steps
-  the game cannot prove are ticked by hand.
+- Steps tick themselves once the game shows they are done. Optional ones are
+  yours to tick.
 
 It never clicks, moves or banks for you. You do everything yourself.
 

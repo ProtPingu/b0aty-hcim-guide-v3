@@ -46,6 +46,37 @@ import net.runelite.api.coords.WorldPoint;
 @Singleton
 public final class DoneProgress
 {
+	/** What a few rules ask for besides; empty answers where nothing is known. */
+	public static class Around
+	{
+		/** The bank as last seen, or null when it has not been opened yet. */
+		public Map<Integer, Integer> banked() { return null; }
+
+		/** The bag alone, without what is worn. */
+		public Map<Integer, Integer> bag() { return java.util.Collections.emptyMap(); }
+
+		public int freeSlots() { return 28; }
+
+		public boolean shopping() { return false; }
+
+		public boolean sees(DoneWhen.Room room) { return false; }
+
+		/** Levels above the player's own. */
+		public int boosted(String skill) { return 0; }
+	}
+
+	private static final Around NOTHING = new Around();
+	/** How close to a thing somebody stops who has clicked it; the biggest are five tiles across. */
+	private static final int BESIDE = 6;
+	/** Ticks before standing still means having got there, not having yet to set off. */
+	private static final int SETTLED = 2;
+
+	private int done;
+	private WorldPoint clickedAt;
+	private WorldPoint stoodAt;
+	private int still;
+	private boolean wasThere;
+
 	private Step watched;
 	private boolean arrived;
 	/** A conversation can shut between two of its pages while somebody acts something out. */
@@ -55,8 +86,8 @@ public final class DoneProgress
 	private int shut;
 	private boolean talked;
 	private int kills;
-	/** Experience when the step began, or -1 until it has been read. */
-	private int experienceBefore = -1;
+	/** Experience in each skill when the step began. */
+	private final Map<String, Integer> experienceBefore = new java.util.HashMap<>();
 	/** Which of the things to use up have been seen in hand. */
 	private final Set<ItemRef> hadToUse = new HashSet<>();
 
@@ -68,8 +99,45 @@ public final class DoneProgress
 		shut = 0;
 		talked = false;
 		kills = 0;
-		experienceBefore = -1;
+		experienceBefore.clear();
 		hadToUse.clear();
+		done = 0;
+		clickedAt = null;
+		stoodAt = null;
+		still = 0;
+		wasThere = false;
+	}
+
+	/**
+	 * A choice from a menu.
+	 *
+	 * @param where what was clicked in the world, reached first; null for an item or a button
+	 */
+	public void clicked(String option, String target, WorldPoint where)
+	{
+		final DoneWhen rule = rule();
+		if (rule == null || rule.getDid() == null) { return; }
+		if (!rule.getDid().matches(option, target))
+		{
+			if (where != null || "Walk here".equals(option)) { clickedAt = null; }
+			return;
+		}
+		if (where == null) { done++; return; }
+		clickedAt = where;
+		still = 0;
+	}
+
+	/** A click on something in the world counts once the player has stopped beside it. */
+	private void settle(WorldPoint here)
+	{
+		still = here != null && here.equals(stoodAt) ? still + 1 : 0;
+		stoodAt = here;
+		if (clickedAt == null || here == null || still < SETTLED) { return; }
+		if (Math.max(Math.abs(here.getX() - clickedAt.getX()), Math.abs(here.getY() - clickedAt.getY())) <= BESIDE)
+		{
+			done++;
+		}
+		clickedAt = null;
 	}
 
 	/** Start afresh whenever the step changes; safe to call with the same one. */
@@ -118,6 +186,14 @@ public final class DoneProgress
 		Map<Integer, Integer> carried, Map<Integer, Integer> worn, ToIntFunction<String> experience,
 		Predicate<DoneWhen.Var> reached)
 	{
+		return observe(here, talking, inHouse, carried, worn, experience, reached, NOTHING);
+	}
+
+	public boolean observe(WorldPoint here, boolean talking, boolean inHouse,
+		Map<Integer, Integer> carried, Map<Integer, Integer> worn, ToIntFunction<String> experience,
+		Predicate<DoneWhen.Var> reached, Around around)
+	{
+		settle(here);
 		final DoneWhen done = rule();
 		if (done == null)
 		{
@@ -126,13 +202,16 @@ public final class DoneProgress
 		final DoneWhen.Holding other = done.getOrHolding();
 		if (other != null && other.isIn(here) && holds(other.getHave(), carried)) { return true; }
 		arrived |= done.isAt(here);
+		wasThere |= done.isInLeft(here);
 		shut = talking ? 0 : shut + 1;
 		talked |= spoke && shut >= SHUT_FOR;
 		for (ItemRef item : done.getGone())
 		{
 			if (HeldItems.heldCount(item, carried) >= item.getCount()) { hadToUse.add(item); }
 		}
-		final boolean enough = done.getXp() == null || learnt(done.getXp(), experience);
+		boolean enough = true;
+		// Every one of them, not up to the first that falls short: each notes where it began.
+		for (DoneWhen.Xp wanted : done.getXps()) { enough &= learnt(wanted, experience); }
 		// With something the game keeps to wait for as well, been there is not enough: "Ardougne and back,
 		// twice" would end in the deep Wilderness, on the way to the second time.
 		final boolean there = done.getVars().isEmpty() ? arrived : done.isAt(here);
@@ -145,15 +224,45 @@ public final class DoneProgress
 			&& done.getGone().stream().allMatch(item ->
 				hadToUse.contains(item) && HeldItems.heldCount(item, carried) == 0)
 			&& done.getVars().stream().allMatch(reached)
-			&& enough;
+			&& (done.getAnyVars().isEmpty() || done.getAnyVars().stream().anyMatch(reached))
+			&& enough
+			&& besides(done, here, carried, around);
+	}
+
+	private boolean besides(DoneWhen rule, WorldPoint here, Map<Integer, Integer> carried, Around around)
+	{
+		if (rule.getDid() != null && done < rule.getDid().getCount()
+			|| rule.hasToLeave() && (!wasThere || here == null || rule.isInLeft(here))
+			|| rule.isFull() && around.freeSlots() > 0
+			|| rule.isShut() && around.shopping()
+			|| rule.getRoom() != null && !around.sees(rule.getRoom())
+			|| rule.getBoost() != null && around.boosted(rule.getBoost().getSkill()) < rule.getBoost().getBy())
+		{
+			return false;
+		}
+		if (!rule.getOnly().isEmpty())
+		{
+			final Set<Integer> kept = new HashSet<>();
+			rule.getOnly().forEach(item -> kept.addAll(item.getIds()));
+			if (around.bag().isEmpty() || !kept.containsAll(around.bag().keySet())) { return false; }
+		}
+		if (rule.getOwned().isEmpty() && rule.getNoneLeft().isEmpty()) { return true; }
+		final Map<Integer, Integer> banked = around.banked();
+		if (!rule.getNoneLeft().isEmpty() && (banked == null || rule.getNoneLeft().stream().anyMatch(item ->
+			HeldItems.heldCount(item, carried) + HeldItems.heldCount(item, banked) > 0)))
+		{
+			return false;
+		}
+		// Enough in the hand needs no bank to prove it.
+		return rule.getOwned().stream().allMatch(item -> HeldItems.heldCount(item, carried)
+			+ (banked == null ? 0 : HeldItems.heldCount(item, banked)) >= item.getCount());
 	}
 
 	private boolean learnt(DoneWhen.Xp wanted, ToIntFunction<String> experience)
 	{
 		final int now = experience.applyAsInt(wanted.getSkill());
 		if (!wanted.isGained()) { return now >= wanted.getAmount(); }
-		if (experienceBefore < 0) { experienceBefore = now; }
-		return now - experienceBefore >= wanted.getAmount();
+		return now - experienceBefore.computeIfAbsent(wanted.getSkill(), skill -> now) >= wanted.getAmount();
 	}
 
 	private DoneWhen rule()

@@ -118,6 +118,8 @@ final class ItemHighlightTargets
 		{
 			if (item.isWear()) { put(used, item.getIds(), "Wear"); }
 		}
+		for (ItemRef item : selected.getPutOn()) { put(used, item.getIds(), "Wear"); }
+		if (selected.getFairyRing() != null) { put(used, Fetch.STAVES, "Wear"); }
 		for (ItemRef item : selected.getSells()) { put(parted, item.getIds(), "Sell"); }
 		for (ItemRef item : selected.getDrops()) { put(parted, item.getIds(), "Drop"); }
 	}

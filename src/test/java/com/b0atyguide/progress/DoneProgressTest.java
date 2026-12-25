@@ -27,6 +27,7 @@ package com.b0atyguide.progress;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 import com.b0atyguide.data.Step;
+import com.google.common.collect.ImmutableMap;
 import com.google.gson.Gson;
 import java.util.Collections;
 import java.util.Map;
@@ -138,5 +139,158 @@ public class DoneProgressTest
 		assertTrue(see(null, false, NOTHING));
 		step("{\"kill\":{\"names\":[\"Chicken\"]}}");
 		assertFalse("the last step's kills are not this one's", see(null, false, NOTHING));
+	}
+
+	/** The bag, the bank and the rest, as the plugin would report them. */
+	private static class Seen extends DoneProgress.Around
+	{
+		private Map<Integer, Integer> banked;
+		private Map<Integer, Integer> bag = NOTHING;
+		private int free = 28;
+		private boolean shop;
+		private int boost;
+
+		@Override
+		public Map<Integer, Integer> banked() { return banked; }
+
+		@Override
+		public Map<Integer, Integer> bag() { return bag; }
+
+		@Override
+		public int freeSlots() { return free; }
+
+		@Override
+		public boolean shopping() { return shop; }
+
+		@Override
+		public int boosted(String skill) { return boost; }
+	}
+
+	private final Seen around = new Seen();
+
+	private boolean look(WorldPoint at)
+	{
+		return progress.observe(at, false, false, around.bag, NOTHING, s -> xp, v -> v.reached(quest), around);
+	}
+
+	@Test
+	public void theBankSevenShoppingTicksWithTheBankCounted()
+	{
+		step("{\"owned\":[{\"name\":\"Steel pickaxe\",\"ids\":[1269]},{\"name\":\"Jug of wine\",\"ids\":[1993],\"count\":150},"
+			+ "{\"name\":\"Wizard's mind bomb\",\"ids\":[1907],\"count\":20},{\"name\":\"Stew\",\"ids\":[2003],\"count\":20}]}");
+		around.bag = ImmutableMap.of(1269, 1, 1993, 27);
+		assertFalse("the bank not seen yet", look(null));
+		around.banked = ImmutableMap.of(1269, 1, 1993, 122, 1907, 20, 2003, 20);
+		around.bag = ImmutableMap.of(1993, 27);
+		assertFalse("one wine short", look(null));
+		around.bag = ImmutableMap.of(1993, 28);
+		assertTrue("122 banked and 28 carried", look(null));
+	}
+
+	@Test
+	public void enoughInTheHandNeedsNoBank()
+	{
+		step("{\"owned\":[{\"name\":\"Lockpick\",\"ids\":[1523],\"count\":25}]}");
+		around.bag = ImmutableMap.of(1523, 25);
+		assertTrue(look(null));
+	}
+
+	@Test
+	public void allOfItGoneMeansOutOfTheBankToo()
+	{
+		step("{\"noneLeft\":[{\"name\":\"Gold ore\",\"ids\":[444]}]}");
+		assertFalse("nobody has looked", look(null));
+		around.banked = ImmutableMap.of(444, 3);
+		assertFalse(look(null));
+		around.banked = NOTHING;
+		assertTrue(look(null));
+	}
+
+	@Test
+	public void onlyWhatIsToBeKeptIsLeft()
+	{
+		step("{\"only\":[{\"name\":\"Coins\",\"ids\":[995]},{\"name\":\"Onion\",\"ids\":[1957]}]}");
+		assertFalse("before the bag has been read", look(null));
+		around.bag = ImmutableMap.of(995, 10, 1957, 1, 314, 5);
+		assertFalse(look(null));
+		around.bag = ImmutableMap.of(995, 10);
+		assertTrue(look(null));
+	}
+
+	@Test
+	public void aClickCountsOnceThePlayerStandsBesideIt()
+	{
+		final WorldPoint bell = new WorldPoint(3200, 3200, 0);
+		final WorldPoint far = new WorldPoint(3215, 3200, 0);
+		final WorldPoint beside = new WorldPoint(3201, 3200, 0);
+		step("{\"did\":{\"option\":[\"Ring\"],\"on\":[\"Bell\"]}}");
+		progress.clicked("Examine", "Bell", bell);
+		for (int i = 0; i < 5; i++) { assertFalse(look(beside)); }
+		progress.clicked("Ring", "Bell", bell);
+		assertFalse(look(new WorldPoint(3205, 3200, 0)));
+		assertFalse(look(beside));
+		assertFalse(look(beside));
+		assertTrue(look(beside));
+
+		step("{\"did\":{\"option\":[\"Ring\"],\"on\":[\"Bell\"]}}");
+		progress.clicked("Ring", "Bell", bell);
+		progress.clicked("Walk here", "", null);
+		for (int i = 0; i < 5; i++) { assertFalse("changed their mind", look(beside)); }
+		progress.clicked("Ring", "Bell", bell);
+		for (int i = 0; i < 5; i++) { assertFalse("never got there", look(far)); }
+	}
+
+	@Test
+	public void anItemUsedOnSomethingIsKnownByWhatItWasUsedOn()
+	{
+		step("{\"did\":{\"option\":[\"Use\"],\"on\":[\"Tiles\"]}}");
+		progress.clicked("Use", "Lockpick", null);
+		assertFalse(look(null));
+		progress.clicked("Use", "Lockpick -> Tiles (level-4)", null);
+		assertTrue(look(null));
+	}
+
+	@Test
+	public void threeBonesAreThreeDrops()
+	{
+		step("{\"did\":{\"option\":[\"Drop\"],\"on\":[\"Bones\"],\"count\":3}}");
+		progress.clicked("Drop", "Bones", null);
+		progress.clicked("Drop", "Bones", null);
+		assertFalse(look(null));
+		progress.clicked("Drop", "Bones", null);
+		assertTrue(look(null));
+	}
+
+	@Test
+	public void leavingNeedsHavingBeen()
+	{
+		step("{\"left\":[[3166,2909,0,45]]}");
+		assertFalse(look(new WorldPoint(3300, 3120, 0)));
+		assertFalse(look(new WorldPoint(3166, 2900, 0)));
+		assertTrue(look(new WorldPoint(3300, 3120, 0)));
+	}
+
+	@Test
+	public void aFullBagAClosedShopAndABoost()
+	{
+		step("{\"full\":true,\"shut\":true,\"boost\":{\"skill\":\"CRAFTING\",\"by\":5}}");
+		around.free = 1;
+		around.boost = 5;
+		assertFalse(look(null));
+		around.free = 0;
+		around.shop = true;
+		assertFalse(look(null));
+		around.shop = false;
+		assertTrue(look(null));
+	}
+
+	@Test
+	public void whatCountsDownHasToStayBelow()
+	{
+		step("{\"var\":{\"kind\":\"varplayer\",\"id\":394,\"value\":0,\"below\":1}}");
+		quest = 12;
+		assertFalse(look(null));
+		quest = 0;
+		assertTrue(look(null));
 	}
 }

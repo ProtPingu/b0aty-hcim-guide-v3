@@ -42,6 +42,19 @@ public class WaysOutTest
 	}
 
 	@Test
+	public void theEssenceMineIsLeftByTheNearestPortal()
+	{
+		final WorldPoint mine = new WorldPoint(2911, 4832, 0);
+		final WorldPoint corner = new WorldPoint(2930, 4850, 0);
+
+		assertTrue(WaysOut.leaving(mine, DRAYNOR));
+		assertEquals("Use Portal", nearest(mine, false).getAction());
+		assertEquals(new WorldPoint(2931, 4853, 0), nearest(corner, false).getFrom());
+		// Still mining there, there is nothing to leave.
+		assertFalse(WaysOut.leaving(mine, corner));
+	}
+
+	@Test
 	public void theForesterInDraynorIsNearerThanTheOneInPrifddinas()
 	{
 		final List<List<Integer>> foresters = Arrays.asList(Arrays.asList(3303, 6125, 0),

@@ -61,4 +61,26 @@ public class FetchTest
 		assertNull(Fetch.toPutOn(COFFIN, NOTHING, NOTHING));
 		assertEquals("Wear", new ItemHighlightTargets().useWord(COFFIN, AMULET));
 	}
+
+	@Test
+	public void theStaffComesOutOfTheBankAndGoesOn()
+	{
+		final Step step = new Gson().fromJson("{'putOn':[{'name':'Staff of air','ids':[1381]},"
+			+ "{'name':'Leather gloves','ids':[1059]}]}", Step.class);
+		assertNull("nothing taken out yet", Fetch.toPutOn(step, NOTHING, NOTHING));
+		assertEquals("Staff of air, Leather gloves",
+			Fetch.toPutOn(step, Map.of(1381, 1, 1059, 1), NOTHING));
+		assertEquals("Leather gloves", Fetch.toPutOn(step, Map.of(1059, 1), Map.of(1381, 1)));
+		assertNull(Fetch.toPutOn(step, NOTHING, Map.of(1381, 1, 1059, 1)));
+	}
+
+	@Test
+	public void aFairyRingWantsTheStaffInHand()
+	{
+		final Step ring = new Gson().fromJson("{'fairyRing':'AJR'}", Step.class);
+		assertEquals("Dramen staff", Fetch.toPutOn(ring, Map.of(772, 1), NOTHING));
+		assertNull(Fetch.toPutOn(ring, NOTHING, Map.of(772, 1)));
+		assertNull("without one there is nothing to put on", Fetch.toPutOn(ring, NOTHING, NOTHING));
+		assertNull(Fetch.toPutOn(PLAIN, Map.of(772, 1), NOTHING));
+	}
 }

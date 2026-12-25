@@ -553,6 +553,8 @@ public class QuestHelperSteps
 		private Memory memory;
 		private Memory once;
 		private Dialog dialog;
+		/** "melee", "ranged" or "magic": the player's own best style. */
+		private String strongest;
 
 		public Memory getMemory() { return memory; }
 		public Memory getOnce() { return once; }
@@ -578,7 +580,7 @@ public class QuestHelperSteps
 		{
 			if (memory != null || once != null || dialog != null
 				|| zone != null || item != null || here != null || open != null || widget != null
-				|| not != null
+				|| not != null || strongest != null
 				|| (var != null ? 1 : 0) + (all != null ? 1 : 0) + (any != null ? 1 : 0) != 1)
 			{
 				return false;
@@ -601,6 +603,7 @@ public class QuestHelperSteps
 			if (memory != null) { return vars != null && vars.remembered(memory.key, memory.getValue(), true); }
 			if (once != null) { return vars != null && vars.remembered(once.key, "true", false); }
 			if (dialog != null) { return vars != null && vars.dialogSeen(dialog); }
+			if (strongest != null) { return vars != null && strongest.equals(vars.strongest()); }
 			// Quest Helper's LogicHelper: not(x) and nor(a, b) are its
 			// NOR, which is "none of these". Six hundred and ninety-four branch
 			// conditions are written with one of those helpers, and a branch
@@ -871,6 +874,20 @@ public class QuestHelperSteps
 		}
 	}
 
+	/**
+	 * Which style the player is best at, the way Quest Helper's CyrisusArmourSet works it out:
+	 * Attack and Strength together against one and a half times Ranged, and the same of Magic.
+	 */
+	public static String strongest(int attack, int strength, int ranged, int magic)
+	{
+		final double melee = attack + strength;
+		if (melee >= ranged * 1.5)
+		{
+			return melee >= magic * 1.5 ? "melee" : "magic";
+		}
+		return ranged > magic ? "ranged" : "magic";
+	}
+
 	/** A WidgetHighlight's component, child selection and filters. */
 	public static class WidgetMark
 	{
@@ -889,6 +906,7 @@ public class QuestHelperSteps
 		private boolean children;
 		private Integer item;
 		private Integer model;
+		private Integer sprite;
 		private String says;
 		private String named;
 
@@ -917,8 +935,13 @@ public class QuestHelperSteps
 		 * an item id and a model id are exact, the required text and the rough
 		 * name are "contains". A filter that is not set passes.
 		 */
-		public boolean accepts(int itemId, int modelId, String text, String name)
+		public boolean accepts(int itemId, int modelId, int spriteId, String text, String name)
 		{
+			// An emote has no name of its own on screen, only its picture.
+			if (sprite != null && spriteId != sprite)
+			{
+				return false;
+			}
 			if (item != null && itemId != item)
 			{
 				return false;
@@ -948,6 +971,7 @@ public class QuestHelperSteps
 		default boolean remembered(String key, String value, boolean persistent) { return false; }
 		default boolean dialogSeen(Dialog dialog) { return false; }
 		default int banked(int itemId) { return 0; }
+		default String strongest() { return null; }
 		int varbit(int id);
 
 		int varplayer(int id);

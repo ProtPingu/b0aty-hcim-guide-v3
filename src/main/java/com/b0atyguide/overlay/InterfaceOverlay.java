@@ -438,7 +438,7 @@ public class InterfaceOverlay extends Overlay
 		}
 
 		if (widget.isHidden() || !wanted.accepts(
-			widget.getItemId(), widget.getModelId(), widget.getText(), widget.getName()))
+			widget.getItemId(), widget.getModelId(), widget.getSpriteId(), widget.getText(), widget.getName()))
 		{
 			return;
 		}

@@ -24,6 +24,8 @@
  */
 package com.b0atyguide.overlay;
 
+import net.runelite.api.gameval.InterfaceID;
+import java.util.ArrayList;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 import java.awt.Point;
@@ -78,5 +80,26 @@ public class BoxPlacerTest
 		assertEquals(340, BoxPlacer.widthFor(9000, 16, 220, 340));
 		final int middle = BoxPlacer.widthFor(1500, 16, 220, 340);
 		assertTrue(middle > 220 && middle < 340);
+	}
+
+	/** Fixed mode, 765 by 503: the box lay across the inventory and the item counts showed through it. */
+	@Test
+	public void inFixedModeItStaysInTheGameView()
+	{
+		final Rectangle box = new Rectangle(353, 199, 306, 108);
+		final Rectangle screen = new Rectangle(0, 0, 765, 503);
+		final List<Rectangle> panels = Arrays.asList(new Rectangle(516, 168, 249, 335),
+			new Rectangle(516, 0, 249, 168), new Rectangle(0, 338, 516, 165));
+		final Rectangle there = new Rectangle(BoxPlacer.place(box, screen, panels), box.getSize());
+		assertEquals(new Rectangle(210, 199, 306, 108), there);
+	}
+
+	@Test
+	public void everyLayoutHasItsSidePanelListed()
+	{
+		final List<Integer> taken = new ArrayList<>();
+		for (int id : CurrentStepOverlay.TAKEN) { taken.add(id); }
+		assertTrue(taken.containsAll(Arrays.asList(InterfaceID.Toplevel.SIDE,
+			InterfaceID.ToplevelOsrsStretch.SIDE_BACKGROUND, InterfaceID.ToplevelPreEoc.SIDE_BACKGROUND)));
 	}
 }

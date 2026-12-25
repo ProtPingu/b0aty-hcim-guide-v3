@@ -75,8 +75,15 @@ public class CurrentStepOverlay extends OverlayPanel
 {
 
 	/** What the box should not grow over: the chat, the side panel and the minimap. */
-	private static final int[] TAKEN = {
+	static final int[] TAKEN = {
 		InterfaceID.Chatbox.CHATAREA,
+		// Fixed mode, where the panels are part of the frame and have names of their own.
+		InterfaceID.Toplevel.CHAT_CONTAINER,
+		InterfaceID.Toplevel.SIDE,
+		InterfaceID.Toplevel.SIDE_TOP_CONTAINER,
+		InterfaceID.Toplevel.SIDE_BOTTOM_CONTAINER,
+		InterfaceID.Toplevel.MAPCONTAINER,
+		// Resizable, classic and modern.
 		InterfaceID.ToplevelOsrsStretch.SIDE_BACKGROUND,
 		InterfaceID.ToplevelOsrsStretch.MAP_MINIMAP,
 		InterfaceID.ToplevelPreEoc.SIDE_BACKGROUND,

@@ -55,6 +55,7 @@ import java.util.HashSet;
 import java.util.EnumMap;
 import java.util.Map;
 import net.runelite.api.coords.WorldPoint;
+import com.b0atyguide.overlay.HouseRooms;
 import com.b0atyguide.overlay.GroundItemTracker;
 import net.runelite.api.events.ItemSpawned;
 import net.runelite.api.events.ItemDespawned;
@@ -120,6 +121,7 @@ import net.runelite.api.GameState;
 import net.runelite.api.Quest;
 import net.runelite.api.QuestState;
 import net.runelite.api.Skill;
+import net.runelite.api.WorldView;
 import net.runelite.api.events.DecorativeObjectDespawned;
 import net.runelite.api.events.DecorativeObjectSpawned;
 import net.runelite.api.events.GameObjectDespawned;
@@ -361,6 +363,9 @@ public class B0atyGuidePlugin extends Plugin
 
 	@Inject
 	private DoneProgress doneProgress;
+
+	@Inject
+	private HouseRooms houseRooms;
 
 	@Inject
 	private QuestGuide questGuide;
@@ -993,6 +998,14 @@ public class B0atyGuidePlugin extends Plugin
 				public int varplayer(int id)
 				{
 					return client.getVarpValue(id);
+				}
+
+				@Override
+				public String strongest()
+				{
+					return QuestHelperSteps.strongest(client.getRealSkillLevel(Skill.ATTACK),
+						client.getRealSkillLevel(Skill.STRENGTH), client.getRealSkillLevel(Skill.RANGED),
+						client.getRealSkillLevel(Skill.MAGIC));
 				}
 
 				@Override
@@ -1638,7 +1651,8 @@ public class B0atyGuidePlugin extends Plugin
 		if (!progressReady || !config.autoTickAcquired() || guide == null
 			|| client.getGameState() != GameState.LOGGED_IN) { return; }
 		final Step current = progress.firstIncompleteStep(guide);
-		if (current == null || !current.isAcquires()) { return; }
+		// With a rule of its own, that decides: 190 items never are in one bag.
+		if (current == null || !current.isAcquires() || current.getDoneWhen() != null) { return; }
 		final Completion extra = current.getCompletion();
 		if (extra != null && (!extra.isSatisfiedBy(client::getVarpValue, this::realLevel)
 			|| (extra.hasDiaryCondition() && !config.autoTickDiaries())
@@ -1668,12 +1682,74 @@ public class B0atyGuidePlugin extends Plugin
 		final Map<Integer, Integer> held = new HashMap<>(worn);
 		tally(held, inventory);
 		if (doneProgress.observe(playerAt, dialogueHighlighter.talking(), inHouse, unnoted(held), worn,
-			this::experience, this::reached) && questsFinished(current))
+			this::experience, this::reached, around) && questsFinished(current))
 		{
 			progress.setComplete(current.getId(), true);
 			saveProgress();
 			selectCurrentStep();
 		}
+	}
+
+	private final DoneProgress.Around around = new DoneProgress.Around()
+	{
+		@Override
+		public Map<Integer, Integer> banked()
+		{
+			final ItemContainer bank = client.getItemContainer(InventoryID.BANK);
+			if (bank == null) { return null; }
+			final Map<Integer, Integer> held = new HashMap<>();
+			tally(held, bank);
+			return held;
+		}
+
+		@Override
+		public Map<Integer, Integer> bag()
+		{
+			final Map<Integer, Integer> held = new HashMap<>();
+			tally(held, client.getItemContainer(InventoryID.INV));
+			return unnoted(held);
+		}
+
+		@Override
+		public int freeSlots()
+		{
+			final ItemContainer inventory = client.getItemContainer(InventoryID.INV);
+			return inventory == null ? 28 : 28 - inventory.count();
+		}
+
+		@Override
+		public boolean shopping()
+		{
+			final Widget shop = client.getWidget(InterfaceID.Shopmain.ITEMS);
+			return shop != null && !shop.isHidden();
+		}
+
+		@Override
+		public boolean sees(DoneWhen.Room room)
+		{
+			// Walks the whole scene, so not every tick.
+			return inHouse && client.getTickCount() % 3 == 0 && houseRooms.has(room);
+		}
+
+		@Override
+		public int boosted(String skill)
+		{
+			final Skill which = Skill.valueOf(skill);
+			return client.getBoostedSkillLevel(which) - client.getRealSkillLevel(which);
+		}
+	};
+
+	/** Where in the world a menu choice points, or null for an item or a button. */
+	private WorldPoint clickedWhere(MenuOptionClicked event)
+	{
+		final NPC npc = event.getMenuEntry().getNpc();
+		if (npc != null) { return RealPoint.of(client, npc); }
+		final String action = event.getMenuAction().name();
+		if (!action.startsWith("GAME_OBJECT_") && !action.equals("WIDGET_TARGET_ON_GAME_OBJECT")
+			&& !action.startsWith("GROUND_ITEM_")) { return null; }
+		final WorldView view = client.getTopLevelWorldView();
+		return view == null ? null : RealPoint.of(client,
+			WorldPoint.fromScene(view, event.getParam0(), event.getParam1(), view.getPlane()));
 	}
 
 	private int experience(String skill)
@@ -1720,7 +1796,7 @@ public class B0atyGuidePlugin extends Plugin
 		final boolean nothingCarried = held.isEmpty();
 		tally(held, client.getItemContainer(InventoryID.WORN));
 		if (itemGoalProgress.observe(current, unnoted(held), nothingCarried, atBank())
-			&& config.autoTickAcquired() && questsFinished(current))
+			&& config.autoTickAcquired() && questsFinished(current) && isDressed(current))
 		{
 			progress.setComplete(current.getId(), true);
 			saveProgress();
@@ -1728,12 +1804,17 @@ public class B0atyGuidePlugin extends Plugin
 		}
 	}
 
-	/** A noted item is the item: "60 noted buckets" is sixty buckets. */
+	/** Whether nothing the list has for wearing is still in the bag. Something left in the bank holds nobody up. */
+	private boolean isDressed(Step step)
+	{
+		return step.getPutOn().isEmpty() || bankHelper.getStep() == step && bankHelper.getPutOn() == null;
+	}
+
 	/** Tick a trip to the bank whose whole list was taken out, once the bank is shut. */
 	private void syncBankTrip()
 	{
 		final Step step = bankHelper.getStep();
-		if (step == null || !config.autoTickAcquired() || !bankHelper.isTripDone()
+		if (step == null || !config.autoTickAcquired() || !bankHelper.isTripDone() || !isDressed(step)
 			|| !(step.isWithdraw() || step.isBanking())
 			|| step.getItemGoal() != null || step.getCompletion() != null || step.isQuestStep()
 			|| step != progress.firstIncompleteStep(guide))
@@ -1995,6 +2076,10 @@ public class B0atyGuidePlugin extends Plugin
 		{
 			event.consume();
 			return;
+		}
+		if (event.getMenuAction() != null)
+		{
+			doneProgress.clicked(event.getMenuOption(), Text.removeTags(event.getMenuTarget()), clickedWhere(event));
 		}
 		if (event.getMenuAction() == null
 			|| !event.getMenuAction().name().startsWith("GAME_OBJECT_"))

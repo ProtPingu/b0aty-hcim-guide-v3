@@ -476,6 +476,7 @@ public class Step
 	private List<ItemRef> pickUps;
 	private ItemGoal itemGoal;
 	private BankPlan bankPlan;
+	private List<ItemRef> putOn;
 	private List<Bring> bring;
 	private String minigame;
 	private String fairyRing;
@@ -584,6 +585,13 @@ public class Step
 		return banking || now != null && now.isAtBank();
 	}
 
+	/** Whether any of it is done at a bank, whichever words the guide has for that. */
+	public boolean isAtBank()
+	{
+		return isBanking() || withdraw || depositsAll || bankPlan != null
+			|| itemGoal != null && (itemGoal.isDeposit() || itemGoal.isEmpty());
+	}
+
 	/** Whether this step empties the inventory, ending every carried assumption. */
 	public boolean isDepositsAll()
 	{
@@ -686,6 +694,9 @@ public class Step
 	public BankPlan getBankPlan() { return bankPlan; }
 
 	/** What has to be on the player here although the guide does not say so. */
+	/** What the withdraw list has for wearing, not carrying: an air staff in the bag gives no runes. */
+	public List<ItemRef> getPutOn() { return putOn == null ? Collections.emptyList() : putOn; }
+
 	public List<Bring> getBring() { return bring == null ? Collections.emptyList() : bring; }
 
 	/** The one to pick in the Minigame Teleport menu, by the menu's own name for it, or null. */

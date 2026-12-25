@@ -43,6 +43,9 @@ import java.util.Map;
  */
 public final class Fetch
 {
+	/** Dramen and Lunar. */
+	static final List<Integer> STAVES = Collections.unmodifiableList(java.util.Arrays.asList(772, 9084));
+
 	private final String name;
 	private final List<Integer> ids;
 	private final int count;
@@ -110,6 +113,17 @@ public final class Fetch
 			{
 				names.add(item.getName());
 			}
+		}
+		for (ItemRef item : step.getPutOn())
+		{
+			if (HeldItems.heldCount(item, worn) < 1 && HeldItems.heldCount(item, inventory) > 0) { names.add(item.getName()); }
+		}
+		// The ring only listens to somebody wielding the staff. Without it in the bag there is nothing to say:
+		// it may be banked, or not needed any more.
+		if (step.getFairyRing() != null && STAVES.stream().anyMatch(inventory::containsKey)
+			&& STAVES.stream().noneMatch(worn::containsKey))
+		{
+			names.add("Dramen staff");
 		}
 		return names.isEmpty() ? null : String.join(", ", names);
 	}

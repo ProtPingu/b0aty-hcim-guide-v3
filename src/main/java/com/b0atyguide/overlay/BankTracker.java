@@ -71,6 +71,7 @@ public class BankTracker
 	/** What the held lists were scanned for; null means they are not valid. */
 	private String lastStepId;
 	private WorldPoint lastScanFrom;
+	private boolean depositing;
 
 	public List<TileObject> getObjects()
 	{
@@ -114,7 +115,7 @@ public class BankTracker
 	{
 		final ObjectComposition composition = object == null
 			? null : SceneObjects.definitionOf(client, object);
-		if (composition != null && banks(composition.getActions()))
+		if (composition != null && (banks(composition.getActions()) || isDepositBox(composition)))
 		{
 			onSceneChanged();
 		}
@@ -130,7 +131,7 @@ public class BankTracker
 	 */
 	public void update(Step current)
 	{
-		if (current == null || !(current.isBanking() || current.getItemGoal() != null && current.getItemGoal().isDeposit())
+		if (current == null || !current.isAtBank()
 			|| client.getGameState() != GameState.LOGGED_IN)
 		{
 			clear();
@@ -155,6 +156,9 @@ public class BankTracker
 		if (view == null) { return; }
 		lastStepId = current.getId();
 		lastScanFrom = here;
+		// Nothing to take out: a deposit box does as well as a booth.
+		depositing = !current.isWithdraw() && (current.isDepositsAll()
+			|| current.getItemGoal() != null && (current.getItemGoal().isDeposit() || current.getItemGoal().isEmpty()));
 
 		for (NPC npc : view.npcs())
 		{
@@ -186,10 +190,16 @@ public class BankTracker
 		{
 			return;
 		}
-		if (banks(composition.getActions()) && !objects.contains(object))
+		if ((banks(composition.getActions()) || depositing && isDepositBox(composition)) && !objects.contains(object))
 		{
 			objects.add(object);
 		}
+	}
+
+	private static boolean isDepositBox(ObjectComposition composition)
+	{
+		return composition.getName() != null && composition.getName().toLowerCase(java.util.Locale.ROOT).contains("deposit box")
+			&& SceneObjects.hasAction(composition.getActions(), "deposit", null);
 	}
 
 	private static boolean banks(NPCComposition composition)
@@ -202,8 +212,7 @@ public class BankTracker
 	 *
 	 * <p>"Bank" covers booths and bankers, "Use-bank" the chests. Deliberately
 	 * not "Deposit": a deposit box is not somewhere the guide's withdraw lists
-	 * can be filled, and offering one as a bank would send the player to the
-	 * wrong thing.
+	 * can be filled. It is offered only where everything is to be put away.
 	 */
 	private static boolean banks(String[] actions)
 	{

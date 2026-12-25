@@ -1,58 +1,53 @@
-# 0.4 - Pingu's B0aty HCIM Guide v3
+# 0.5 - Pingu's B0aty HCIM Guide v3
 
-Everything new and fixed since 0.3. The guide's own words are never edited.
+Everything new and fixed since 0.4. The guide's own words are never edited.
 
-Many of the new markers are checked against the game's data but have not all been played through yet. If a step ticks too early, does not tick or points to the wrong place, please [open an issue](https://github.com/ProtPingu/b0aty-hcim-guide-v3/issues).
+Many of the new markers and ticks are checked against the game's data but have not all been played through yet. If a step ticks too early, does not tick or points to the wrong place, please [open an issue](https://github.com/ProtPingu/b0aty-hcim-guide-v3/issues).
 
-## New look
+## New
 
-- The sidebar has a whole new design. Each bank is a stretch of route with a stop for every step, and a penguin in a red hardcore helm marks where you are.
-- The top of the sidebar shows your bank, your step in it and how far through the guide you are, with the penguin sliding along the bar. Click the bank's name to pick another bank.
-- The step you are on opens up with two buttons: **Done**, and **Show the way**, which draws the path with Shortest Path.
-- The list now stays with you as you go from step to step. If you have scrolled away to read ahead, it leaves you there.
-- Each bank has a ring that fills up as you finish its steps. Click the ring to tick the whole bank.
-- The step box over the game is much smaller. What you still need is orange in the step's own words instead of listed again under them, and it shows which step of the bank you are on. If you want it bigger, set "Step box size" to Large.
-- The words on highlighted items have a dark tag behind them, so they are easier to read.
-- New icon in the sidebar, in the bank and on the world map.
+**What to wear**
+
+- When a bank step has gear on its list, the step box now tells you what to put on, like an air staff, gloves or a ghostspeak amulet, and it is marked "Wear" in your bag. The step waits until it is on. This covers 114 bank steps.
+- At a fairy ring step with a Dramen or Lunar staff in your bag, you are told to wield it.
+
+**Steps that tick themselves**
+
+- Every step you have to do now has a way to tick itself. Steps the guide leaves up to you, like "OPTIONAL: ..." or "If ...", are still yours to tick.
+- The plugin can now tell more things apart: what you own in your bag and bank together, using up the last of something, a full bag, a click like ringing a bell or pulling a lever, rooms built in your house, stat boosts, combat achievements, and having left a place.
+- About 60 more lines that are only advice, a video link or a safespot are now shown as "Good to know" and no longer wait for you.
+
+**Something to follow on every step**
+
+- The steps that still showed nothing now point somewhere: the Fremennik Trials tasks, Zooknock, Mudfoot, the nest on top of Aldarin's windmill and more.
+
+**Quests**
+
+- Quest lines that only had words now have something marked: puzzles, items to use, emotes, worn items and people. What is left are cutscenes and waits.
+- Puzzles are now solved press by press in Lunar Diplomacy, Dream Mentor, Enlightened Journey and While Guthix Sleeps.
 
 ## Fixed
 
-**The list in the bank**
+**Banks**
 
-- The button in the bank opened an empty "guide list" with none of the step's items. It now shows them.
-- If nothing the step needs is in your bank, you keep seeing your whole bank, and the button tells you why.
+- "Head South to Mistrock & deposit all there" and "Head North to Draynor and Deposit all" did not mark the bank. They now lead you to it and outline it, and so do the other steps worded like that. "Bank South and Deposit all" at Bank 6 had no marker either.
+- Where you only have to put things away, deposit boxes are outlined too.
 
-**What to make**
+**Shopping**
 
-- "What would you like to make?" now has the right thing outlined, like the arrow shafts at Bank 4. The same goes for the anvil and the gold and silver menus at a furnace.
-- Where the guide says to blow glass into the best option, that is the best one for your Crafting level.
-- Your knife and logs are highlighted for the arrow shafts too.
+- The Bank 7 step for the Steel Pickaxe, 150 wines, 20 mind bombs and 20 stews leads you to Necto, then to the bartender, with your coins marked. It ticks once you own it all, bag and bank together. Before, it wanted all 190 items in your bag at once.
+- The same tick for other shopping that does not fit in one bag, like 300 Mithril Claws and 40 Coal.
+- The owner of the gem store at Bank 7 is highlighted, and so are the shopkeepers of other steps that only pointed at the shop.
 
-**Daddy's Home and other quests**
+**Finding things**
 
-- "Talk to Old Man Yarlo, then destroy all the furniture" kept pointing at Yarlo after you had talked to him. It now moves on to the furniture, one piece at a time, and ticks when all seven pieces are gone.
-- "Return to Old Man Yarlo" kept him highlighted while you were building his furniture. It now marks the piece to build next, and him only when all of it is done.
-- The same fix for the curator's display case in The Golem and for Necrovarus' robes in Ghosts Ahoy.
-- Newer objects in 49 quests were only known by the tile they stand on, or not at all, so some were never highlighted. They now have their own marks.
+- "Collect 1 Sweetcorn" at Bank 5 now shows where the sweetcorn grows.
+- "Enter Guildmaster Apatura's building and go up both ladders" highlights the ladders, not the person inside.
+- The Rune Essence Mine now has the nearest portal highlighted when it is time to leave, whoever sent you in.
 
-**Steps that showed nothing**
+**Step box**
 
-- About 100 steps had no highlight and no route at all. They now show where to go or what to click: monsters, people, diary tasks, things to pick up and things to use.
-- "Teleport anywhere to bank" leads to the bank that is quickest to reach.
-- In your house, the room or furniture to build is outlined in the building menus, and so is the space to build it in.
-- "Do your Slayer task" outlines the monsters of the task you have and shows how many are left. This comes from RuneLite's own Slayer plugin, so keep that on.
-- A few steps pointed at the wrong person or had lost the spot of the item to pick up.
-
-**Steps in two parts**
-
-- "Collect 11 Logs & make 10 into Planks" kept saying to take logs. Once you have 11 it leads you to the Sawmill operator, and the planks are outlined in the menu.
-- The same for the bass to fish and then cook, and the supercompost to make and then store with the Tool Leprechaun.
-
-**Varrock Museum quiz**
-
-- In the museum basement the step box said "Quickest way: Walk-up Stairs" with Orlando Smith right in front of you. It no longer sends you back up.
-- The step now leads you through the whole Natural History Quiz: Orlando first, with "Sure thing." marked, then each of the 14 plaques until it has its three answers, then back to Orlando for the reward.
-- The right answer is outlined in the quiz window, whichever display you open. You can turn it off with "Ring what to click in a menu".
+- In fixed mode the step box no longer sits on top of your inventory.
 
 ## Credits
 
