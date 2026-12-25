@@ -59,13 +59,17 @@ import net.runelite.api.widgets.Widget;
  * What the current step's bank trip needs, read once a tick for the overlays.
  *
  * <p>Reads the game and works out advice. It never clicks, moves or withdraws
- * anything: every action in the bank stays the player's own.
+ * anything: every action in the bank stays the player's own. The most it does
+ * is not pass on a click that takes more than the step's list asks for.
  *
  * <p>Client thread only.
  */
 @Singleton
 public class BankHelper
 {
+	/** Inventory spaces. */
+	private static final int BAG = 28;
+
 	/** Far enough to be on the way, not just stepping round a banker. */
 	private static final int LEFT_TILES = 10;
 
@@ -105,6 +109,10 @@ public class BankHelper
 
 	private Step step;
 	private BankAdvice advice;
+	private WithdrawLimit limit;
+	/** Items the player clicked a second time after being asked. */
+	private final Set<Integer> insisted = new HashSet<>();
+	private final JustTook justTook = new JustTook();
 	private List<Fetch> fetch = Collections.emptyList();
 	private String putOn;
 	private SetupPart part;
@@ -125,6 +133,8 @@ public class BankHelper
 		{
 			step = current;
 			visited = false;
+			insisted.clear();
+			justTook.clear();
 		}
 		bankOpen = isOpen(InterfaceID.Bankmain.ITEMS);
 		final boolean depositBox = isOpen(InterfaceID.BankDepositbox.INVENTORY);
@@ -134,6 +144,7 @@ public class BankHelper
 			bankedAt = client.getLocalPlayer().getWorldLocation();
 		}
 		advice = null;
+		limit = null;
 		fetch = Collections.emptyList();
 		putOn = null;
 		move = null;
@@ -169,6 +180,8 @@ public class BankHelper
 			advice = new BankAdvice(step.getBankPlan(),
 				bankOpen || depositBox ? inventory.keySet() : Collections.emptySet(),
 				carried, banked, keep, this::isAnyKind);
+			limit = limitFor(carried);
+			advice.within(limit);
 		}
 		updateView();
 		updateButton();
@@ -313,10 +326,100 @@ public class BankHelper
 		}
 	}
 
+	private WithdrawLimit limitFor(Map<Integer, Integer> carried)
+	{
+		return new WithdrawLimit(step, carried, id -> client.getItemDefinition(id).isStackable());
+	}
+
+	/** How many too many of this are carried for the step's list. */
+	public int surplus(int itemId)
+	{
+		return limit == null || !config.limitWithdrawals() || isWantedElsewhere(itemId) ? 0 : limit.surplus(itemId);
+	}
+
+	/** The player's own choice, or the quest under this step has its own say in how many. */
+	private boolean isWantedElsewhere(int itemId)
+	{
+		return advice != null && advice.isChoice(itemId) || tracker.getQuestIds().contains(itemId)
+			|| fetch.stream().anyMatch(item -> item.getIds().contains(itemId));
+	}
+
+	/**
+	 * The player clicked an option on an item in the bank.
+	 *
+	 * @return whether that takes more than the step's list asks for, and should not go through
+	 */
+	public boolean isTooMany(String option, int shownId, int banked)
+	{
+		if (!config.limitWithdrawals() || step == null || step.getBankPlan() == null || shownId < 0) { return false; }
+		final int itemId = plain(shownId);
+		if (isWantedElsewhere(itemId)) { return false; }
+		// Read now rather than last tick: clicks can come faster than ticks.
+		final ItemContainer bag = client.getItemContainer(InventoryID.INV);
+		final Map<Integer, Integer> inventory = count(bag, 1);
+		final Map<Integer, Integer> carried = new HashMap<>(inventory);
+		count(client.getItemContainer(InventoryID.WORN), 1).forEach((id, amount) -> carried.merge(id, amount, Integer::sum));
+		final int now = client.getTickCount();
+		carried.put(itemId, justTook.counted(itemId, carried.getOrDefault(itemId, 0), now));
+		final WithdrawLimit current = limitFor(carried);
+		final boolean oneSpace = client.getVarbitValue(VarbitID.BANK_WITHDRAWNOTES) != 0
+			|| client.getItemDefinition(itemId).isStackable();
+		final int asked = WithdrawLimit.asked(option, banked, oneSpace ? Integer.MAX_VALUE : BAG - filled(bag));
+		if (asked == 0) { return false; }
+		if (current.isTooMany(itemId, asked) && !insisted.contains(itemId))
+		{
+			final String name = current.name(itemId);
+			final int left = current.left(itemId);
+			if (current.isSure(itemId))
+			{
+				say(left == 0 ? "You already have enough for this step: " + current.total(itemId) + " x " + name + "."
+					: "This step needs " + left + (left < current.total(itemId) ? " more" : "") + " x " + name
+						+ ". Nothing was taken out.");
+			}
+			else
+			{
+				insisted.add(itemId);
+				say("The guide gives no number for " + name + ", which most likely means 1."
+					+ " Click again if you want more.");
+			}
+			return true;
+		}
+		if (asked > 0) { justTook.took(itemId, asked, carried.get(itemId), now); }
+		return false;
+	}
+
+	private static int filled(ItemContainer bag)
+	{
+		return bag == null ? 0 : bag.count();
+	}
+
+	/** Withdrawals clicked but not yet in the bag, so a quick double click counts as two. */
+	static final class JustTook
+	{
+		private static final int TICKS = 3;
+		private final Map<Integer, int[]> taken = new HashMap<>();
+
+		void took(int itemId, int amount, int held, int tick)
+		{
+			taken.put(itemId, new int[]{held + amount, tick});
+		}
+
+		int counted(int itemId, int held, int tick)
+		{
+			final int[] last = taken.get(itemId);
+			return last == null || tick - last[1] > TICKS || tick < last[1] ? held : Math.max(held, last[0]);
+		}
+
+		void clear() { taken.clear(); }
+	}
+
 	public void clear()
 	{
 		step = null;
 		advice = null;
+		limit = null;
+		insisted.clear();
+		justTook.clear();
 		fetch = Collections.emptyList();
 		putOn = null;
 		part = null;

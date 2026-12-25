@@ -26,6 +26,13 @@ Everything new and fixed since 0.1. The guide's own words are never edited.
 
 - The neon line on the ground is now drawn on the minimap too. Setting: *Path on the minimap*.
 
+**Only take what you need**
+
+- In the bank, a click that takes out more of an item than the step needs does nothing, and the chat says how many you need. In Bank 3 that is one beer, so Withdraw-5 is stopped. Setting: *Stop me taking too many*.
+- Where the guide gives no number and the inventory spaces don't settle it, the first click is stopped and a second one goes through.
+- Never stopped: coins and runes without a number, "all" of something, food and gear the guide leaves up to you, and items that are not on the step's list.
+- If you type a number with Withdraw-X and end up with too many, the extra is marked "Put back" with how many.
+
 **Things to fetch from the bank first**
 
 - If you reach a step without an item it needs, the step box says "First, get from your bank".
@@ -37,6 +44,11 @@ Everything new and fixed since 0.1. The guide's own words are never edited.
 
 - The next door to open on your way was only a thin box round one half of it, and easy to miss. Both halves are now outlined and filled in, with an arrow over them. This goes for every shut door or gate on a route.
 - In the Stronghold, the step box used to point back at the ladder out while you were still on your way down.
+
+**Overlapping text in the sidebar**
+
+- When the next bank opened by itself, a step's second line could be drawn on top of the grey line under it. Every line now has its own room, at any text size and sidebar width.
+- Steps with a video or image link now show their grey line as well.
 
 **Travel steps tick when you land**
 
@@ -61,6 +73,6 @@ Everything new and fixed since 0.1. The guide's own words are never edited.
 
 ## Known limits
 
-- The automated tests pass, but most of the guide has not been played through with this version. The Stronghold's doors and way out are new and have only been checked against the game's own map. On a hardcore, check where an arrow leads before you follow it.
+- The automated tests pass, but most of the guide has not been played through with this version. The Stronghold's doors and way out are new and have only been checked against the game's own map, and the stop on taking too many has not been tried in a real bank yet. On a hardcore, check where an arrow leads before you follow it.
 
 Notes for earlier versions are on the [releases page](https://github.com/ProtPingu/b0aty-hcim-guide-v3/releases).

@@ -46,6 +46,7 @@ import java.util.List;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import javax.swing.BorderFactory;
+import javax.swing.BoxLayout;
 import javax.swing.Icon;
 import javax.swing.JCheckBox;
 import javax.swing.JLabel;
@@ -122,16 +123,19 @@ class StepRow extends JPanel
 			BorderFactory.createEmptyBorder(firstLineOffset(font), 0, 0, 0));
 		checkHolder.add(checkBox, BorderLayout.NORTH);
 
-		final JPanel body = new JPanel(new BorderLayout());
+		final JPanel body = new JPanel();
+		body.setLayout(new BoxLayout(body, BoxLayout.Y_AXIS));
 		body.setBackground(ColorScheme.DARK_GRAY_COLOR);
-		body.add(textArea, BorderLayout.NORTH);
+		textArea.setAlignmentX(Component.LEFT_ALIGNMENT);
+		body.add(textArea);
 
 		final String detail = buildDetail();
 		if (!detail.isEmpty())
 		{
 			detailArea = new WrappedText(detail, ColorScheme.LIGHT_GRAY_COLOR);
 			detailArea.setFont(bodyFont(fontSize - 2));
-			body.add(detailArea, BorderLayout.SOUTH);
+			detailArea.setAlignmentX(Component.LEFT_ALIGNMENT);
+			body.add(detailArea);
 		}
 
 		// A handful of steps link to a timestamped video or an image of what the
@@ -139,7 +143,8 @@ class StepRow extends JPanel
 		// rather than dropping them.
 		for (JLabel link : buildLinks(fontSize))
 		{
-			body.add(link, BorderLayout.SOUTH);
+			link.setAlignmentX(Component.LEFT_ALIGNMENT);
+			body.add(link);
 		}
 
 		add(checkHolder, BorderLayout.WEST);

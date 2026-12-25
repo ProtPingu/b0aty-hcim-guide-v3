@@ -425,6 +425,21 @@ public interface B0atyGuideConfig extends Config
 	}
 
 	@ConfigItem(
+		keyName = "limitWithdrawals",
+		name = "Stop me taking too many",
+		description =
+			"In the bank, a click that takes out more of an item than this step's list asks for "
+				+ "does nothing, and the chat says how many you need. Where the guide gives no "
+				+ "number, click again to take more anyway. Items not on the list are never stopped.",
+		section = bankSection,
+		position = 9
+	)
+	default boolean limitWithdrawals()
+	{
+		return true;
+	}
+
+	@ConfigItem(
 		keyName = "filterBank",
 		name = "Show only what you need",
 		description =

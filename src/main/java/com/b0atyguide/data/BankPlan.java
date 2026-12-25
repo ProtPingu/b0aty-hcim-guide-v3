@@ -46,6 +46,7 @@ public final class BankPlan
 		private boolean all;
 		private boolean noted;
 		private boolean optional;
+		private boolean atLeast;
 		private String why;
 
 		/** Every one the bank has. */
@@ -54,6 +55,9 @@ public final class BankPlan
 		public boolean isNoted() { return noted; }
 
 		public boolean isOptional() { return optional; }
+
+		/** "10+": the number is the fewest to take, not the most. */
+		public boolean isAtLeast() { return atLeast; }
 
 		/** What it is for, on an item the guide's own list leaves out; otherwise null. */
 		public String getWhy() { return why; }

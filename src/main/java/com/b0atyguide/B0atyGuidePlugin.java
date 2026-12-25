@@ -1944,6 +1944,13 @@ public class B0atyGuidePlugin extends Plugin
 	@Subscribe
 	public void onMenuOptionClicked(MenuOptionClicked event)
 	{
+		final Widget clicked = event.getWidget();
+		if (clicked != null && clicked.getId() == InterfaceID.Bankmain.ITEMS
+			&& bankHelper.isTooMany(event.getMenuOption(), clicked.getItemId(), clicked.getItemQuantity()))
+		{
+			event.consume();
+			return;
+		}
 		if (event.getMenuAction() == null
 			|| !event.getMenuAction().name().startsWith("GAME_OBJECT_"))
 		{

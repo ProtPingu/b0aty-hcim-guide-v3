@@ -199,6 +199,12 @@ public class WithdrawOverlay extends WidgetItemOverlay
 	/** Something carried to a bank that this step does not need. */
 	private boolean renderDeposit(Graphics2D graphics, int itemId, WidgetItem item)
 	{
+		final int over = helper.surplus(helper.plain(itemId));
+		if (over > 0 && helper.isBankOpen())
+		{
+			mark(graphics, item, "Put back " + over, "That is " + over + " more than this step needs");
+			return true;
+		}
 		final BankAdvice advice = helper.getAdvice();
 		if (advice == null || !config.markDeposits() || !advice.isDeposit(helper.plain(itemId)))
 		{

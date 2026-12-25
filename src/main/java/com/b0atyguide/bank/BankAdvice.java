@@ -53,6 +53,7 @@ public final class BankAdvice
 	private final Map<Integer, Integer> banked;
 	private final Set<Integer> keep;
 	private final ItemKinds kinds;
+	private WithdrawLimit limit;
 
 	/**
 	 * @param inventory what could be deposited, so nothing that is worn
@@ -70,6 +71,13 @@ public final class BankAdvice
 		this.banked = banked;
 		this.keep = keep;
 		this.kinds = kinds;
+	}
+
+	/** With this, "Take 1" where the guide's list settles that it is one. */
+	public BankAdvice within(WithdrawLimit set)
+	{
+		limit = set;
+		return this;
 	}
 
 	/** Whether the plan leaves no doubt that this item stays behind. */
@@ -127,6 +135,7 @@ public final class BankAdvice
 			if (item.getIds().contains(itemId) && !satisfied(item))
 			{
 				return item.isAll() ? "Take all"
+					: limit != null && limit.isSure(itemId) ? "Take " + limit.left(itemId)
 					: item.isCounted() ? "Take " + (item.getCount() - HeldItems.heldCount(item, carried))
 					: "Take";
 			}
