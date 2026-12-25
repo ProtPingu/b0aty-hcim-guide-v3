@@ -39,6 +39,7 @@ public class ItemRef
 	private String name;
 	private List<Integer> ids;
 	private int count;
+	private int keep;
 
 	public String getName()
 	{
@@ -65,6 +66,9 @@ public class ItemRef
 	{
 		return count < 1 ? 1 : count;
 	}
+
+	/** "Bank 7 bars, keep 3": how many of it stay in the bag; none unless the guide says so. */
+	public int getKeep() { return Math.max(0, keep); }
 
 	/** Whether the step gives a number, rather than leaving {@link #getCount} to assume one. */
 	boolean hasCount()

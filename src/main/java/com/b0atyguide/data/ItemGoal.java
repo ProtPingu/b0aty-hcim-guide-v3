@@ -44,7 +44,7 @@ public final class ItemGoal
 	/** Carried, each in the number asked for. */
 	public List<ItemRef> getHave() { return have == null ? Collections.emptyList() : have; }
 
-	/** Carried no longer: sold, dropped or banked. */
+	/** Carried no longer, or no more than {@link ItemRef#getKeep()} of it: sold, dropped or banked. */
 	public List<ItemRef> getGone() { return gone == null ? Collections.emptyList() : gone; }
 
 	/** Whether banking the {@link #getGone()} items is the point, rather than something else. */

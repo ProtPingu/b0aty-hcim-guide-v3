@@ -547,7 +547,7 @@ public class BankHelper
 		return advice.getOpen().isEmpty() || advice.isChosen() && hasLeft();
 	}
 
-	/** "Bank 7 bars, keep 3" cannot be marked, so a list of things to put away need not be all of it. */
+	/** A list of things to put away has a goal of its own, which decides when the step is done. */
 	private boolean isPartOnly() { return BankPlan.ITEMS.equals(step.getBankPlan().getDeposit()); }
 
 	private boolean hasLeft()

@@ -117,7 +117,7 @@ public final class ItemGoalProgress
 	{
 		for (ItemRef item : items)
 		{
-			if (HeldItems.heldCount(item, held) > 0) { return true; }
+			if (HeldItems.heldCount(item, held) > item.getKeep()) { return true; }
 		}
 		return false;
 	}

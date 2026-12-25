@@ -94,7 +94,7 @@ public final class BankAdvice
 		}
 		if (BankPlan.ITEMS.equals(plan.getDeposit()) && lists(plan.getItems(), itemId))
 		{
-			return true;
+			return over(itemId) > 0;
 		}
 		if (!plan.isTellable() || isChoice(itemId) || keep.contains(itemId))
 		{
@@ -102,6 +102,20 @@ public final class BankAdvice
 		}
 		return BankPlan.EXCEPT.equals(plan.getDeposit())
 			? !lists(plan.getItems(), itemId) : plan.isLoadout();
+	}
+
+	/** How many of an item to put away are carried beyond what the guide says to keep. */
+	private int over(int itemId)
+	{
+		return plan.getItems().stream().filter(item -> item.getIds().contains(itemId))
+			.mapToInt(item -> HeldItems.heldCount(item, carried) - item.getKeep()).max().orElse(0);
+	}
+
+	/** "Deposit", or "Bank 7" where some of it stays in the bag: "Deposit 7" is wider than a slot. */
+	public String depositWord(int itemId)
+	{
+		return BankPlan.ITEMS.equals(plan.getDeposit()) && plan.getItems().stream()
+			.anyMatch(item -> item.getKeep() > 0 && item.getIds().contains(itemId)) ? "Bank " + over(itemId) : "Deposit";
 	}
 
 	/** Whether this could be the food, the runes or the gear the guide leaves to the player. */

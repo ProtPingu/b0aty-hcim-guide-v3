@@ -233,7 +233,8 @@ public class WithdrawOverlay extends WidgetItemOverlay
 		{
 			return false;
 		}
-		mark(graphics, item, "Deposit", "Not needed for this step");
+		final String word = advice.depositWord(helper.plain(itemId));
+		mark(graphics, item, word, word.equals("Deposit") ? "Not needed for this step" : word + ", the rest stays with you");
 		return true;
 	}
 
