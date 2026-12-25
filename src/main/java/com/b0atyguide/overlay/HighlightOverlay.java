@@ -172,12 +172,15 @@ public class HighlightOverlay extends Overlay
 	 * drew a line towards it and then nothing at the end, so the player arrived
 	 * in the right room and the plugin fell silent.
 	 *
-	 * <p>Its own spot only when nothing else is marked. With an npc or a piece of
-	 * scenery outlined, the tile underneath it is noise. A safe spot is not: it
-	 * matters most with what is being fought in sight.
+	 * <p>Only when nothing else is marked. With an npc or a piece of scenery
+	 * outlined, the tile underneath it is noise.
 	 */
 	private void drawDestinationTile(Graphics2D graphics)
 	{
+		if (!tracker.getNpcs().isEmpty() || !tracker.getObjects().isEmpty())
+		{
+			return;
+		}
 		final QuestHelperSteps.Instruction instruction = tracker.getNavigationInstruction();
 		if (instruction == null)
 		{
@@ -187,16 +190,16 @@ public class HighlightOverlay extends Overlay
 		// a safespot is the instruction, not a hint about where it is.
 		for (List<Integer> marked : instruction.getTiles())
 		{
-			markTile(graphics, marked, "marked tile", instruction.getTileSays());
+			markTile(graphics, marked, "marked tile");
 		}
-		if (instruction.getTiles().isEmpty() && tracker.getNpcs().isEmpty() && tracker.getObjects().isEmpty())
+		if (instruction.getTiles().isEmpty())
 		{
-			markTile(graphics, instruction.getPoint(), "destination tile", null);
+			markTile(graphics, instruction.getPoint(), "destination tile");
 		}
 	}
 
 	/** One tile of the scene, outlined and washed with the highlight colour. */
-	private void markTile(Graphics2D graphics, List<Integer> at, String what, String says)
+	private void markTile(Graphics2D graphics, List<Integer> at, String what)
 	{
 		if (at.size() < 3)
 		{
@@ -222,12 +225,6 @@ public class HighlightOverlay extends Overlay
 		graphics.drawPolygon(poly);
 		graphics.setColor(new Color(colour.getRed(), colour.getGreen(), colour.getBlue(), 40));
 		graphics.fillPolygon(poly);
-		final net.runelite.api.Point words = says == null ? null
-			: Perspective.getCanvasTextLocation(client, graphics, local, says, 0);
-		if (words != null)
-		{
-			net.runelite.client.ui.overlay.OverlayUtil.renderTextLocation(graphics, words, says, colour);
-		}
 	}
 
 	/**
@@ -266,7 +263,7 @@ public class HighlightOverlay extends Overlay
 		else
 		{
 			markTile(graphics, Arrays.asList(at.getX(), at.getY(), at.getPlane()),
-				"the way in", null);
+				"the way in");
 		}
 	}
 

@@ -480,10 +480,10 @@ public interface B0atyGuideConfig extends Config
 
 	@ConfigItem(
 		keyName = "offerAmount",
-		name = "Offer the amount to type",
+		name = "Show the amount to type",
 		description =
 			"When the bank asks how many to withdraw, show the number this step still needs. "
-				+ "Click it to fill it in, then press Enter yourself.",
+				+ "You type it yourself.",
 		section = bankSection,
 		position = 11
 	)

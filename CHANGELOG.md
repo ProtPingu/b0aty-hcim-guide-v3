@@ -1,57 +1,28 @@
-# 0.6 - Pingu's B0aty HCIM Guide v3
+# 0.7 - Pingu's B0aty HCIM Guide v3
 
-Everything new and fixed since 0.5. The guide's own words are never edited.
+Everything changed and fixed since 0.6. The guide's own words are never edited.
 
-Many of the new markers and ticks are checked against the game's data but have not all been played through yet. If a step ticks too early, does not tick or points to the wrong place, please [open an issue](https://github.com/ProtPingu/b0aty-hcim-guide-v3/issues).
+If you use 0.6, please update: this version takes out two things that may not fit the rules for RuneScape plugins.
 
-## New
+Many of the markers and ticks are checked against the game's data but have not all been played through yet. If a step ticks too early, does not tick or points to the wrong place, please [open an issue](https://github.com/ProtPingu/b0aty-hcim-guide-v3/issues).
 
-- **Shift-click the right amount.** Hold shift in a shop or the bank, and a click on an item the step needs uses the biggest amount that is not too many. Shops only sell in 1, 5, 10 or 50, so larger numbers take a few clicks. In the bank, an amount that would take many clicks opens Withdraw-X for you to type it. You can turn this off in the settings.
-- When the bank asks how many to withdraw, the number the step still needs appears in the box. Click it to fill it in, then press Enter.
-- Highlighted shop items show how many are left to buy.
-- On a step where the guide recommends a Plugin Hub plugin you do not have, like Mahogany Homes, the chatbox asks once whether to install it. Nothing is installed unless you say yes.
+## Removed, and why
 
-- **Witch's House safe spots.** The shed fight marks and labels where to stand. For the first two forms of the experiment it marks each move that leads it into the corner, following where it is standing. For the last two it marks the tile by the south wall.
-- Safe spots and other tiles Quest Helper marks now stay visible while the enemy is highlighted. They used to disappear when it came into view.
+Two things added in 0.6 came too close to what Jagex and RuneLite do not allow, so they are gone. This came up when the plugin was checked against their published rules.
+
+- **Witch's House safe spots.** The shed fight no longer marks where to stand. The experiment is still highlighted.
+  - *Why:* [Jagex's rules for third-party clients](https://secure.runescape.com/m=news/third-party-client-guidelines?oldschool=1) do not allow a plugin to show by itself where to stand in a boss fight. Those rules are written about bigger bosses than this one, but marking each move as the experiment walked was too close to that.
+- **Tiles marked during a fight.** Tiles that Quest Helper marks are hidden again while the enemy is highlighted, as they were before 0.6.
+  - *Why:* the same rule. Showing them in the middle of a fight was added for the safe spots.
+- **Filling in the amount for you.** When the bank asks how many, the number you need is still shown, but you type it yourself.
+  - *Why:* [RuneLite](https://github.com/runelite/runelite/wiki/Rejected-or-Rolled-Back-Features) counts a plugin that puts text in the chatbox as autotyping, even if you clicked to make it happen.
 
 ## Fixed
 
-**Buying**
-
-- A step that says to buy 200 mind runes now wants 200 bought, even if you already carry some. The item stays highlighted, and the step does not tick, until you have bought them all. This covers every step that asks for a number of something, except those that give a total or say to buy only what you are missing.
-- An unopened pack counts as the 100 items inside it, and noted items count too.
-- Shopkeepers were left out when many shops sell the same thing. Nearly all of them are included now.
-
-**Port Sarim and Karamja (Bank 9)**
-
-- Gerrant, who sells the raw sardines, is now highlighted.
-- The deposit box on the Entrana dock is now highlighted.
-- "Buy 3x Buckets & Shears" now marks the Rimmington shopkeepers and the charter crew at Port Sarim.
-- The white apron on the wall of the fishing shop is now highlighted.
-- The ship to Karamja now marks the seamen at Port Sarim and the "Yes please." answer. The boat back marks the customs officer.
-- The banana crate next to Luthas is marked, not another crate nearby.
-- "Make sure to speak to Luthas again" now ticks once you have talked to Luthas.
-- Pirate's Treasure now guides you through getting the rum to Port Sarim. It only told you to open the quest journal before.
-
-**Rides**
-
-- Sailors who change after Pandemonium are recognised both before and after it, on every trip.
-- The boats to Keldagrim, Unkah and Rimmington, the Lovakengj minecart, the cart to Shilo Village, the balloon, the quetzals and the Al Kharid glider now have the right thing marked.
-
-**Things marked in the wrong place**
-
-- Every object the guide's steps mark was checked against the game's map. Fixed: the ruins outside the Mind and Fire Altars, the Mushtrees, the Dense Jungle and the empty museum display.
-- Twelve more steps now mark who to talk to, what to kill or what to click, like the Lumbridge Cook, the Fight Caves entrance and Advisor Ghrim.
-- People the game keeps two versions of, like Betty and Wydin, are highlighted whichever one is standing there.
-
-**Dialogue**
-
-- The Mahogany Homes contract from Amy (Bank 10) now has its answers highlighted. It ticks when Amy gives you a contract, not after any chat.
-- Getting a task from Mazchna, Vannaka, Duradel or Aya, and asking the estate agent to move your house, now have their answers highlighted too.
-
-**Steps that did not tick**
-
-- Nine more lines worded as advice are now steps that tick themselves, like bringing the star amulet, cutting 11 yew logs or getting 44 Runecraft.
+- **Somebody upstairs.** "Talk with Sanfew upstairs" (Bank 10) marked nothing until you were within 25 tiles of his stairs. The stairs are now marked as soon as they load.
+- 37 steps like it, such as Duke Horacio, Juliet, Merlin and the Grand Tree shops, now mark the stairs that really lead there. Some could point at another building's ladder before.
+- **Quest Helper opening too early.** It opened Plague City while you were still being sent to Heckel Funch for the dwellberries, milk and chocolate dust. It now opens once you have them and the guide moves on to the quest.
+- The same goes for 19 more steps that only buy, gather or make supplies for a quest, such as the 13 molten glass for Observatory Quest and the bronze wire for Shilo Village. Those now mark the furnace, anvil, person or items you need instead.
 
 ## Credits
 

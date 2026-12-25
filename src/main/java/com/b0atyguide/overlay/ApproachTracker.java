@@ -78,6 +78,9 @@ public class ApproachTracker
 	 */
 	private static final int MAX_TILES = 25;
 
+	/** A tile further from what is above counts for this many further from the player. */
+	private static final int GOAL_COUNTS = 3;
+
 	/**
 	 * How near a target has to be for its floor to be the thing in the way.
 	 *
@@ -572,6 +575,9 @@ public class ApproachTracker
 	 * above. Nearest to the player alone, coming to the Varrock sword shop from
 	 * the north, was the ladder of the house next door.
 	 *
+	 * <p>Beside the goal is as good as beside the player. Looking around the
+	 * player alone marked nothing for Sanfew until his shop was 25 tiles away.
+	 *
 	 * @param goal what is above or below, or null when only getting out matters
 	 */
 	private TileObject nearestClimbable(WorldPoint from, List<Integer> goal, String direction)
@@ -589,13 +595,12 @@ public class ApproachTracker
 			return Integer.MAX_VALUE;
 		}
 		final int distance = object.getWorldLocation().distanceTo(from);
-		if (distance > MAX_TILES)
+		final int off = goal == null ? 0 : flat(goal, RealPoint.of(client, object.getWorldLocation()));
+		if (distance == Integer.MAX_VALUE || distance > MAX_TILES && (goal == null || off > MAX_TILES))
 		{
 			return Integer.MAX_VALUE;
 		}
-		return climbs(object, direction)
-			? distance + (goal == null ? 0 : flat(goal, RealPoint.of(client, object.getWorldLocation())))
-			: Integer.MAX_VALUE;
+		return climbs(object, direction) ? distance + GOAL_COUNTS * off : Integer.MAX_VALUE;
 	}
 
 	/** Whether the game offers a climb in this direction on this object. */
