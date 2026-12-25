@@ -57,6 +57,11 @@ everything that changed from Previn's plugin, including what first came out as
 
 - A Tail of Two Cats, At First Light, Below Ice Mountain, Black Knights' Fortress, Contact!, Death Plateau, Desert Treasure I, Dragon Slayer I, Eagles' Peak, Ghosts Ahoy, Grim Tales, Holy Grail, In Aid of the Myreque, Lunar Diplomacy, Meat and Greet, One Small Favour, Prince Ali Rescue, Ratcatchers, Romeo & Juliet, Shadows of Custodia, Shield of Arrav, Tale of the Righteous, Temple of the Eye, The Ascent of Arceuus, The Dig Site, The Final Dawn, The Forsaken Tower, The Golem, The Hand in the Sand, The Ides of Milk, The Lost Tribe, The Restless Ghost, Tribal Totem, Wanted! and Watchtower.
 
+**Steps that never ticked, or let the quest run on.** "Start A Porcine of Interest" kept going after the quest had started, and sent you off to the Strange Hole. About 100 quest steps had a fault like it: they waited for a stage near the end of the quest, or for one the quest had already passed. They now tick when their own part is done:
+
+- **Starting a quest:** A Porcine of Interest, Animal Magnetism, Dragon Slayer I, Enakhra's Lament, Fairytale II - Cure a Queen, Fishing Contest, Getting Ahead, Hazeel Cult, Holy Grail, Icthlarin's Little Helper, Lost City, Monkey Madness I, Mourning's End Part II, My Arm's Big Adventure, Shadow of the Storm, Spirits of the Elid, The Eyes of Glouphrie, The Fremennik Trials, The Garden of Death, The Tourist Trap and Troll Stronghold.
+- **Parts of a quest:** At First Light, Below Ice Mountain, Between a Rock..., Bone Voyage, Children of the Sun, Client of Kourend, Creature of Fenkenstrain, Daddy's Home, Demon Slayer, Desert Treasure I, Dragon Slayer I, Eagles' Peak, Elemental Workshop II, Fairytale I - Growing Pains, Garden of Tranquillity, Gertrude's Cat, Ghosts Ahoy, Heroes' Quest, Making History, Merlin's Crystal, Mourning's End Part I, Observatory Quest, Pirate's Treasure, Plague City, Priest in Peril, Ratcatchers, Scrambled!, Shadows of Custodia, Shilo Village, Temple of Ikov, The Depths of Despair, The Final Dawn, The Forsaken Tower, The Golem, The Grand Tree, The Hand in the Sand, The Ides of Milk, The Knight's Sword, Vale Totems and Watchtower.
+
 **Steps mistaken for the end of a quest**
 
 - Vampyre Slayer: talking to Dr Harlow is done once you have the stake.
