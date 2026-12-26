@@ -27,7 +27,9 @@ package com.b0atyguide.overlay;
 import net.runelite.api.gameval.InterfaceID;
 import java.util.ArrayList;
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
+import java.awt.Dimension;
 import java.awt.Point;
 import java.awt.Rectangle;
 import java.util.Arrays;
@@ -64,6 +66,66 @@ public class BoxPlacerTest
 	public void aBoxPutOnTheChatStaysThere()
 	{
 		assertEquals(new Point(10, 540), BoxPlacer.place(new Rectangle(10, 540, 220, 100), SCREEN, TAKEN));
+	}
+
+	private static final Dimension WIDE = new Dimension(1550, 700);
+
+	/** Put above the character: "Complete Monks Friend" and its three more lines came down over them. */
+	@Test
+	public void aboveTheMiddleItGrowsUpAndToBothSides()
+	{
+		final Rectangle put = new Rectangle(691, 289, 168, 45);
+		final Rectangle now = BoxPlacer.hold(put, new Dimension(230, 110), WIDE);
+		assertEquals(put.y + put.height, now.y + now.height);
+		assertEquals(put.getCenterX(), now.getCenterX(), 1);
+	}
+
+	@Test
+	public void besideAndBelowTheMiddleItGrowsAwayToo()
+	{
+		assertEquals(new Rectangle(530, 214, 230, 90),
+			BoxPlacer.hold(new Rectangle(600, 259, 160, 45), new Dimension(230, 90), WIDE));
+		assertEquals(new Rectangle(800, 400, 230, 90),
+			BoxPlacer.hold(new Rectangle(800, 400, 160, 45), new Dimension(230, 90), WIDE));
+	}
+
+	@Test
+	public void byTheSidesItKeepsTheNearEdge()
+	{
+		final Dimension now = new Dimension(230, 90);
+		assertEquals(new Point(10, 10), BoxPlacer.hold(new Rectangle(10, 10, 160, 45), now, WIDE).getLocation());
+		assertEquals(new Point(1310, 600), BoxPlacer.hold(new Rectangle(1380, 645, 160, 45), now, WIDE).getLocation());
+	}
+
+	/** However the text goes, it comes back to exactly where it was put. */
+	@Test
+	public void theSameSizeIsTheSamePlace()
+	{
+		for (int x = 0; x <= 1390; x += 10)
+		{
+			for (int y = 0; y <= 655; y += 5)
+			{
+				final Rectangle put = new Rectangle(x, y, 160, 45);
+				assertEquals(put, BoxPlacer.hold(put, put.getSize(), WIDE));
+				assertTrue(new Rectangle(WIDE).contains(BoxPlacer.hold(put, new Dimension(230, 200), WIDE)));
+			}
+		}
+	}
+
+	@Test
+	public void aBoxThatGrewUpOffTheChatStillBelongsOnIt()
+	{
+		assertEquals(new Point(10, 500), BoxPlacer.place(new Rectangle(10, 500, 220, 145), new Point(10, 600), SCREEN, TAKEN));
+	}
+
+	@Test
+	public void theSizeIsOnlyForThePlaceItWasNotedFor()
+	{
+		final String saved = CurrentStepOverlay.putAs(new Point(-84, -61), new Dimension(168, 45));
+		assertEquals(new Dimension(168, 45), CurrentStepOverlay.sizeWhenPut(saved, new Point(-84, -61)));
+		assertNull(CurrentStepOverlay.sizeWhenPut(saved, new Point(-84, -60)));
+		assertNull(CurrentStepOverlay.sizeWhenPut(null, new Point(0, 0)));
+		assertNull(CurrentStepOverlay.sizeWhenPut("nonsense", new Point(0, 0)));
 	}
 
 	@Test

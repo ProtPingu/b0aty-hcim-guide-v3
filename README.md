@@ -25,9 +25,9 @@ colour.*
 | | This version (1.0) | Original (1.3.4) |
 | --- | --- | --- |
 | Quests with step-by-step guidance | **161** | 158 |
-| Quest instructions with something marked | **5,477** of 5,477 (100%) | 5,124 of 5,223 (98%) |
+| Quest instructions with something marked | **5,535** of 5,535 (100%) | 5,124 of 5,223 (98%) |
 | Guide steps with something to follow | **2,681** of 2,681 (100%) | 2,115 of 2,792 (75%) |
-| Guide steps that can tick themselves | **2,662** of 2,681 (99.3%) | 1,318 of 2,792 (47%) |
+| Guide steps that can tick themselves | **2,663** of 2,681 (99.3%) | 1,318 of 2,792 (47%) |
 | Achievement diary tasks guided | **217** | 217 |
 | Bank trips with a list of what to take or put away | **298** | 229 |
 | Agility courses marked | **12** | 0 |
@@ -85,7 +85,7 @@ Alfred Grimhand's Barcrawl, Animal Magnetism, The Ascent of Arceuus, At First Li
 - Says which items to keep, and for which bank or quest, before you drop, sell or alch them.
 - Lists the items and levels the next banks want that you do not have.
 - Finds your place in the guide if you join half way.
-- Checks for food and a teleport on 81 risky steps. It does not know how hard the fight is.
+- Checks for food and a teleport on 82 risky steps. It does not know how hard the fight is.
 - Shows your time per bank, and a rough guess at the time left.
 - Copies a bug report for you to paste.
 

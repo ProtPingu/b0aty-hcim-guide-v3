@@ -131,4 +131,32 @@ public class WalkMapTest
 		map.join(200, 100, 100, 110, true);
 		assertEquals("by the near one, though the other is found first", 10 + 1, map.to(110, 100).from(200, 100));
 	}
+
+	/** The rat poison under the Clock Tower had the ladder to a closed-off corner beside it. */
+	@Test
+	public void everyRecordedWayDownLeadsToWhatTheStepIsFor() throws Exception
+	{
+		final List<String> wrong = new java.util.ArrayList<>();
+		int checked = 0;
+		for (com.b0atyguide.data.Section section : new com.b0atyguide.data.GuideLoader(new com.google.gson.Gson()).loadBundled().getSections())
+		for (com.b0atyguide.data.Step step : section.getSteps())
+		{
+			if (step.getApproach() == null || step.getApproach().getPoint() == null) { continue; }
+			final List<Integer> in = step.getApproach().getPoint();
+			for (List<Integer> place : step.getPlaces())
+			{
+				if (in.get(2) > 0 || in.get(1) >= 6400 || place.get(1) < 6400) { continue; }
+				// The Temple of Ikov: the ladder is right, and the boots are down a second staircase, behind a web.
+				if ("7461d7e5c1".equals(step.getId())) { continue; }
+				final WalkMap.Distances to = world.to(place.get(0), place.get(1));
+				checked++;
+				if (world.onTheWay(to, in.get(0) - 2, in.get(1) - 2, 5).stream().noneMatch(one -> one.toY >= 6400))
+				{
+					wrong.add(step.getId() + " " + step.getText());
+				}
+			}
+		}
+		assertTrue("checked " + checked, checked >= 5);
+		assertEquals(java.util.Collections.emptyList(), wrong);
+	}
 }

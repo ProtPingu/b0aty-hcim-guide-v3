@@ -702,21 +702,16 @@ public class QuestHelperSteps
 				}
 				return carried >= item.getCount();
 			}
-			if (zone != null && at != null)
-			{
-				for (List<Integer> box : zone)
-				{
-					if (box != null && box.size() >= 6
-						&& box.get(0) <= at.getX() && at.getX() <= box.get(3)
-						&& box.get(1) <= at.getY() && at.getY() <= box.get(4)
-						&& box.get(2) <= at.getPlane() && at.getPlane() <= box.get(5))
-					{
-						return true;
-					}
-				}
-			}
-			return false;
+			return zone != null && at != null && isInside(zone, at);
 		}
+	}
+
+	private static boolean isInside(List<List<Integer>> boxes, WorldPoint at)
+	{
+		return boxes.stream().anyMatch(box -> box != null && box.size() >= 6
+			&& box.get(0) <= at.getX() && at.getX() <= box.get(3)
+			&& box.get(1) <= at.getY() && at.getY() <= box.get(4)
+			&& box.get(2) <= at.getPlane() && at.getPlane() <= box.get(5));
 	}
 
 	public static class Memory
@@ -734,12 +729,23 @@ public class QuestHelperSteps
 		private String speaker;
 		private List<String> text;
 		private boolean active;
+		/** Set for a game message instead of somebody talking: the boxes the player has to be in when it comes. */
+		private List<List<Integer>> game;
 		public boolean isActive() { return active; }
-		public String key() { return String.valueOf(speaker) + "|" + active + "|" + String.join("|", text); }
+		public String key()
+		{
+			return String.valueOf(speaker) + "|" + active + "|" + String.join("|", text) + (game == null ? "" : "|" + game);
+		}
+		/** Whether this is the game message waited for, heard in the right place. */
+		public boolean matchesGame(String message, WorldPoint at)
+		{
+			return game != null && at != null && message != null && text != null
+				&& isInside(game, at) && text.stream().anyMatch(message::contains);
+		}
 		public boolean matches(String message, String playerName)
 		{
 			String talker = "@player".equals(speaker) ? playerName : speaker;
-			if (message == null || (speaker != null && (talker == null || !message.contains(talker + "|")))) { return false; }
+			if (game != null || message == null || (speaker != null && (talker == null || !message.contains(talker + "|")))) { return false; }
 			return text != null && text.stream().anyMatch(message::contains);
 		}
 	}

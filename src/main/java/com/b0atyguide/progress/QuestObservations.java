@@ -101,6 +101,15 @@ public final class QuestObservations
 		}
 	}
 
+	/** A message from the game itself. Several quests use the same words in more than one place. */
+	public void message(String message, WorldPoint at)
+	{
+		for (Map.Entry<String, Dialog> entry : dialogs.entrySet())
+		{
+			if (entry.getValue().matchesGame(message, at)) { seenDialogs.add(entry.getKey()); }
+		}
+	}
+
 	public void dialogueClosed()
 	{
 		for (Map.Entry<String, Dialog> entry : dialogs.entrySet())

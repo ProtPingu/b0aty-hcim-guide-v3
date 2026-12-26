@@ -157,8 +157,12 @@ final class StepCard
 		if (!runs.isEmpty()) { said.add(runs); }
 	}
 
-	/** @param least and most how wide it may be; the same twice for exactly that */
-	Dimension draw(Graphics2D graphics, int least, int most, Color accent)
+	/**
+	 * How big it will be drawn, which has to be known to choose where.
+	 *
+	 * @param least and most how wide it may be; the same twice for exactly that
+	 */
+	Dimension measure(Graphics2D graphics, int least, int most)
 	{
 		final FontMetrics metrics = graphics.getFontMetrics();
 		if (least != this.least || most != this.most || !metrics.getFont().equals(font)
@@ -172,6 +176,14 @@ final class StepCard
 			layOut(metrics);
 			shapes = null;
 		}
+		return new Dimension(width, height);
+	}
+
+	/** @param least and most as for {@link #measure} */
+	Dimension draw(Graphics2D graphics, int least, int most, Color accent)
+	{
+		final Dimension size = measure(graphics, least, most);
+		final FontMetrics metrics = graphics.getFontMetrics();
 		if (shapes == null || done != shapesDone || !accent.equals(shapesAccent))
 		{
 			shapes = shapes(metrics, accent);
@@ -186,7 +198,7 @@ final class StepCard
 		words(graphics, shorten(title, metrics, right - left - GAP), left, base, accent);
 		words(graphics, count, right, base, Look.MIST);
 		for (Spot spot : spots) { words(graphics, spot.run.text, spot.x, spot.baseline, spot.run.colour); }
-		return new Dimension(width, height);
+		return size;
 	}
 
 	/** The box is thin enough to see the game through, so the words carry a shadow. */

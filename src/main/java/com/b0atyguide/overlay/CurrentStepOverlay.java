@@ -62,6 +62,7 @@ import javax.inject.Inject;
 import net.runelite.api.Client;
 import net.runelite.api.gameval.InterfaceID;
 import net.runelite.api.widgets.Widget;
+import net.runelite.client.config.ConfigManager;
 import net.runelite.client.ui.FontManager;
 import net.runelite.client.ui.overlay.OverlayPanel;
 import net.runelite.client.ui.overlay.OverlayPosition;
@@ -116,8 +117,21 @@ public class CurrentStepOverlay extends OverlayPanel
 	private final SlayerTask slayerTask;
 	private final Planner planner;
 
+	/** Where the player put the box and how big it was then. Not a setting to see. */
+	public static final String PUT_KEY = "stepBoxPut";
+	private static final int FRAMES_TO_SAVE = 100;
+	/** The heading and one line: for a box put somewhere before its size was noted. */
+	private static final int SMALLEST_HEIGHT = 45;
+
+	private final ConfigManager configManager;
 	private final StepCard card = new StepCard();
 	private Dimension drawn;
+	/** RuneLite's own place for the box, which only changes when the player moves it. */
+	private Point putAt;
+	private Dimension putSize;
+	private Dimension putScreen;
+	private Point putCorner;
+	private int framesPut;
 	/** The items last looked for in the step's text, and where they were. */
 	private Step namesFor;
 	private Set<String> namesLooked = Collections.emptySet();
@@ -165,8 +179,12 @@ public class CurrentStepOverlay extends OverlayPanel
 	{
 		if (!unfinished.isEmpty())
 		{
-			return "Complete the quest" + (unfinished.size() > 1 ? "s: " : ": ")
-				+ String.join(" and ", unfinished) + ". The guide waits here until "
+			final String quests = (unfinished.size() > 1 ? "s: " : ": ") + String.join(" and ", unfinished);
+			if (step.getText() != null && step.getText().regionMatches(true, 0, "optional", 0, 8))
+			{
+				return "Optional quest" + quests + ". Press Done in the sidebar to skip it.";
+			}
+			return "Complete the quest" + quests + ". The guide waits here until "
 				+ (unfinished.size() > 1 ? "they are" : "it is") + " done.";
 		}
 		if (step.isQuestFinishManual())
@@ -224,7 +242,7 @@ public class CurrentStepOverlay extends OverlayPanel
 	CurrentStepOverlay(SceneTracker tracker, B0atyGuideConfig config, Client client,
 		WithdrawTracker withdrawTracker, BankHelper bankHelper, SetupProgress setupProgress,
 		ApproachTracker approachTracker, PathTracker pathTracker, QuickRoute quickRoute, SlayerTask slayerTask,
-		com.b0atyguide.progress.BuyProgress buyProgress, Planner planner)
+		com.b0atyguide.progress.BuyProgress buyProgress, Planner planner, ConfigManager configManager)
 	{
 		this.tracker = tracker;
 		this.config = config;
@@ -238,6 +256,7 @@ public class CurrentStepOverlay extends OverlayPanel
 		this.slayerTask = slayerTask;
 		this.buyProgress = buyProgress;
 		this.planner = planner;
+		this.configManager = configManager;
 		setPosition(OverlayPosition.TOP_LEFT);
 	}
 
@@ -267,7 +286,6 @@ public class CurrentStepOverlay extends OverlayPanel
 			drawn = null;
 			return null;
 		}
-		stepAside(graphics);
 		if (step != placed) { place(step); }
 		final String heading = tracker.getSectionLabel();
 		card.start(heading == null ? "B0aty Guide" : heading, at, of);
@@ -304,8 +322,10 @@ public class CurrentStepOverlay extends OverlayPanel
 		graphics.setFont(size == StepBoxSize.SMALL ? FontManager.getRunescapeSmallFont() : FontManager.getRunescapeFont());
 		// A width the player dragged it to is theirs.
 		final int dragged = getPreferredSize() == null ? 0 : Math.max(LEAST_DRAGGED, getPreferredSize().width);
-		drawn = card.draw(graphics, dragged > 0 ? dragged : size.getLeast(), dragged > 0 ? dragged : size.getMost(),
-			config.highlightColor());
+		final int least = dragged > 0 ? dragged : size.getLeast();
+		final int most = dragged > 0 ? dragged : size.getMost();
+		if (!stepAside(graphics, card.measure(graphics, least, most), least)) { return null; }
+		drawn = card.draw(graphics, least, most, config.highlightColor());
 		return drawn;
 	}
 
@@ -414,15 +434,45 @@ public class CurrentStepOverlay extends OverlayPanel
 	}
 
 	/**
-	 * Move off the chat and the panels when the text has made the box reach them.
+	 * Hold the box where the player put it while its text changes, and off the chat and the panels.
 	 *
 	 * <p>Only where the player put it somewhere: RuneLite lays out the corners.
+	 *
+	 * @return false to draw nothing this once. RuneLite pushes a box in from the edge by the
+	 *     size it had last, so only after a frame without one does it say where the box was put.
 	 */
-	private void stepAside(Graphics2D graphics)
+	private boolean stepAside(Graphics2D graphics, Dimension size, int least)
 	{
-		if (getPreferredLocation() == null || drawn == null)
+		final Point preferred = getPreferredLocation();
+		if (preferred == null)
 		{
-			return;
+			putAt = null;
+			return true;
+		}
+		final Dimension screen = client.getRealDimensions();
+		final Point from = getBounds().getLocation();
+		if (!preferred.equals(putAt))
+		{
+			final Dimension saved = sizeWhenPut(configManager.getConfiguration(B0atyGuideConfig.GROUP, PUT_KEY), preferred);
+			final boolean moved = saved == null && putAt != null && drawn != null;
+			putAt = new Point(preferred);
+			putScreen = new Dimension(screen);
+			putSize = saved != null ? saved : moved ? drawn : new Dimension(least, SMALLEST_HEIGHT);
+			putCorner = moved ? from : null;
+			framesPut = saved != null ? FRAMES_TO_SAVE : 0;
+			if (!moved) { return false; }
+		}
+		else if (!screen.equals(putScreen))
+		{
+			putScreen = new Dimension(screen);
+			putCorner = null;
+			return false;
+		}
+		if (putCorner == null) { putCorner = from; }
+		// While it is dragged it is put somewhere new every frame.
+		if (framesPut < FRAMES_TO_SAVE && ++framesPut == FRAMES_TO_SAVE)
+		{
+			configManager.setConfiguration(B0atyGuideConfig.GROUP, PUT_KEY, putAs(putAt, putSize));
 		}
 		final List<Rectangle> taken = new ArrayList<>();
 		for (int id : TAKEN)
@@ -433,14 +483,28 @@ public class CurrentStepOverlay extends OverlayPanel
 				taken.add(widget.getBounds());
 			}
 		}
-		final Point from = getBounds().getLocation();
-		final Point to = BoxPlacer.place(new Rectangle(from, drawn),
-			new Rectangle(client.getRealDimensions()), taken);
+		final Point to = BoxPlacer.place(BoxPlacer.hold(new Rectangle(putCorner, putSize), size, screen),
+			putCorner, new Rectangle(screen), taken);
 		if (!to.equals(from))
 		{
 			graphics.translate(to.x - from.x, to.y - from.y);
 			getBounds().setLocation(to);
 		}
+		return true;
+	}
+
+	static String putAs(Point at, Dimension size)
+	{
+		return at.x + "," + at.y + "," + size.width + "," + size.height;
+	}
+
+	/** How big the box was when it was put there, or null if that was not noted for this place. */
+	static Dimension sizeWhenPut(String saved, Point at)
+	{
+		if (saved == null || !saved.matches("-?\\d{1,6},-?\\d{1,6},\\d{1,5},\\d{1,5}")) { return null; }
+		final String[] part = saved.split(",");
+		return Integer.parseInt(part[0]) == at.x && Integer.parseInt(part[1]) == at.y
+			? new Dimension(Integer.parseInt(part[2]), Integer.parseInt(part[3])) : null;
 	}
 
 	/**

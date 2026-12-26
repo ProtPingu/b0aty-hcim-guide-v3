@@ -2,12 +2,18 @@
 
 The whole guide has now been tested from start to finish. Below is everything changed and fixed since 0.7: first what is new since 0.8, then what came with 0.8. The guide's own words are never edited.
 
+## Latest fixes
+
+- **Clock Tower (Bank 17).** The guide lists it as optional, so the plugin showed no way and never ticked it. It now takes you through the whole quest: all four cogs, the bucket of water for the hot one and the right stairs or ladder each time. It reminds you to keep a rat poison for Ratcatchers, and ticks itself once the quest is complete. To skip it, press Done in the sidebar. Started the quest already? Open Clock Tower in your quest list once, so the plugin knows which cogs are in place. The quest stages were tried on the test copy of the game, and all four cogs were recognised on a real account.
+- **Rat poison under the Clock Tower.** The line led to a ladder north of the tower that does not go to the poison. It now leads to the ladder inside the tower.
+- **The step box stays where you put it.** Longer text made it grow right and down, over your character, and near an edge or a panel it was pushed towards the middle. It now grows away from the middle: up when it is above your character, down when it is below, and inwards from a side it is next to.
+
 ## Six new features
 
 - **Know what to keep.** Point at an item in your bag and it says where the guide uses it, such as "Keep for Bank 79" or "Keep for Demon Slayer". Drop, Destroy, Sell and alchemy say it too, before you click. It stays quiet when you have a spare, or when the guide gets you another one first. Nothing is blocked.
 - **Coming up.** A link under the search box lists what the next 5 banks want that you do not have: items, and levels for quests, such as "30 Herblore for this quest. You are 24." You can set it from 1 to 10 banks. Open your bank once, so the plugin knows what is in it. The levels come from the wiki.
 - **Find my place.** For joining half way. It works out your bank from your quests, diaries and levels, and shows what you missed on the way. Nothing is ticked until you say so, and there is an Undo.
-- **Risky steps.** On 81 steps a hardcore can die on, the step box says whether you have food and a teleport on you. It only looks at your bag and what you wear. It does not know how hard your fight will be, so no warning does not mean safe.
+- **Risky steps.** On 82 steps a hardcore can die on, the step box says whether you have food and a teleport on you. It only looks at your bag and what you wear. It does not know how hard your fight will be, so no warning does not mean safe.
 - **Copy a report.** Under the step you are on. It copies the step, where you stand and what the plugin is looking for, ready to paste into a bug report. Your name is not in it, and nothing is sent.
 - **Time per bank.** How long you have been in this bank, and a rough guess at the time left once you have finished three. All of it counts while you are logged in.
 
@@ -19,8 +25,8 @@ The six were tried on the test copy of the game and not on a real account yet. T
 
 **98% of the guide: 2,889 of 2,939 steps.** In 0.8 it was 33%. An automatic test character did the steps one by one, from the first to the last, on a local test copy of the game. It checked the line, the highlights, the shops, the bank and whether each step ticks.
 
-- 2,614 steps ticked by themselves when they were done.
-- 257 are tips and notes, which have nothing to do.
+- 2,615 steps ticked by themselves when they were done.
+- 256 are tips and notes, which have nothing to do.
 - 18 are yours to tick. The game gives no sign for them, or the list has something only you can judge, such as "tick manipulation items".
 - 50 could not be tested, as the test copy is older than the live game or lacks something. What they are is at the bottom.
 

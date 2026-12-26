@@ -2266,6 +2266,11 @@ public class B0atyGuidePlugin extends Plugin
 	@Subscribe
 	public void onChatMessage(ChatMessage event)
 	{
+		if (event.getType() == ChatMessageType.GAMEMESSAGE || event.getType() == ChatMessageType.SPAM
+			|| event.getType() == ChatMessageType.ENGINE || event.getType() == ChatMessageType.MESBOX)
+		{
+			observations.message(Text.sanitize(event.getMessage()), playerAt);
+		}
 		if (event.getType() != ChatMessageType.DIALOG)
 		{
 			return;
@@ -2533,6 +2538,7 @@ public class B0atyGuidePlugin extends Plugin
 		// player browsing later banks back up the sidebar on every save.
 		if (PROGRESS_KEY.equals(event.getKey()) || MANUAL_KEY.equals(event.getKey())
 			|| "legacyProgressAccount".equals(event.getKey())
+			|| CurrentStepOverlay.PUT_KEY.equals(event.getKey())
 			|| Planner.BANK_KEY.equals(event.getKey()) || Planner.TIME_KEY.equals(event.getKey()))
 		{
 			return;
