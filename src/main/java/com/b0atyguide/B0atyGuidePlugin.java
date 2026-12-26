@@ -922,6 +922,7 @@ public class B0atyGuidePlugin extends Plugin
 		{
 			return null;
 		}
+		if (step.getQuestOpen() != null) { return step.getQuestOpen(); }
 		if (step.isQuestStep()) { return step.getQuestRun(); }
 		return questWaits(step) ? null : step.getQuestContext();
 	}

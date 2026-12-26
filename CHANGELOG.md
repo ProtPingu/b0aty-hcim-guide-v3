@@ -8,6 +8,13 @@ The whole guide has now been tested from start to finish. Below is everything ch
 
 ## Latest fixes
 
+- **Quest Helper opens on 26 more steps.** It stayed shut on conversations the guide writes without the quest in brackets, such as Bone Voyage, Watchtower and Ratcatchers, on the end of Recipe for Disaster, and on Mudfoot, The Birds and the Wasps, Pandemonium and His Faithful Servants.
+- **Starting Recipe for Disaster (Bank 45).** It ticked as soon as you had spoken to the Cook. It now waits until you have used the ashes on the fruit blast, handed the items over and been in the dining room, which the later parts need.
+- **Recipe for Disaster, every part.** Steps for Skrach, Sir Amik Varze, the goblins and Awowogei used the instructions of the quest's opening, so many said to talk to the Cook. Each now follows its own part. "Inspect the Goblin & Pirate" and "Inspect Awowogei & Sir Amik Varze" show both guests, and the last steps of Banks 172 to 174 show who to feed.
+- **Things to search first.** Snake weed and ardrigal (Bank 38) lead to the vine and the palm you search, and tick once you have them. The lobster in Ghosts Ahoy (Bank 97) leads to the chest it comes out of.
+- **Steps that marked an item instead of a place.** The Face in Ratcatchers and the lava eel spot (Bank 121), the golden cannonball (Bank 112), the willow sapling (Bank 122) and the onion and cabbage patches (Bank 107).
+- **Mudfoot's Big Adventure and The Birds and the Wasps (Banks 26 and 36).** Both now show each part of the quest in turn. Finishing the wasps quest used to mark ordinary birds.
+- **"Not needed any more" and Recipe for Disaster.** It judged every item by the quest's first part, so it could have called the sweetcorn or gnome spice spare too early.
 - **Golrie's key (Bank 19).** "Collect Glarial's Pebble" pointed straight at Golrie, who is behind a locked gate. It now takes you down the ladder, to the crate with the key, to the gate and then to Golrie.
 - **Dragon Slayer's map parts (Banks 81 and 105B).** The Dwarven Mine step stopped at the magic door and waited for the wrong item, so it could never tick. It now shows what to use on the door and then the chest. Melzar's Maze no longer sends you back to the mine, and it comes before Wormbrain, as in the guide.
 - **Quests remember your bank.** Some quest steps look for an item in your bank, and forgot it as soon as you closed it.

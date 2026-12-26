@@ -124,9 +124,14 @@ public final class Leftovers
 	private static final Pattern JEWELLERY = Pattern.compile("^(?:ring|amulet|necklace|bracelet|staff|cape|book) of |^raw (?!beef|rat|bear|chicken|chompy)");
 
 	/** Quests that Quest Helper has under another name than RuneLite. */
-	private static final Map<String, String> OTHER_NAMES = Map.of("deserttreasure", "DESERT_TREASURE_I", "perilousmoon", "PERILOUS_MOONS",
-		"recipefordisasterdwarf", "RECIPE_FOR_DISASTER__MOUNTAIN_DWARF", "recipefordisasterstart", "RECIPE_FOR_DISASTER__ANOTHER_COOKS_QUEST",
-		"shieldofarravphoenixgang", "SHIELD_OF_ARRAV");
+	private static final Map<String, String> OTHER_NAMES = Map.ofEntries(
+		Map.entry("deserttreasure", "DESERT_TREASURE_I"), Map.entry("perilousmoon", "PERILOUS_MOONS"),
+		Map.entry("shieldofarravphoenixgang", "SHIELD_OF_ARRAV"),
+		Map.entry("recipefordisasterstart", "RECIPE_FOR_DISASTER__ANOTHER_COOKS_QUEST"),
+		Map.entry("recipefordisasterdwarf", "RECIPE_FOR_DISASTER__MOUNTAIN_DWARF"),
+		Map.entry("recipefordisasterwartfaceandbentnoze", "RECIPE_FOR_DISASTER__WARTFACE__BENTNOZE"),
+		Map.entry("recipefordisastermonkeyambassador", "RECIPE_FOR_DISASTER__KING_AWOWOGEI"),
+		Map.entry("recipefordisasterfinale", "RECIPE_FOR_DISASTER__CULINAROMANCER"));
 
 	private final Map<Integer, Integer> last = new HashMap<>();
 	private final Map<Integer, Set<Quest>> quests = new HashMap<>();

@@ -734,6 +734,8 @@ public class Step
 	private List<Level> levels;
 	private DoneWhen doneWhen;
 	private String questRun;
+	/** A quest Quest Helper opens for although the step is the guide's own. */
+	private String questOpen;
 	private List<SetupPart> setup;
 
 	/**
@@ -1033,6 +1035,7 @@ public class Step
 
 	/** Quest Helper's name for the quest to run: its own where the guide's quest is a part of another. */
 	public String getQuestRun() { return questRun == null ? questHelper : questRun; }
+	public String getQuestOpen() { return questOpen; }
 
 	/** The things this step sets up, in order. */
 	public List<SetupPart> getSetup() { return setup == null ? Collections.emptyList() : setup; }

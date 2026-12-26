@@ -13,6 +13,7 @@ import java.io.Reader;
 import java.nio.charset.StandardCharsets;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import net.runelite.api.coords.WorldPoint;
 import org.junit.Before;
 import org.junit.Test;
@@ -170,5 +171,64 @@ public class JourneyTest
 		assertEquals("both full", List.of(17424, 17423), buckets(0, 0, java.util.Map.of(1929, 2)).getIds());
 		assertEquals(List.of(1929), buckets(0, 0, java.util.Map.of(1929, 2)).getInventoryLabels().get("Use"));
 		assertEquals("and again", List.of(7422), buckets(0, 1, java.util.Map.of(1925, 2)).getIds());
+	}
+
+	/** What the step says with the game's variables as given, and this in the bag. */
+	private String says(String id, int x, int y, Map<Integer, Integer> varbits, int follower, Map<Integer, Integer> held)
+	{
+		final Step step = guide.getSections().stream().flatMap(section -> section.getSteps().stream())
+			.filter(one -> id.equals(one.getId())).findFirst().get();
+		return step.getJourney().now(new WorldPoint(x, y, 0), held, new QuestHelperSteps.Vars()
+		{
+			@Override
+			public int varbit(int varbit) { return varbits.getOrDefault(varbit, 0); }
+
+			@Override
+			public int varplayer(int varplayer) { return varplayer == 447 ? follower : 0; }
+		}).getText();
+	}
+
+	@Test
+	public void mudfootIsLedToEachOutlawInTurn()
+	{
+		final int quest = 16779;
+		final int spear = 16828 << 16;
+		final String[][] parts = {{"10", "confront the ranger"}, {"14", "after defeating the ranger"}, {"16", "Talk to Mudfoot by the windmill"},
+			{"18", "Defeat the mage"}, {"20", "after defeating the mage"}};
+		for (String[] part : parts)
+		{
+			final String said = says("2a443caf2c", 3170, 3280, Map.of(quest, Integer.parseInt(part[0])), 0, Map.of());
+			assertTrue(said, said.contains(part[1]));
+		}
+		assertTrue(says("2a443caf2c", 3170, 3280, Map.of(quest, 16), spear, Map.of()).startsWith("Lead Mudfoot"));
+
+		final String[][] last = {{"20", "after defeating the mage"}, {"22", "by the H.A.M. hideout"}, {"24", "Defeat the last outlaw"},
+			{"26", "after defeating the last"}, {"28", "ghost's skull"}};
+		for (String[] part : last)
+		{
+			final String said = says("c293f64c10", 3244, 3200, Map.of(quest, Integer.parseInt(part[0])), 0, Map.of());
+			assertTrue(said, said.contains(part[1]));
+		}
+		assertTrue(says("c293f64c10", 3244, 3200, Map.of(quest, 22), spear, Map.of()).contains("graveyard and confront"));
+		assertTrue(says("c293f64c10", 3244, 3200, Map.of(quest, 28), spear, Map.of(553, 1)).contains("put the skull back"));
+		assertTrue(says("c293f64c10", 3110, 9560, Map.of(quest, 28), 0, Map.of()).contains("altar"));
+	}
+
+	@Test
+	public void farmerBeaIsHelpedPartByPart()
+	{
+		final String step = "4e73db2b56";
+		final int quest = 10992;
+		final Map<Integer, Integer> none = Map.of();
+		assertTrue(says(step, 3290, 3380, Map.of(quest, 15), 0, Map.of(34775, 1)).startsWith("Take the box of bees"));
+		assertTrue(says(step, 3290, 3380, Map.of(quest, 15), 0, none).contains("bee dealer"));
+		assertTrue(says(step, 3290, 3380, Map.of(quest, 25), 0, none).contains("Talk to Farmer Bea"));
+		assertTrue(says(step, 3290, 3380, Map.of(quest, 25, 16849, 1), 0, none).contains("equipment box"));
+		assertTrue(says(step, 3290, 3380, Map.of(quest, 25, 16849, 1), 0, Map.of(10010, 1)).contains("catch wasps"));
+		assertTrue(says(step, 3290, 3380, Map.of(quest, 25, 16849, 1), 0, Map.of(10010, 1, 34779, 50)).contains("wasp stings"));
+		assertTrue(says(step, 3290, 3380, Map.of(quest, 35), 0, Map.of(10006, 2)).contains("honey buzzards"));
+		assertTrue(says(step, 3290, 3380, Map.of(quest, 35, 16847, 5), 0, Map.of(10006, 2)).contains("brown feathers"));
+		assertTrue(says(step, 3290, 3380, Map.of(quest, 45), 0, none).contains("Use the wasp stings"));
+		assertTrue(says(step, 3290, 3380, Map.of(quest, 45), 0, Map.of(34787, 50)).contains("50 wasp darts to Farmer Bea"));
 	}
 }
