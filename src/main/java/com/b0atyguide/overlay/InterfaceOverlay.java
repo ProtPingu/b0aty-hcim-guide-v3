@@ -31,6 +31,7 @@ import com.b0atyguide.data.InventoryAction;
 import com.b0atyguide.data.QuestHelperSteps;
 import com.b0atyguide.data.Quiz;
 import com.b0atyguide.data.Step;
+import com.b0atyguide.plan.Lamps;
 import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.Font;
@@ -41,6 +42,7 @@ import java.util.ArrayList;
 import java.util.List;
 import javax.inject.Inject;
 import net.runelite.api.Client;
+import net.runelite.api.Point;
 import net.runelite.api.Skill;
 import net.runelite.api.gameval.InterfaceID;
 import net.runelite.api.widgets.Widget;
@@ -48,6 +50,8 @@ import net.runelite.client.ui.FontManager;
 import net.runelite.client.ui.overlay.Overlay;
 import net.runelite.client.ui.overlay.OverlayLayer;
 import net.runelite.client.ui.overlay.OverlayPosition;
+import net.runelite.client.ui.overlay.tooltip.Tooltip;
+import net.runelite.client.ui.overlay.tooltip.TooltipManager;
 import net.runelite.client.util.Text;
 
 /**
@@ -83,15 +87,19 @@ public class InterfaceOverlay extends Overlay
 	private final B0atyGuideConfig config;
 	private final SceneTracker tracker;
 	private final WithdrawTracker withdrawTracker;
+	private final Lamps lamps;
+	private final TooltipManager tooltips;
 
 	@Inject
 	InterfaceOverlay(Client client, B0atyGuideConfig config, SceneTracker tracker,
-		WithdrawTracker withdrawTracker)
+		WithdrawTracker withdrawTracker, Lamps lamps, TooltipManager tooltips)
 	{
 		this.client = client;
 		this.config = config;
 		this.tracker = tracker;
 		this.withdrawTracker = withdrawTracker;
+		this.lamps = lamps;
+		this.tooltips = tooltips;
 		setPosition(OverlayPosition.DYNAMIC);
 		setLayer(OverlayLayer.ABOVE_WIDGETS);
 	}
@@ -99,7 +107,13 @@ public class InterfaceOverlay extends Overlay
 	@Override
 	public Dimension render(Graphics2D graphics)
 	{
-		if (!config.highlightInterfaces() || tracker.isQuiet())
+		if (!config.highlightInterfaces())
+		{
+			return null;
+		}
+		// Quest Helper does not know where the guide puts its lamps.
+		markLampSkill(graphics);
+		if (tracker.isQuiet())
 		{
 			return null;
 		}
@@ -131,6 +145,64 @@ public class InterfaceOverlay extends Overlay
 			drawCombinationLock(graphics, lock);
 		}
 		return null;
+	}
+
+	/** The skill the guide puts this lamp on, while the game asks for one. */
+	private void markLampSkill(Graphics2D graphics)
+	{
+		final Lamps.Advice advice = lamps.getAdvice();
+		final Widget button = advice == null ? null : client.getWidget(lampButton(advice.getSkill()));
+		if (button == null || button.isHidden() || isFaded(button)) { return; }
+		markLeaf(graphics, button);
+		final Point mouse = client.getMouseCanvasPosition();
+		if (mouse != null && button.getBounds() != null && button.getBounds().contains(mouse.getX(), mouse.getY()))
+		{
+			tooltips.add(new Tooltip(advice.getWhy()));
+		}
+	}
+
+	/** The game fades what this lamp cannot go on, or not yet. */
+	static boolean isFaded(Widget button)
+	{
+		final Widget[] parts = button.getChildren();
+		if (parts == null) { return false; }
+		for (Widget part : parts)
+		{
+			if (part != null && part.getOpacity() > 0) { return true; }
+		}
+		return false;
+	}
+
+	static int lampButton(Skill skill)
+	{
+		switch (skill)
+		{
+			case ATTACK: return InterfaceID.Xpreward.ATTACK;
+			case DEFENCE: return InterfaceID.Xpreward.DEFENCE;
+			case STRENGTH: return InterfaceID.Xpreward.STRENGTH;
+			case HITPOINTS: return InterfaceID.Xpreward.HITPOINTS;
+			case RANGED: return InterfaceID.Xpreward.RANGED;
+			case PRAYER: return InterfaceID.Xpreward.PRAYER;
+			case MAGIC: return InterfaceID.Xpreward.MAGIC;
+			case COOKING: return InterfaceID.Xpreward.COOKING;
+			case WOODCUTTING: return InterfaceID.Xpreward.WOODCUTTING;
+			case FLETCHING: return InterfaceID.Xpreward.FLETCHING;
+			case FISHING: return InterfaceID.Xpreward.FISHING;
+			case FIREMAKING: return InterfaceID.Xpreward.FIREMAKING;
+			case CRAFTING: return InterfaceID.Xpreward.CRAFTING;
+			case SMITHING: return InterfaceID.Xpreward.SMITHING;
+			case MINING: return InterfaceID.Xpreward.MINING;
+			case HERBLORE: return InterfaceID.Xpreward.HERBLORE;
+			case AGILITY: return InterfaceID.Xpreward.AGILITY;
+			case THIEVING: return InterfaceID.Xpreward.THIEVING;
+			case SLAYER: return InterfaceID.Xpreward.SLAYER;
+			case FARMING: return InterfaceID.Xpreward.FARMING;
+			case RUNECRAFT: return InterfaceID.Xpreward.RUNECRAFT;
+			case HUNTER: return InterfaceID.Xpreward.HUNTER;
+			case CONSTRUCTION: return InterfaceID.Xpreward.CONSTRUCTION;
+			case SAILING: return InterfaceID.Xpreward.SAILING;
+			default: return -1;
+		}
 	}
 
 	/** "Are you sure you want to destroy this?" -- Yes, but only for what the step says to be rid of. */

@@ -79,6 +79,36 @@ public class DoneProgressTest
 		assertFalse("but not one", see(null, false, ImmutableMap.of(1355, 1)));
 	}
 
+	/** "Take the carpet": there, or the quest already past it. Either will do, and neither alone is needed. */
+	@Test
+	public void anyOneOfTheWaysWillDo()
+	{
+		step("{\"either\":[{\"at\":[[3350,3001,0,10]]},{\"var\":{\"kind\":\"varbit\",\"id\":334,\"value\":2}}]}");
+		assertFalse("neither", see(new WorldPoint(3311, 3109, 0), false, NOTHING));
+		assertTrue("there", see(new WorldPoint(3349, 3003, 0), false, NOTHING));
+		step("{\"either\":[{\"at\":[[3350,3001,0,10]]},{\"var\":{\"kind\":\"varbit\",\"id\":334,\"value\":2}}]}");
+		quest = 2;
+		assertTrue("past it", see(new WorldPoint(3311, 3109, 0), false, NOTHING));
+	}
+
+	/** Made all the herblore there is to make, or reached the level first. */
+	@Test
+	public void theLevelOrNothingLeftToUse()
+	{
+		final String rule = "{\"either\":[{\"xp\":{\"skill\":\"HERBLORE\",\"amount\":737627}},"
+			+ "{\"noneLeft\":[{\"name\":\"Herbs\",\"ids\":[249]}]}]}";
+		step(rule);
+		around.banked = ImmutableMap.of(249, 5);
+		assertFalse("herbs in the bank", look(null));
+		xp = 737627;
+		assertTrue("the level", look(null));
+		xp = 100;
+		step(rule);
+		assertFalse("herbs in the bank still", look(null));
+		around.banked = NOTHING;
+		assertTrue("none left", look(null));
+	}
+
 	@Test
 	public void twoLogsLitIsWhatTheyAddedNotWhatWasThere()
 	{

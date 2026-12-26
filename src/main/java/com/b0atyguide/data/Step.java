@@ -564,6 +564,9 @@ public class Step
 	private Integer questDoneAtPanel;
 	private boolean questCompletes;
 	private List<String> questFinish;
+	/** Their helpers, in the same order, where there is more than one. */
+	private List<String> questHelpers;
+	private transient String questHelperNow;
 	private boolean questFinishManual;
 	private String questPart;
 	private List<QuestHelperSteps.Need> questStopItems;
@@ -1060,7 +1063,19 @@ public class Step
 	/** Key into {@link Guide#getQuestHelpers()}, or null. */
 	public String getQuestHelper()
 	{
-		return questHelper;
+		return questHelperNow == null ? questHelper : questHelperNow;
+	}
+
+	/** Which quest a step that finishes several is on: the first the game does not call finished. */
+	public void followQuest(java.util.function.Predicate<String> finished)
+	{
+		if (questHelpers == null) { return; }
+		for (int i = 0; i < questHelpers.size(); i++)
+		{
+			if (finished.test(getQuestFinish().get(i))) { continue; }
+			questHelperNow = questHelpers.get(i);
+			return;
+		}
 	}
 
 	/**

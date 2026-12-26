@@ -71,6 +71,7 @@ import net.runelite.client.util.Text;
 import net.runelite.api.gameval.InterfaceID;
 import net.runelite.api.gameval.VarClientID;
 import net.runelite.api.events.WidgetClosed;
+import net.runelite.api.events.WidgetLoaded;
 import net.runelite.api.events.ChatMessage;
 import net.runelite.api.ChatMessageType;
 import com.b0atyguide.data.SetupPart;
@@ -95,6 +96,7 @@ import com.b0atyguide.path.PathTracker;
 import com.b0atyguide.path.RealPoint;
 import com.b0atyguide.plan.FindPlace;
 import com.b0atyguide.plan.KeepOverlay;
+import com.b0atyguide.plan.Lamps;
 import com.b0atyguide.plan.Planner;
 import com.b0atyguide.progress.AutoTick;
 import com.b0atyguide.progress.BuyProgress;
@@ -215,7 +217,7 @@ import net.runelite.client.util.ImageUtil;
 public class B0atyGuidePlugin extends Plugin
 {
 	/** The same as in build.gradle: it is on every bug report. */
-	static final String VERSION = "1.0";
+	static final String VERSION = "1.1";
 	private static final String PROGRESS_KEY = "progress";
 	private static final String BUYING_KEY = "bought";
 	private static final String MANUAL_KEY = "manualProgress";
@@ -309,6 +311,9 @@ public class B0atyGuidePlugin extends Plugin
 
 	@Inject
 	private Planner planner;
+
+	@Inject
+	private Lamps lamps;
 
 	@Inject
 	private KeepOverlay keepOverlay;
@@ -491,6 +496,7 @@ public class B0atyGuidePlugin extends Plugin
 
 		sectionImages.setExpectedHashes(guide::imageHashFor);
 		planner.setGuide(guide);
+		lamps.setGuide(guide);
 		replaceOldHighlightColour();
 		loadProgress();
 
@@ -576,6 +582,7 @@ public class B0atyGuidePlugin extends Plugin
 			if (guide != null) { return; }
 			planner.load(null);
 			planner.setGuide(null);
+			lamps.setGuide(null);
 		});
 		releaseTrackers();
 		if (panel != null)
@@ -1230,6 +1237,8 @@ public class B0atyGuidePlugin extends Plugin
 					{
 						return false;
 					}
+					if (shown.getModel() != null) { return widget.getModelId() == shown.getModel(); }
+					if (shown.getSprite() != null) { return widget.getSpriteId() == shown.getSprite(); }
 					for (String wanted : shown.getText())
 					{
 						if (wanted == null)
@@ -1253,6 +1262,33 @@ public class B0atyGuidePlugin extends Plugin
 				public boolean remembered(String memoryKey, String value, boolean persistent)
 				{
 					return observations.remembered(memoryKey, value, persistent);
+				}
+
+				@Override
+				public boolean npc(String how, List<Integer> ids, List<List<Integer>> zone)
+				{
+					return presence.isNpc(how, ids, zone);
+				}
+
+				@Override
+				public boolean inInstance() { return client.getTopLevelWorldView().isInstance(); }
+
+				@Override
+				public int level(String skill, String by)
+				{
+					final int real = client.getRealSkillLevel(Skill.valueOf(skill));
+					final int now = client.getBoostedSkillLevel(Skill.valueOf(skill));
+					return "now".equals(by) ? now : "best".equals(by) ? Math.max(now, real) : real;
+				}
+
+				@Override
+				public int weight() { return client.getWeight(); }
+
+				@Override
+				public int worn(int itemId)
+				{
+					final ItemContainer worn = client.getItemContainer(InventoryID.WORN);
+					return worn == null ? 0 : worn.count(itemId);
 				}
 
 				@Override
@@ -1601,6 +1637,7 @@ public class B0atyGuidePlugin extends Plugin
 			if (event.getGameState() == GameState.HOPPING) { doneProgress.hopped(); }
 			else { doneProgress.clear(); }
 			rewardWatch.clear();
+			lamps.clear();
 			progressReady = false;
 			currentStep = null;
 			sceneTracker.clear();
@@ -1727,6 +1764,11 @@ public class B0atyGuidePlugin extends Plugin
 			return;
 		}
 		questStatusFor = current.getId();
+		current.followQuest(constant ->
+		{
+			final Quest quest = questFor(constant);
+			return quest != null && quest.getState(client) == QuestState.FINISHED;
+		});
 		final List<String> unfinished = new ArrayList<>();
 		for (String constant : current.getQuestFinish())
 		{
@@ -1764,22 +1806,21 @@ public class B0atyGuidePlugin extends Plugin
 		return true;
 	}
 
-	/** Only the current bank is scanned, once per game tick, never per frame. */
+	/** Once per game tick, never per frame. */
 	private void refreshQuestSideTasks()
 	{
 		Step current = currentStep;
-		Section section = guide == null || current == null ? null : progress.sectionOf(guide, current);
 		QuestHelperSteps helper = current == null || guide == null ? null
 			: guide.getQuestHelpers().get(current.getQuestHelper());
 		QuestHelperSteps.Var var = helper == null ? null : helper.getVar();
-		if (!progressReady || section == null || var == null)
+		if (!progressReady || var == null)
 		{
 			currentStepOverlay.setSideTasks(current, Collections.emptyList());
 			groundItems.setAlongside(Collections.emptySet());
 			return;
 		}
 		int value = var.isVarbit() ? client.getVarbitValue(var.getId()) : client.getVarpValue(var.getId());
-		final List<Step> tasks = QuestSideTasks.visible(current, section.getSteps(), value, progress::isComplete);
+		final List<Step> tasks = QuestSideTasks.visible(current, guide.errandsDuring(current), value, progress::isComplete);
 		currentStepOverlay.setSideTasks(current, tasks);
 		followSideTasks(current, tasks, value);
 	}
@@ -2293,9 +2334,20 @@ public class B0atyGuidePlugin extends Plugin
 	 * the next line of the same conversation is not mistaken for it closing.
 	 */
 	@Subscribe
+	public void onWidgetLoaded(WidgetLoaded event)
+	{
+		if (event.getGroupId() == InterfaceID.XPREWARD)
+		{
+			lamps.opened(currentStep, client.getTickCount(), id -> client.getItemDefinition(id).getName());
+		}
+	}
+
+	@Subscribe
 	public void onWidgetClosed(WidgetClosed event)
 	{
 		final int group = event.getGroupId();
+		// Without an unload it only moves to another screen layout.
+		if (group == InterfaceID.XPREWARD && event.isUnload()) { lamps.clear(); }
 		if (group != InterfaceID.CHAT_LEFT && group != InterfaceID.CHAT_RIGHT
 			&& group != InterfaceID.OBJECTBOX)
 		{
@@ -2422,6 +2474,7 @@ public class B0atyGuidePlugin extends Plugin
 		{
 			shopOverlay.buying(Text.removeTags(event.getMenuOption()), clicked.getItemId());
 		}
+		if (event.isItemOp()) { lamps.clicked(event.getItemId(), client.getTickCount()); }
 		if (event.getMenuAction() != null)
 		{
 			doneProgress.clicked(event.getMenuOption(), Planner.withoutNote(Text.removeTags(event.getMenuTarget())), clickedWhere(event));

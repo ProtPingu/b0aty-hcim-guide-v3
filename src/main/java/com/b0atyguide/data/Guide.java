@@ -132,6 +132,27 @@ public class Guide
 		return imageHashes == null ? null : imageHashes.get(url);
 	}
 
+	private transient Map<String, List<Step>> errands;
+
+	/** The steps to do while this one's quest runs, in guide order; one of them can be in the next bank. */
+	public List<Step> errandsDuring(Step step)
+	{
+		if (errands == null)
+		{
+			final Map<String, List<Step>> found = new java.util.HashMap<>();
+			for (Section section : getSections())
+			{
+				for (Step task : section.getSteps())
+				{
+					if (task.getQuestSideTaskOf() == null) { continue; }
+					found.computeIfAbsent(task.getQuestSideTaskOf(), id -> new java.util.ArrayList<>()).add(task);
+				}
+			}
+			errands = found;
+		}
+		return step == null ? Collections.emptyList() : errands.getOrDefault(step.getId(), Collections.emptyList());
+	}
+
 	public QuestHelperSteps questHelperFor(Step step)
 	{
 		final String key = step == null ? null : step.getQuestHelper();

@@ -762,6 +762,26 @@ public class SceneTracker
 		private SceneObjects.PresenceIndex objectIndex;
 		private SceneObjects.PresenceIndex groundIndex;
 
+		/** "arrow": the game's own arrow is over one of these. "facing": one of them is after the player. */
+		public boolean isNpc(String how, List<Integer> ids, List<List<Integer>> zone)
+		{
+			if (client == null || client.getGameState() != GameState.LOGGED_IN || client.getTopLevelWorldView() == null) { return false; }
+			if ("arrow".equals(how))
+			{
+				final NPC npc = client.getHintArrowNpc();
+				return npc != null && ids.contains(npc.getId()) && inside(zone, RealPoint.of(client, npc));
+			}
+			for (NPC npc : client.getTopLevelWorldView().npcs())
+			{
+				if (npc != null && npc.getInteracting() != null && npc.getInteracting() == client.getLocalPlayer()
+					&& ids.contains(npc.getId()) && inside(zone, RealPoint.of(client, npc)))
+				{
+					return true;
+				}
+			}
+			return false;
+		}
+
 		public boolean isPresent(String kind, List<Integer> ids, List<List<Integer>> zone)
 		{
 			if (client == null || client.getTopLevelWorldView() == null || ids.isEmpty()

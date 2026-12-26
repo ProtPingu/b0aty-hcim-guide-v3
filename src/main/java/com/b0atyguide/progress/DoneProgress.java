@@ -250,7 +250,20 @@ public final class DoneProgress
 			&& done.getVars().stream().allMatch(reached)
 			&& (done.getAnyVars().isEmpty() || done.getAnyVars().stream().anyMatch(reached))
 			&& enough
+			&& (done.getEither().isEmpty() || done.getEither().stream().anyMatch(way ->
+				shows(way, here, carried, experience, reached, around)))
 			&& besides(done, here, carried, around);
+	}
+
+	/** One of several ways to be done, by what can be read off the game at any moment. */
+	private boolean shows(DoneWhen way, WorldPoint here, Map<Integer, Integer> carried, ToIntFunction<String> experience,
+		Predicate<DoneWhen.Var> reached, Around around)
+	{
+		return (!way.hasPlace() || way.isAt(here))
+			&& holds(way.getHave(), carried)
+			&& way.getXps().stream().allMatch(wanted -> learnt(wanted, experience))
+			&& way.getVars().stream().allMatch(reached)
+			&& besides(way, here, carried, around);
 	}
 
 	private boolean besides(DoneWhen rule, WorldPoint here, Map<Integer, Integer> carried, Around around)

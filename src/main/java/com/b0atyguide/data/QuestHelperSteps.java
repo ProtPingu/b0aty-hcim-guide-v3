@@ -597,6 +597,10 @@ public class QuestHelperSteps
 		private Memory memory;
 		private Memory once;
 		private Dialog dialog;
+		/** In a private copy of an area, as most quest fights are. */
+		private Boolean instance;
+		private SkillCheck skill;
+		private WeightCheck weight;
 		/** "melee", "ranged" or "magic": the player's own best style. */
 		private String strongest;
 
@@ -626,7 +630,7 @@ public class QuestHelperSteps
 		{
 			if (memory != null || once != null || dialog != null
 				|| zone != null || item != null || here != null || open != null || widget != null
-				|| not != null || strongest != null
+				|| not != null || strongest != null || instance != null || skill != null || weight != null
 				|| (var != null ? 1 : 0) + (all != null ? 1 : 0) + (any != null ? 1 : 0) != 1)
 			{
 				return false;
@@ -651,6 +655,7 @@ public class QuestHelperSteps
 			if (all != null) { return all.stream().allMatch(Requirement::isPlain); }
 			if (any != null) { return any.stream().allMatch(Requirement::isPlain); }
 			return memory == null && once == null && dialog == null && strongest == null && here == null
+				&& instance == null && skill == null && weight == null
 				&& open == null && widget == null && item == null && (var != null || zone != null);
 		}
 
@@ -694,6 +699,13 @@ public class QuestHelperSteps
 			{
 				return vars != null && var.holds(vars);
 			}
+			if (instance != null) { return vars != null && instance == vars.inInstance(); }
+			if (skill != null) { return vars != null && vars.level(skill.name, skill.by) >= skill.level; }
+			if (weight != null) { return vars != null && compare(vars.weight(), weight.op, weight.value); }
+			if (here != null && here.how != null)
+			{
+				return vars != null && vars.npc(here.how, here.getIds(), here.getZone());
+			}
 			if (here != null)
 			{
 				return vars != null && vars.here(here.kind, here.getIds(), here.getZone());
@@ -711,6 +723,7 @@ public class QuestHelperSteps
 				long carried = 0;
 				for (Integer id : item.getIds())
 				{
+					if (item.worn) { carried += vars == null ? 0 : Math.max(0, vars.worn(id)); continue; }
 					final Integer some = held == null ? null : held.get(id);
 					carried += some == null ? 0 : Math.max(0, some);
 					if (item.bank && vars != null) { carried += Math.max(0, vars.banked(id)); }
@@ -719,6 +732,34 @@ public class QuestHelperSteps
 			}
 			return zone != null && at != null && isInside(zone, at);
 		}
+	}
+
+	private static boolean compare(int now, String op, int value)
+	{
+		switch (op == null ? "==" : op)
+		{
+			case ">": return now > value;
+			case "<": return now < value;
+			case "<=": return now <= value;
+			case ">=": return now >= value;
+			case "!=": return now != value;
+			default: return now == value;
+		}
+	}
+
+	/** Whether a level is high enough: "real", "now" with boosts and drains, or "best" of the two. */
+	public static class SkillCheck
+	{
+		private String name;
+		private int level;
+		private String by;
+	}
+
+	/** The weight carried, in kilograms. */
+	public static class WeightCheck
+	{
+		private int value;
+		private String op;
 	}
 
 	private static boolean isInside(List<List<Integer>> boxes, WorldPoint at)
@@ -1033,6 +1074,12 @@ public class QuestHelperSteps
 		default boolean remembered(String key, String value, boolean persistent) { return false; }
 		default boolean dialogSeen(Dialog dialog) { return false; }
 		default int banked(int itemId) { return 0; }
+		default int worn(int itemId) { return 0; }
+		default boolean inInstance() { return false; }
+		default int level(String skill, String by) { return 0; }
+		default int weight() { return 0; }
+		/** Whether the game's arrow is over one of these, or one of them is after the player. */
+		default boolean npc(String how, List<Integer> ids, List<List<Integer>> zone) { return false; }
 		default String strongest() { return null; }
 		int varbit(int id);
 
@@ -1093,6 +1140,12 @@ public class QuestHelperSteps
 		private Integer index;
 		private List<String> text;
 		private boolean children;
+		/** A picture to look for instead of words. */
+		private Integer model;
+		private Integer sprite;
+
+		public Integer getModel() { return model; }
+		public Integer getSprite() { return sprite; }
 
 		public int getGroup() { return group; }
 		public int getChild() { return child; }
@@ -1116,6 +1169,8 @@ public class QuestHelperSteps
 		private String kind;
 		private List<Integer> ids;
 		private List<List<Integer>> zone;
+		/** For an npc, "arrow" when the game points at it, "facing" when it is after the player. */
+		private String how;
 
 		public String getKind()
 		{
@@ -1172,21 +1227,7 @@ public class QuestHelperSteps
 			{
 				return false;
 			}
-			switch (op == null ? "==" : op)
-			{
-				case ">":
-					return now > value;
-				case "<":
-					return now < value;
-				case "<=":
-					return now <= value;
-				case ">=":
-					return now >= value;
-				case "!=":
-					return now != value;
-				default:
-					return now == value;
-			}
+			return compare(now, op, value);
 		}
 	}
 
@@ -1200,6 +1241,8 @@ public class QuestHelperSteps
 	public static class Need
 	{
 		private boolean bank;
+		/** Only counts while it is worn. */
+		private boolean worn;
 		private String name;
 		private int count;
 		private List<Integer> ids;

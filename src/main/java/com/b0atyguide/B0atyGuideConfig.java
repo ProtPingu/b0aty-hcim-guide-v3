@@ -425,7 +425,7 @@ public interface B0atyGuideConfig extends Config
 		name = "Ring what to click in a menu",
 		description =
 			"With a menu open, ring the part of it the step is about -- what to make, "
-				+ "the right tool on the cannon, the slot in a shop.",
+				+ "the right tool on the cannon, the slot in a shop, the skill for an XP lamp.",
 		section = bankSection,
 		position = 4
 	)

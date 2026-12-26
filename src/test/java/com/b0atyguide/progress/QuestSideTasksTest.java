@@ -21,10 +21,11 @@ public class QuestSideTasksTest
 	private static final int EMPTY_CAGE = 425;
 
 	private final Section bank;
+	private final Guide guide;
 
 	public QuestSideTasksTest() throws Exception
 	{
-		final Guide guide = new GuideLoader(new Gson()).loadBundled();
+		guide = new GuideLoader(new Gson()).loadBundled();
 		bank = guide.getSections().stream()
 			.filter(section -> section.getSteps().stream().anyMatch(step -> APPLE.equals(step.getId())))
 			.findFirst().get();
@@ -49,6 +50,37 @@ public class QuestSideTasksTest
 		assertEquals(List.of(cages), QuestSideTasks.visible(step(BIOHAZARD), bank.getSteps(), 5, APPLE::equals));
 		assertTrue(QuestSideTasks.isWatched(apple));
 		assertTrue(QuestSideTasks.isWatched(cages));
+	}
+
+	private Step anywhere(String id)
+	{
+		return guide.getSections().stream().flatMap(section -> section.getSteps().stream())
+			.filter(step -> id.equals(step.getId())).findFirst().get();
+	}
+
+	/** The warlord's bones are listed a bank after the quest they are taken in; by then it is too late. */
+	@Test
+	public void anErrandCanBeListedInTheNextBank()
+	{
+		final Step village = anywhere("b6c827eb64");
+		final Step bones = anywhere("27011adecc");
+		assertEquals(List.of(bones), guide.errandsDuring(village));
+		assertTrue(guide.errandsDuring(bones).isEmpty());
+		assertTrue(guide.errandsDuring(null).isEmpty());
+		assertEquals(List.of(), QuestSideTasks.visible(village, guide.errandsDuring(village), 6, id -> false));
+		assertEquals(List.of(bones), QuestSideTasks.visible(village, guide.errandsDuring(village), 7, id -> false));
+	}
+
+	@Test
+	public void twoQuestsInOneStepComeOneAfterTheOther()
+	{
+		final Step both = anywhere("2875cdccf2");
+		both.followQuest(quest -> false);
+		assertEquals("rumdeal", both.getQuestHelper());
+		both.followQuest("RUM_DEAL"::equals);
+		assertEquals("cabinfever", both.getQuestHelper());
+		both.followQuest(quest -> true);
+		assertEquals("stays on the last", "cabinfever", both.getQuestHelper());
 	}
 
 	@Test

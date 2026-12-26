@@ -125,7 +125,7 @@ public class NearestPlaceTest
 		final Set<String> ordered = new HashSet<>();
 		guide.getSections().forEach(section -> section.getSteps().stream()
 			.filter(step -> !step.getStops().isEmpty()).forEach(step -> ordered.add(step.getId())));
-		assertEquals(new HashSet<>(Arrays.asList("0522f98c2b", "5aa6d21d85", "632142c9dd", "ab30bd2684", "cf754c2010")), ordered);
+		assertEquals(new HashSet<>(Arrays.asList("0522f98c2b", "5aa6d21d85", "632142c9dd", "3a3d97ba26", "ab30bd2684", "cf754c2010")), ordered);
 	}
 
 	/** From under ground, a shop under the same ground is near; how far off it looks from above says nothing. */
