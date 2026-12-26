@@ -26,6 +26,7 @@ package com.b0atyguide.bank;
 
 import com.b0atyguide.data.Guide;
 import com.b0atyguide.data.Section;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
@@ -38,10 +39,12 @@ import java.util.regex.Pattern;
 public final class GuideBankSearch
 {
 	private static final Pattern QUERY = Pattern.compile("bank\\s*#?\\s*([0-9]+[a-z]?)", Pattern.CASE_INSENSITIVE);
+	private static final Pattern LEFT = Pattern.compile("left ?overs?|not needed|clear ?out", Pattern.CASE_INSENSITIVE);
 	private final Map<String, Set<Integer>> items = new HashMap<>();
 	// Bank search calls once per item. Resolve the query once, on the client thread.
 	private String lastQuery;
 	private Set<Integer> lastItems;
+	private Set<Integer> leftovers = Collections.emptySet();
 
 	public GuideBankSearch(Guide guide)
 	{
@@ -56,6 +59,13 @@ public final class GuideBankSearch
 		}
 	}
 
+	/** What "not needed" finds. */
+	public void setLeftovers(Set<Integer> ids)
+	{
+		leftovers = ids;
+		lastQuery = null;
+	}
+
 	/** Null means an unrelated query, which must keep the existing search result. */
 	public Boolean matches(String query, int itemId)
 	{
@@ -65,7 +75,8 @@ public final class GuideBankSearch
 			lastQuery = query;
 			Matcher match = QUERY.matcher(query.trim());
 			lastItems = match.matches()
-				? items.get("bank" + match.group(1).toLowerCase(Locale.ROOT)) : null;
+				? items.get("bank" + match.group(1).toLowerCase(Locale.ROOT))
+				: LEFT.matcher(query.trim()).matches() ? leftovers : null;
 		}
 		return lastItems == null ? null : lastItems.contains(itemId);
 	}

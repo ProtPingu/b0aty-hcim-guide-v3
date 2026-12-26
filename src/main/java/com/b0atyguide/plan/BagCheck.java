@@ -39,6 +39,8 @@ public final class BagCheck
 				|| actions.stream().anyMatch(action -> action != null && action.toLowerCase(Locale.ROOT).contains("teleport"));
 		}
 
+		boolean offers(String option) { return has(option); }
+
 		private boolean has(String wanted) { return actions.stream().anyMatch(wanted::equalsIgnoreCase); }
 	}
 

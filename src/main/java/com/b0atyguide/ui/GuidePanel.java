@@ -31,6 +31,7 @@ import com.b0atyguide.data.Step;
 import com.b0atyguide.look.Look;
 import com.b0atyguide.plan.FindPlace;
 import com.b0atyguide.plan.ItemPlan;
+import com.b0atyguide.plan.Leftovers;
 import com.b0atyguide.progress.Progress;
 import java.awt.BorderLayout;
 import java.awt.Dimension;
@@ -46,8 +47,10 @@ import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import java.util.function.BiConsumer;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
@@ -119,9 +122,16 @@ public class GuidePanel extends PluginPanel
 		this::toggleComing);
 	private final JLabel placeLink = GuideLinks.action("Find my place",
 		"Works out your bank from your quests, diaries and levels", this::askPlace);
-	/** What is coming up or the place found, while either is open instead of the steps. */
+	private final JLabel leftLink = GuideLinks.action("Not needed any more", "What is in your bank that the guide and your quests are done with",
+		this::toggleLeft);
+
+	/** The pages that open instead of the steps. */
+	private enum Page { COMING, LEFT, PLACE }
+
 	private PlanView page;
-	private boolean pageIsComing;
+	private Page shown;
+	private List<Leftovers.Left> left = Collections.emptyList();
+	private boolean leftKnown;
 	private List<ItemPlan.Coming> coming = Collections.emptyList();
 	private boolean bankKnown;
 	private int banksAhead;
@@ -161,8 +171,58 @@ public class GuidePanel extends PluginPanel
 			bankKnown = isBankKnown;
 			banksAhead = banks;
 			comingLink.setText(now.isEmpty() ? "Coming up" : "Coming up (" + now.size() + ")");
-			if (page != null && pageIsComing) { openComing(); }
+			if (shown == Page.COMING) { openComing(); }
 		});
+	}
+
+	/** What can be cleared out of the bank, or null while that is switched off. From any thread. */
+	public void showLeftovers(List<Leftovers.Left> now, boolean isBankKnown)
+	{
+		SwingUtilities.invokeLater(() ->
+		{
+			leftLink.setVisible(now != null);
+			if (now == null)
+			{
+				if (shown == Page.LEFT) { closePage(); }
+				return;
+			}
+			if (now.equals(left) && isBankKnown == leftKnown) { return; }
+			left = now;
+			leftKnown = isBankKnown;
+			leftLink.setText(now.isEmpty() ? "Not needed any more" : "Not needed any more (" + now.size() + ")");
+			if (shown == Page.LEFT) { openLeft(); }
+		});
+	}
+
+	private void toggleLeft()
+	{
+		if (shown == Page.LEFT) { closePage(); }
+		else { openLeft(); }
+	}
+
+	private void openLeft()
+	{
+		if (guide == null) { return; }
+		final PlanView view = new PlanView("Not needed any more", fontSize.getAsInt(), this::closePage);
+		if (!leftKnown) { view.line("Open your bank once, so the plugin knows what is in it.", true); }
+		else if (left.isEmpty()) { view.line("Nothing in your bank that I can be sure of.", false); }
+		else
+		{
+			view.line("No later step uses these, and the quests they were for are done. In the bank they say \"Done\", and a search for"
+				+ " \"not needed\" shows only them.", true);
+		}
+		for (boolean quest : new boolean[]{true, false})
+		{
+			// Three parts of a map are three items with one name.
+			final Set<String> lines = new LinkedHashSet<>();
+			for (Leftovers.Left one : left)
+			{
+				if (one.isQuest() == quest) { lines.add(one.getName() + ": " + one.getWhy() + "."); }
+			}
+			if (!lines.isEmpty()) { view.heading(quest ? "Quest items" : "Other leftovers"); }
+			lines.forEach(line -> view.line(line, false));
+		}
+		open(view, Page.LEFT);
 	}
 
 	/** How long this bank has taken; empty to say nothing. From any thread. */
@@ -178,7 +238,7 @@ public class GuidePanel extends PluginPanel
 
 	private void toggleComing()
 	{
-		if (page != null && pageIsComing) { closePage(); }
+		if (shown == Page.COMING) { closePage(); }
 		else { openComing(); }
 	}
 
@@ -198,16 +258,16 @@ public class GuidePanel extends PluginPanel
 			place = one.getPlace();
 			view.line(one.getText(), false);
 		}
-		open(view, true);
+		open(view, Page.COMING);
 	}
 
 	private void askPlace()
 	{
-		if (page != null && !pageIsComing) { closePage(); return; }
+		if (shown == Page.PLACE) { closePage(); return; }
 		if (guide == null) { return; }
 		final PlanView view = placePage();
 		view.line("Looking at your quests, diaries and levels.", true);
-		open(view, false);
+		open(view, Page.PLACE);
 		if (onFindPlace != null) { onFindPlace.run(); }
 	}
 
@@ -218,10 +278,10 @@ public class GuidePanel extends PluginPanel
 	{
 		SwingUtilities.invokeLater(() ->
 		{
-			if (guide == null || page == null || pageIsComing) { return; }
+			if (guide == null || shown != Page.PLACE) { return; }
 			final PlanView view = placePage();
 			view.line(message, false);
-			open(view, false);
+			open(view, Page.PLACE);
 		});
 	}
 
@@ -230,7 +290,7 @@ public class GuidePanel extends PluginPanel
 	{
 		SwingUtilities.invokeLater(() ->
 		{
-			if (guide == null || page == null || pageIsComing) { return; }
+			if (guide == null || shown != Page.PLACE) { return; }
 			final String label = place.getSection().getDisplayLabel();
 			final PlanView view = placePage();
 			view.line("You look to be around " + label + ".", false);
@@ -247,7 +307,7 @@ public class GuidePanel extends PluginPanel
 				view.heading("Not done yet from before it");
 				for (Step step : skipped) { view.line(step.getText(), true); }
 			}
-			open(view, false);
+			open(view, Page.PLACE);
 		});
 	}
 
@@ -268,17 +328,17 @@ public class GuidePanel extends PluginPanel
 				closePage();
 				if (onUndoPlace != null) { onUndoPlace.run(); }
 			});
-			open(view, false);
+			open(view, Page.PLACE);
 		});
 	}
 
-	private void open(PlanView view, boolean isComing)
+	private void open(PlanView view, Page kind)
 	{
 		closePicker();
 		// The list renews itself while it is being read.
-		final int place = page != null && isComing && pageIsComing ? page.getPlace() : 0;
+		final int place = shown == kind ? page.getPlace() : 0;
 		page = view;
-		pageIsComing = isComing;
+		shown = kind;
 		showInMiddle(view);
 		view.setPlace(place);
 	}
@@ -287,6 +347,7 @@ public class GuidePanel extends PluginPanel
 	{
 		if (page == null) { return; }
 		page = null;
+		shown = null;
 		showInMiddle(scrollPane);
 	}
 
@@ -528,6 +589,9 @@ public class GuidePanel extends PluginPanel
 		links.add(comingLink, BorderLayout.WEST);
 		links.add(placeLink, BorderLayout.EAST);
 		header.add(links);
+		leftLink.setAlignmentX(LEFT_ALIGNMENT);
+		leftLink.setBorder(BorderFactory.createEmptyBorder(4, 2, 0, 0));
+		header.add(leftLink);
 		return header;
 	}
 
@@ -716,6 +780,7 @@ public class GuidePanel extends PluginPanel
 		paceLabel.setFont(Look.font(size - 2));
 		comingLink.setFont(Look.font(size - 1));
 		placeLink.setFont(Look.font(size - 1));
+		leftLink.setFont(Look.font(size - 1));
 		searchField.setFont(Look.font(size - 1));
 
 		// Fixed height, so its maximum has to be recomputed whenever the font

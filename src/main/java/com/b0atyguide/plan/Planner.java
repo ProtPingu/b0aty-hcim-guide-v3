@@ -8,10 +8,15 @@ import com.b0atyguide.data.Section;
 import com.b0atyguide.data.Step;
 import com.b0atyguide.look.Look;
 import com.b0atyguide.progress.Progress;
+import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
+import java.util.EnumSet;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.ToIntFunction;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -23,9 +28,12 @@ import net.runelite.api.ItemComposition;
 import net.runelite.api.ItemContainer;
 import net.runelite.api.MenuAction;
 import net.runelite.api.MenuEntry;
+import net.runelite.api.Quest;
+import net.runelite.api.QuestState;
 import net.runelite.api.gameval.InterfaceID;
 import net.runelite.api.widgets.Widget;
 import net.runelite.client.config.ConfigManager;
+import net.runelite.client.game.ItemManager;
 import net.runelite.client.util.ColorUtil;
 import net.runelite.client.util.Text;
 
@@ -48,6 +56,7 @@ public class Planner
 	private final ConfigManager configManager;
 	private final WithdrawTracker withdrawTracker;
 	private final BankHelper bankHelper;
+	private final ItemManager itemManager;
 
 	private final PlayTime time = new PlayTime();
 	private final Map<Integer, Integer> bank = new HashMap<>();
@@ -56,6 +65,16 @@ public class Planner
 	private Map<Integer, Integer> carried;
 	private Guide guide;
 	private ItemPlan plan;
+	/** What the quests look for in the bank. */
+	private final Set<Integer> asked = new HashSet<>();
+	private Leftovers leftovers;
+	/** What has been looked at since the player last moved on; nothing to say is null. */
+	private final Map<Integer, Leftovers.Left> judged = new HashMap<>();
+	private List<Leftovers.Left> left = Collections.emptyList();
+	/** A quest once finished stays so, and asking runs a script. */
+	private final Set<Quest> finished = EnumSet.noneOf(Quest.class);
+	private final Set<Quest> unfinished = EnumSet.noneOf(Quest.class);
+	private boolean bankWasOpen;
 	private String account;
 	private boolean bankKnown;
 	private boolean bankDirty;
@@ -66,13 +85,14 @@ public class Planner
 
 	@Inject
 	Planner(Client client, B0atyGuideConfig config, ConfigManager configManager, WithdrawTracker withdrawTracker,
-		BankHelper bankHelper)
+		BankHelper bankHelper, ItemManager itemManager)
 	{
 		this.client = client;
 		this.config = config;
 		this.configManager = configManager;
 		this.withdrawTracker = withdrawTracker;
 		this.bankHelper = bankHelper;
+		this.itemManager = itemManager;
 	}
 
 	/** Null when the plugin stops. */
@@ -80,6 +100,13 @@ public class Planner
 	{
 		this.guide = guide;
 		plan = guide == null ? null : new ItemPlan(guide);
+		asked.clear();
+		if (guide != null)
+		{
+			guide.getQuestHelpers().values().forEach(quest -> quest.getSteps().values().forEach(one -> one.bankedItems(asked)));
+		}
+		leftovers = guide == null ? null : new Leftovers(guide);
+		forget();
 	}
 
 	/** Whose bank and time this is; null for nobody, once logged out. */
@@ -102,6 +129,8 @@ public class Planner
 		sinceSave = 0;
 		at = -1;
 		owned = Collections.emptyMap();
+		finished.clear();
+		forget();
 		bag = null;
 		changed = true;
 	}
@@ -126,7 +155,7 @@ public class Planner
 			// A placeholder is an item with none of it there.
 			if (item.getId() < 0 || item.getQuantity() < 1) { continue; }
 			final int id = bankHelper.plain(item.getId());
-			if (plan.ids().contains(id)) { bank.merge(id, item.getQuantity(), Planner::add); }
+			if (plan.ids().contains(id) || leftovers.knows(id) || asked.contains(id)) { bank.merge(id, item.getQuantity(), Planner::add); }
 		}
 		bankKnown = true;
 		bankDirty = true;
@@ -140,6 +169,13 @@ public class Planner
 		time.tick(section);
 		if (++sinceSave >= SAVE_EVERY || bankDirty && !bankOpen) { save(); }
 		final int now = plan.at(step);
+		// A quest may have been finished since, with the step still the same.
+		if (now != at || bankOpen && !bankWasOpen)
+		{
+			forget();
+			changed = true;
+		}
+		bankWasOpen = bankOpen;
 		if (!changed && now == at && carried == withdrawTracker.carried()) { return false; }
 		changed = false;
 		carried = withdrawTracker.carried();
@@ -148,7 +184,71 @@ public class Planner
 		withdrawTracker.unnoted().forEach((id, count) -> all.merge(id, count, Planner::add));
 		owned = all;
 		bag = BagCheck.of(carried, this::look);
+		left = findLeft();
 		return true;
+	}
+
+	private void forget()
+	{
+		judged.clear();
+		unfinished.clear();
+		left = Collections.emptyList();
+	}
+
+	/** What is in the bank and can go, quest items first. From the game tick: a quest's state is asked of a script. */
+	private List<Leftovers.Left> findLeft()
+	{
+		for (Integer id : carried.keySet()) { judge(id); }
+		final List<Leftovers.Left> found = new ArrayList<>();
+		bank.forEach((id, count) ->
+		{
+			final Leftovers.Left one = judge(id);
+			if (one != null && one.isCheap(owned.getOrDefault(id, count))) { found.add(one); }
+		});
+		found.sort(Comparator.comparing((Leftovers.Left one) -> !one.isQuest()).thenComparing(Leftovers.Left::getName)
+			.thenComparing(Leftovers.Left::getId));
+		return found;
+	}
+
+	private Leftovers.Left judge(int id)
+	{
+		if (!leftovers.knows(id)) { return null; }
+		if (!judged.containsKey(id))
+		{
+			final ItemComposition item = client.getItemDefinition(id);
+			judged.put(id, leftovers.judge(id, new Leftovers.Facts(item.getName(), item.getInventoryActions(), item.isTradeable(),
+				itemManager.getItemPrice(id)), at, this::isFinished));
+		}
+		return judged.get(id);
+	}
+
+	private boolean isFinished(Quest quest)
+	{
+		if (finished.contains(quest)) { return true; }
+		if (unfinished.contains(quest)) { return false; }
+		final boolean done = quest.getState(client) == QuestState.FINISHED;
+		(done ? finished : unfinished).add(quest);
+		return done;
+	}
+
+	/** What is in the bank and is not needed any more. */
+	public List<Leftovers.Left> leftovers() { return left; }
+
+	/** The same by id, for the bank's own search. */
+	public Set<Integer> leftoverIds()
+	{
+		final Set<Integer> ids = new HashSet<>();
+		left.forEach(one -> ids.add(one.getId()));
+		return ids;
+	}
+
+	/** Why this one can go, or null. Only what was looked at on the last tick is known. */
+	public String doneWith(int itemId)
+	{
+		if (plan == null || at < 0 || !config.showLeftovers() || itemId < 0) { return null; }
+		final int id = bankHelper.plain(itemId);
+		final Leftovers.Left one = judged.get(id);
+		return one == null || !one.isCheap(owned.getOrDefault(id, 1)) ? null : one.getWhy();
 	}
 
 	private static int add(int a, int b) { return (int) Math.min(Integer.MAX_VALUE, (long) a + b); }
@@ -163,6 +263,9 @@ public class Planner
 	public BagCheck getBag() { return bag; }
 
 	public boolean isBankKnown() { return bankKnown; }
+
+	/** How many were in the bank when it was last open. */
+	public int banked(int itemId) { return bank.getOrDefault(bankHelper.plain(itemId), 0); }
 
 	public List<ItemPlan.Coming> coming(ToIntFunction<String> level)
 	{

@@ -71,12 +71,20 @@ public class GuideBankTags
 	private TagManager tagManager;
 
 	private final List<String> registered = new ArrayList<>();
+	private Set<Integer> leftovers = Collections.emptySet();
 	private volatile GuideBankSearch search = new GuideBankSearch(null);
 
 	/** Native bank-search callback; the published snapshot is safe across threads. */
 	public void filterSearch(int[] integers, int integerSize, Object[] objects, int objectSize)
 	{
 		search.filter(integers, integerSize, objects, objectSize);
+	}
+
+	/** On the client thread, like the search itself. */
+	public void setLeftovers(Set<Integer> ids)
+	{
+		leftovers = ids;
+		search.setLeftovers(ids);
 	}
 
 	public void register(Guide guide)
@@ -87,7 +95,9 @@ public class GuideBankTags
 			return;
 		}
 
-		search = new GuideBankSearch(guide);
+		final GuideBankSearch now = new GuideBankSearch(guide);
+		now.setLeftovers(leftovers);
+		search = now;
 
 		// Six banks are split across two sections -- a continuation repeats the
 		// previous bank's number by design -- so the ids are gathered per tag

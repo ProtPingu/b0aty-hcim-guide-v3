@@ -231,4 +231,63 @@ public class SidebarTextTest
 			assertEquals(0, shown(panel, BankPicker.class));
 		});
 	}
+
+	/** The three pages take turns, and the list renews itself while it is open. */
+	@Test
+	public void whatIsNotNeededAnyMoreIsListed() throws Exception
+	{
+		final com.b0atyguide.plan.Leftovers all = new com.b0atyguide.plan.Leftovers(guide);
+		final int end = guide.getStepCount() - 1;
+		final com.b0atyguide.plan.Leftovers.Left notes = all.judge(290,
+			new com.b0atyguide.plan.Leftovers.Facts("Research package", new String[0], false, 0), end, quest -> true);
+		final com.b0atyguide.plan.Leftovers.Left apron = all.judge(1005,
+			new com.b0atyguide.plan.Leftovers.Facts("White apron", new String[0], true, 2), end, quest -> true);
+		final GuidePanel[] panel = new GuidePanel[1];
+		SwingUtilities.invokeAndWait(() ->
+		{
+			panel[0] = new GuidePanel();
+			panel[0].init(guide, progress, (a, b) -> { }, a -> { }, (a, b) -> { }, () -> 14, () -> true,
+				null, () -> false, () -> false, a -> { });
+			panel[0].showLeftovers(java.util.Collections.emptyList(), false);
+		});
+		SwingUtilities.invokeAndWait(() ->
+		{
+			press(link(panel[0], "Not needed any more"));
+			assertTrue(words(panel[0]).contains("Open your bank once"));
+			panel[0].showLeftovers(java.util.Arrays.asList(notes, notes, apron), true);
+		});
+		SwingUtilities.invokeAndWait(() ->
+		{
+			final String said = words(panel[0]);
+			assertTrue(said, said.contains("Research package: Rune Mysteries is done."));
+			assertEquals("once", said.indexOf("Research package"), said.lastIndexOf("Research package"));
+			assertTrue(said, said.contains("White apron: "));
+			press(link(panel[0], "Coming up"));
+			assertTrue(!words(panel[0]).contains("Research package"));
+			press(link(panel[0], "Not needed any more"));
+			press(link(panel[0], "Not needed any more"));
+			assertEquals(0, shown(panel[0], PlanView.class));
+			press(link(panel[0], "Not needed any more"));
+			assertEquals(1, shown(panel[0], PlanView.class));
+			panel[0].showLeftovers(null, true);
+		});
+		SwingUtilities.invokeAndWait(() -> assertEquals("switched off", 0, shown(panel[0], PlanView.class)));
+	}
+
+	private static javax.swing.JLabel link(Container in, String text)
+	{
+		final List<javax.swing.JLabel> labels = new ArrayList<>();
+		collect(in, javax.swing.JLabel.class, labels);
+		return labels.stream().filter(one -> one.getText() != null && one.getText().startsWith(text) && one.getMouseListeners().length > 0)
+			.findFirst().get();
+	}
+
+	private static String words(Container in)
+	{
+		final List<PlanView> pages = new ArrayList<>();
+		collect(in, PlanView.class, pages);
+		final List<javax.swing.text.JTextComponent> texts = new ArrayList<>();
+		pages.forEach(page -> collect(page, javax.swing.text.JTextComponent.class, texts));
+		return texts.stream().map(javax.swing.text.JTextComponent::getText).collect(java.util.stream.Collectors.joining("\n"));
+	}
 }

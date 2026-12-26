@@ -787,6 +787,8 @@ public class B0atyGuidePlugin extends Plugin
 		{
 			levelsChanged = false;
 			panel.showComing(planner.coming(this::realLevel), planner.isBankKnown(), config.lookAheadBanks());
+			panel.showLeftovers(config.showLeftovers() ? planner.leftovers() : null, planner.isBankKnown());
+			bankTags.setLeftovers(planner.leftoverIds());
 		}
 		final String[] pace = config.showPace() ? planner.pace(progress, section) : new String[]{"", ""};
 		if (pace[0].equals(paceShown)) { return; }
@@ -1258,12 +1260,12 @@ public class B0atyGuidePlugin extends Plugin
 					return observations.dialogSeen(dialog);
 				}
 
-				/** ItemRequirement.alsoCheckBank: the bank as last seen this session. */
+				/** ItemRequirement.alsoCheckBank: the bank as last seen, which the game forgets once it is shut. */
 				@Override
 				public int banked(int itemId)
 				{
 					final ItemContainer bank = client.getItemContainer(InventoryID.BANK);
-					return bank == null ? 0 : bank.count(itemId);
+					return bank == null ? planner.banked(itemId) : bank.count(itemId);
 				}
 			};
 		final Map<Integer, Integer> held = QuestProgress.guidanceInventory(step, withdrawTracker.carried());

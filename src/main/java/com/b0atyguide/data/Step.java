@@ -531,6 +531,14 @@ public class Step
 
 		public Integer getUntil() { return until; }
 
+		/** Everything it looks for, before and after. */
+		public List<QuestHelperSteps.Need> getItems()
+		{
+			final List<QuestHelperSteps.Need> all = new ArrayList<>(needs(after));
+			all.addAll(needs(untilHave));
+			return all;
+		}
+
 		/** Whether it ever ends: one that does not would hide the step's own thing for good. */
 		public boolean isBounded() { return until != null && until > 0 || !needs(untilHave).isEmpty(); }
 

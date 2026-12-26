@@ -760,6 +760,18 @@ public interface B0atyGuideConfig extends Config
 	}
 
 	@ConfigItem(
+		keyName = "showLeftovers",
+		name = "Mark what you no longer need",
+		description = "Marks items in your bank that the guide and your quests are done with, and lists them in the sidebar.",
+		section = highlightSection,
+		position = 14
+	)
+	default boolean showLeftovers()
+	{
+		return true;
+	}
+
+	@ConfigItem(
 		keyName = "riskySteps",
 		name = "Check your bag on risky steps",
 		description = "On a step a hardcore can die on, the step box says if you have no food or no teleport on you.",

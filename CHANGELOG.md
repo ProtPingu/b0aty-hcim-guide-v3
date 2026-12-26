@@ -2,8 +2,15 @@
 
 The whole guide has now been tested from start to finish. Below is everything changed and fixed since 0.7: first what is new since 0.8, then what came with 0.8. The guide's own words are never edited.
 
+## Newest feature
+
+- **Not needed any more.** Items you can clear out of your bank now say "Done" on them, and pointing at one says why, such as "Rune Mysteries is done". A link in the sidebar lists them all, quest items first, and searching your bank for "not needed" shows only them. An item is listed only when every quest it is for is finished, no later step, quest or diary task wants it, and it is not a tool, a teleport, a supply or worth much. When in doubt it says nothing. Open your bank once so the plugin knows what is in it. You can switch it off in the settings. Its tests pass, but it has not been tried in the game yet, so look twice before you drop or sell something.
+
 ## Latest fixes
 
+- **Golrie's key (Bank 19).** "Collect Glarial's Pebble" pointed straight at Golrie, who is behind a locked gate. It now takes you down the ladder, to the crate with the key, to the gate and then to Golrie.
+- **Dragon Slayer's map parts (Banks 81 and 105B).** The Dwarven Mine step stopped at the magic door and waited for the wrong item, so it could never tick. It now shows what to use on the door and then the chest. Melzar's Maze no longer sends you back to the mine, and it comes before Wormbrain, as in the guide.
+- **Quests remember your bank.** Some quest steps look for an item in your bank, and forgot it as soon as you closed it.
 - **Clock Tower (Bank 17).** The guide lists it as optional, so the plugin showed no way and never ticked it. It now takes you through the whole quest: all four cogs, the bucket of water for the hot one and the right stairs or ladder each time. It reminds you to keep a rat poison for Ratcatchers, and ticks itself once the quest is complete. To skip it, press Done in the sidebar. Started the quest already? Open Clock Tower in your quest list once, so the plugin knows which cogs are in place. The quest stages were tried on the test copy of the game, and all four cogs were recognised on a real account.
 - **Rat poison under the Clock Tower.** The line led to a ladder north of the tower that does not go to the poison. It now leads to the ladder inside the tower.
 - **The step box stays where you put it.** Longer text made it grow right and down, over your character, and near an edge or a panel it was pushed towards the middle. It now grows away from the middle: up when it is above your character, down when it is below, and inwards from a side it is next to.

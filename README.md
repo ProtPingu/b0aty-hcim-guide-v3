@@ -86,6 +86,7 @@ Alfred Grimhand's Barcrawl, Animal Magnetism, The Ascent of Arceuus, At First Li
 - Lists the items and levels the next banks want that you do not have.
 - Finds your place in the guide if you join half way.
 - Checks for food and a teleport on 82 risky steps. It does not know how hard the fight is.
+- Marks what you can clear out of your bank: items no later step, quest or diary task needs.
 - Shows your time per bank, and a rough guess at the time left.
 - Copies a bug report for you to paste.
 

@@ -220,6 +220,19 @@ public class QuestHelperSteps
 		 */
 		public Requirement getWhen() { return when; }
 
+		/** Items a condition here counts in the bank as well as in the bag. */
+		public void bankedItems(java.util.Collection<Integer> found)
+		{
+			if (when != null)
+			{
+				when.visit(part ->
+				{
+					if (part.item != null && part.item.bank) { found.addAll(part.item.getIds()); }
+				});
+			}
+			for (Instruction child : getWhenIn()) { child.bankedItems(found); }
+		}
+
 		public List<Instruction> getWhenIn()
 		{
 			return whenIn == null ? Collections.emptyList() : whenIn;
@@ -587,6 +600,8 @@ public class QuestHelperSteps
 		/** "melee", "ranged" or "magic": the player's own best style. */
 		private String strongest;
 
+		/** What has to be held for it, or null. */
+		public Need getItem() { return item; }
 		public Memory getMemory() { return memory; }
 		public Memory getOnce() { return once; }
 		public Dialog getDialog() { return dialog; }
